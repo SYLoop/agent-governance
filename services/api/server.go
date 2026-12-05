@@ -1,0 +1,539 @@
+package api
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	policyc "github.com/yansigit/agent-governance/contracts/policy"
+	"github.com/yansigit/agent-governance/contracts/registry"
+	"github.com/yansigit/agent-governance/services/audit"
+	"github.com/yansigit/agent-governance/services/gateway"
+	"github.com/yansigit/agent-governance/services/policy"
+	"github.com/yansigit/agent-governance/services/policy/metrics"
+	"github.com/yansigit/agent-governance/services/store"
+)
+
+// Server is the control-plane HTTP API.
+// X-Tenant-ID must match the tenant in the path. POST /v1/tenants is the
+// bootstrap and does not take a tenant header.
+type Server struct {
+	DB      *store.DB
+	Metrics *metrics.Metrics
+	Now     func() time.Time
+}
+
+// NewServer returns a server. metrics may be nil; push metrics are then skipped.
+func NewServer(db *store.DB, m *metrics.Metrics) *Server {
+	return &Server{DB: db, Metrics: m}
+}
+
+// Handler routes the registry, policy, and audit APIs plus /metrics.
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /v1/tenants", s.createTenant)
+	mux.HandleFunc("GET /v1/tenants/{tenantID}", s.getTenant)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/users", s.createUser)
+	mux.HandleFunc("GET /v1/tenants/{tenantID}/users", s.listUsers)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/endpoints", s.enrollEndpoint)
+	mux.HandleFunc("GET /v1/tenants/{tenantID}/endpoints", s.listEndpoints)
+	mux.HandleFunc("GET /v1/tenants/{tenantID}/endpoints/{endpointID}", s.getEndpoint)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/touch", s.touchEndpoint)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/harnesses", s.reportHarnesses)
+	mux.HandleFunc("GET /v1/tenants/{tenantID}/endpoints/{endpointID}/harnesses", s.listHarnesses)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/policies", s.createPolicy)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/policies/{policyID}/versions", s.addVersion)
+	mux.HandleFunc("GET /v1/tenants/{tenantID}/policies/{policyID}/versions/{version}", s.getVersion)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/policies/{policyID}/evaluate", s.evaluate)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/assignments", s.assign)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/assignments/{assignmentID}/push", s.push)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/policy-acks", s.ack)
+	mux.HandleFunc("GET /v1/tenants/{tenantID}/propagation", s.propagation)
+	mux.HandleFunc("GET /v1/tenants/{tenantID}/effective/{endpointID}", s.effective)
+	mux.HandleFunc("GET /v1/tenants/{tenantID}/audit", s.listAudit)
+	mux.HandleFunc("GET /v1/tenants/{tenantID}/audit/verify", s.verifyAudit)
+	mux.HandleFunc("GET /v1/tenants/{tenantID}/audit/export", s.exportAudit)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/audit", s.appendAudit)
+	if s.Metrics != nil {
+		mux.Handle("GET /metrics", s.Metrics.Handler())
+	}
+	return mux
+}
+
+func (s *Server) now() time.Time {
+	if s.Now != nil {
+		return s.Now()
+	}
+	return time.Now().UTC()
+}
+
+func (s *Server) createTenant(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Name          string `json:"name"`
+		Plan          string `json:"plan"`
+		RetentionDays int    `json:"retention_days"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	tenant, err := s.DB.CreateTenant(r.Context(), actorOf(r), body.Name, body.Plan, body.RetentionDays, s.now())
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, tenant)
+}
+
+func (s *Server) getTenant(w http.ResponseWriter, r *http.Request) {
+	tenantID, _, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	tenant, err := s.DB.GetTenant(r.Context(), tenantID)
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, tenant)
+}
+
+func (s *Server) createUser(w http.ResponseWriter, r *http.Request) {
+	tenantID, actor, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Email      string `json:"email"`
+		Role       string `json:"role"`
+		IDPSubject string `json:"idp_subject"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	user, err := s.DB.CreateUser(r.Context(), tenantID, actor, body.Email, body.Role, body.IDPSubject, s.now())
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, user)
+}
+
+func (s *Server) listUsers(w http.ResponseWriter, r *http.Request) {
+	tenantID, _, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	users, err := s.DB.ListUsers(r.Context(), tenantID)
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, users)
+}
+
+func (s *Server) enrollEndpoint(w http.ResponseWriter, r *http.Request) {
+	tenantID, actor, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	var body registry.NewEndpoint
+	if !decode(w, r, &body) {
+		return
+	}
+	ep, err := s.DB.EnrollEndpoint(r.Context(), tenantID, actor, body, s.now())
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, ep)
+}
+
+func (s *Server) listEndpoints(w http.ResponseWriter, r *http.Request) {
+	tenantID, _, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	eps, err := s.DB.ListEndpoints(r.Context(), tenantID)
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, eps)
+}
+
+func (s *Server) getEndpoint(w http.ResponseWriter, r *http.Request) {
+	tenantID, _, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	ep, err := s.DB.GetEndpoint(r.Context(), tenantID, r.PathValue("endpointID"))
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, ep)
+}
+
+func (s *Server) touchEndpoint(w http.ResponseWriter, r *http.Request) {
+	tenantID, _, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	if err := s.DB.TouchEndpoint(r.Context(), tenantID, r.PathValue("endpointID"), s.now()); err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (s *Server) reportHarnesses(w http.ResponseWriter, r *http.Request) {
+	tenantID, actor, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Instances []registry.HarnessInput `json:"instances"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	got, err := s.DB.ReportHarnesses(r.Context(), tenantID, actor, r.PathValue("endpointID"), body.Instances, s.now())
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, got)
+}
+
+func (s *Server) listHarnesses(w http.ResponseWriter, r *http.Request) {
+	tenantID, _, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	got, err := s.DB.ListHarnesses(r.Context(), tenantID, r.PathValue("endpointID"))
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, got)
+}
+
+func (s *Server) createPolicy(w http.ResponseWriter, r *http.Request) {
+	tenantID, actor, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	var raw json.RawMessage
+	if !decode(w, r, &raw) {
+		return
+	}
+	var meta struct {
+		Name string `json:"name"`
+	}
+	if err := json.Unmarshal(raw, &meta); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid json")
+		return
+	}
+	var doc policy.Document
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid json")
+		return
+	}
+	rec, ver, err := s.DB.CreatePolicy(r.Context(), tenantID, actor, meta.Name, doc, s.now())
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{"policy": rec, "version": ver})
+}
+
+func (s *Server) addVersion(w http.ResponseWriter, r *http.Request) {
+	tenantID, actor, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	var doc policy.Document
+	if !decode(w, r, &doc) {
+		return
+	}
+	ver, err := s.DB.AddPolicyVersion(r.Context(), tenantID, actor, r.PathValue("policyID"), doc, s.now())
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, ver)
+}
+
+func (s *Server) getVersion(w http.ResponseWriter, r *http.Request) {
+	tenantID, _, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	version, err := strconv.Atoi(r.PathValue("version"))
+	if err != nil || version < 0 {
+		writeError(w, http.StatusBadRequest, "invalid version")
+		return
+	}
+	ver, err := s.DB.GetPolicyVersion(r.Context(), tenantID, r.PathValue("policyID"), version)
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, ver)
+}
+
+func (s *Server) evaluate(w http.ResponseWriter, r *http.Request) {
+	tenantID, _, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Version int           `json:"version"`
+		Action  policy.Action `json:"action"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	decision, err := s.DB.Evaluate(r.Context(), tenantID, r.PathValue("policyID"), body.Version, body.Action)
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, decision)
+}
+
+func (s *Server) assign(w http.ResponseWriter, r *http.Request) {
+	tenantID, actor, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		PolicyID string `json:"policy_id"`
+		Version  int    `json:"version"`
+		Scope    string `json:"scope"`
+		ScopeID  string `json:"scope_id"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	asg, err := s.DB.Assign(r.Context(), tenantID, actor, body.PolicyID, body.Version, body.Scope, body.ScopeID, s.now())
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, asg)
+}
+
+func (s *Server) push(w http.ResponseWriter, r *http.Request) {
+	tenantID, actor, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	res, err := gateway.Push(r.Context(), s.DB, s.Metrics, tenantID, actor, r.PathValue("assignmentID"), s.now())
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *Server) ack(w http.ResponseWriter, r *http.Request) {
+	tenantID, actor, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		PushID string `json:"push_id"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	res, err := gateway.ReceiveAck(r.Context(), s.DB, s.Metrics, tenantID, actor, body.PushID, s.now())
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *Server) propagation(w http.ResponseWriter, r *http.Request) {
+	tenantID, _, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	got, err := s.DB.Propagation(r.Context(), tenantID)
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, got)
+}
+
+func (s *Server) effective(w http.ResponseWriter, r *http.Request) {
+	tenantID, _, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	got, err := s.DB.EffectiveAssignment(r.Context(), tenantID, r.PathValue("endpointID"))
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, got)
+}
+
+func (s *Server) listAudit(w http.ResponseWriter, r *http.Request) {
+	tenantID, _, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	q := r.URL.Query()
+	f := store.AuditFilter{
+		Actor:  q.Get("actor"),
+		Action: q.Get("action"),
+		Target: q.Get("target"),
+	}
+	if v := q.Get("since"); v != "" {
+		n, err := strconv.ParseInt(v, 10, 64)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid since")
+			return
+		}
+		f.SinceUnixNano = n
+	}
+	if v := q.Get("until"); v != "" {
+		n, err := strconv.ParseInt(v, 10, 64)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid until")
+			return
+		}
+		f.UntilUnixNano = n
+	}
+	if v := q.Get("limit"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid limit")
+			return
+		}
+		f.Limit = n
+	}
+	entries, err := s.DB.ListAudit(r.Context(), tenantID, f)
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, entries)
+}
+
+func (s *Server) verifyAudit(w http.ResponseWriter, r *http.Request) {
+	tenantID, _, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	if err := s.DB.VerifyAudit(r.Context(), tenantID); err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (s *Server) exportAudit(w http.ResponseWriter, r *http.Request) {
+	tenantID, actor, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	format := r.URL.Query().Get("format")
+	body, proof, err := s.DB.ExportAudit(r.Context(), tenantID, actor, format, s.now())
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	if strings.EqualFold(format, "csv") {
+		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	} else {
+		w.Header().Set("Content-Type", "application/x-ndjson")
+	}
+	w.Header().Set("X-Audit-Chain-Head", proof.HeadHash)
+	w.Header().Set("X-Audit-Chain-Count", strconv.Itoa(proof.Count))
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(body)
+}
+
+func (s *Server) appendAudit(w http.ResponseWriter, r *http.Request) {
+	tenantID, actor, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Action  string          `json:"action"`
+		Target  string          `json:"target"`
+		Payload json.RawMessage `json:"payload"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	if err := s.DB.Append(r.Context(), tenantID, actor, body.Action, body.Target, body.Payload, s.now()); err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]bool{"ok": true})
+}
+
+func (s *Server) auth(w http.ResponseWriter, r *http.Request) (string, string, bool) {
+	pathID := r.PathValue("tenantID")
+	header := strings.TrimSpace(r.Header.Get("X-Tenant-ID"))
+	if header == "" {
+		writeError(w, http.StatusUnauthorized, "tenant required")
+		return "", "", false
+	}
+	if header != pathID {
+		writeError(w, http.StatusForbidden, "tenant denied")
+		return "", "", false
+	}
+	return header, actorOf(r), true
+}
+
+func actorOf(r *http.Request) string {
+	return strings.TrimSpace(r.Header.Get("X-Actor"))
+}
+
+func decode(w http.ResponseWriter, r *http.Request, dst any) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	dec := json.NewDecoder(r.Body)
+	if err := dec.Decode(dst); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid json")
+		return false
+	}
+	return true
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func writeError(w http.ResponseWriter, status int, msg string) {
+	writeJSON(w, status, map[string]string{"error": msg})
+}
+
+func writeStoreErr(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		writeError(w, http.StatusNotFound, "not found")
+	case errors.Is(err, store.ErrConflict):
+		writeError(w, http.StatusConflict, "conflict")
+	case errors.Is(err, store.ErrInvalid):
+		writeError(w, http.StatusBadRequest, "invalid")
+	case errors.Is(err, audit.ErrTampered):
+		writeError(w, http.StatusConflict, "audit chain tampered")
+	default:
+		writeError(w, http.StatusInternalServerError, "internal")
+	}
+}
+
+// Ensure the store implements the push controller the gateway calls.
+var _ policyc.Controller = (*store.DB)(nil)

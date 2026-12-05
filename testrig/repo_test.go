@@ -38,10 +38,15 @@ func readRepoFile(t *testing.T, rel string) string {
 func TestLayout(t *testing.T) {
 	root := repoRoot(t)
 	dirs := []string{
+		"contracts/audit",
 		"contracts/harness",
 		"contracts/inventory",
+		"contracts/policy",
 		"contracts/rbac",
+		"contracts/registry",
+		"contracts/spend",
 		"services/api",
+		"services/store",
 		"services/gateway",
 		"services/policy",
 		"services/audit",
@@ -97,13 +102,18 @@ func TestLayout(t *testing.T) {
 func TestGoWorkUsesModules(t *testing.T) {
 	text := readRepoFile(t, "go.work")
 	want := []string{
+		"./contracts/audit",
 		"./contracts/harness",
 		"./contracts/inventory",
+		"./contracts/policy",
 		"./contracts/rbac",
+		"./contracts/registry",
+		"./contracts/spend",
 		"./services/api",
 		"./services/gateway",
 		"./services/policy",
 		"./services/audit",
+		"./services/store",
 		"./endpoint/agent",
 		"./testrig",
 	}
@@ -120,13 +130,18 @@ func TestGoWorkUsesModules(t *testing.T) {
 func TestModulePaths(t *testing.T) {
 	root := repoRoot(t)
 	modules := []string{
+		"contracts/audit",
 		"contracts/harness",
 		"contracts/inventory",
+		"contracts/policy",
 		"contracts/rbac",
+		"contracts/registry",
+		"contracts/spend",
 		"services/api",
 		"services/gateway",
 		"services/policy",
 		"services/audit",
+		"services/store",
 		"endpoint/agent",
 		"testrig",
 	}
