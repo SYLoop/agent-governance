@@ -3,7 +3,7 @@
 Package: `endpoint/agent` (inventory scanner) and `contracts/inventory` (ingest payload)
 Component: WP0.5 component 3 — endpoint inventory
 Date: 2026-12-05
-Commit: branch `wp05-endpoint-inventory` (hash is the commit that adds this file; the pull request lists it)
+Commit: implementation `74f5c3c14d601eab4e4fb8bd394291fda3b84651` on `wp05-endpoint-inventory`. The CI links below were added in a later docs commit.
 
 ## What was built
 
@@ -71,7 +71,13 @@ Counts and the failures from the first red runs: `endpoint/agent/TEST-REPORT.md`
 - Payload: `contracts/inventory/`
 - Fixture trees: `endpoint/agent/inventory/testdata/fleet`, `testdata/malformed`, `testdata/cursor-only`, `testdata/gemini-only`
 - Local `make ci` exit 0, as above
-- GitHub Actions: not recorded in this file yet. The pull request CI run is the check. A docs follow-up can add the URL after that run finishes.
+- GitHub Actions run `47580828700` on pull request #3, event `pull_request`, head `74f5c3c14d601eab4e4fb8bd394291fda3b84651`: conclusion `success`. https://github.com/yansigit/agent-governance/actions/runs/47580828700
+  - `format` success, https://github.com/yansigit/agent-governance/actions/runs/47580828700/job/145864642342
+  - `lint` success, https://github.com/yansigit/agent-governance/actions/runs/47580828700/job/145864642547
+  - `unit-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47580828700/job/145864642555
+  - `ci-gate` success, https://github.com/yansigit/agent-governance/actions/runs/47580828700/job/145864853454
+- GitGuardian Security Checks on the same commit: success, "No secrets detected". https://github.com/yansigit/agent-governance/runs/145864638727
+- `release` did not run. It is not triggered by pull requests.
 
 ## Honest negatives
 
@@ -86,6 +92,7 @@ Counts and the failures from the first red runs: `endpoint/agent/TEST-REPORT.md`
 - Allowlist status, enrolment, and the gateway are not in this package.
 - `go test ./...` at the repository root still fails. Use `make test`. That is the scaffold's layout, unchanged.
 - The race detector passed locally and is not in the CI job.
+- The Actions run above is for commit `74f5c3c`, the parent of the commit that records this URL. A docs-only follow-up does not re-prove the Go tests by itself. CI on that follow-up is a separate run.
 
 ## Out of scope
 

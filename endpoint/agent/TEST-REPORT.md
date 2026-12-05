@@ -3,7 +3,7 @@
 Package: `endpoint/agent` (inventory scanner) and `contracts/inventory` (ingest payload)
 Component: WP0.5 component 3 — endpoint inventory
 Date: 2026-12-05
-Commit: branch `wp05-endpoint-inventory`
+Commit: implementation `74f5c3c14d601eab4e4fb8bd394291fda3b84651` on `wp05-endpoint-inventory`. The CI links below were added in a later docs commit.
 
 ## Scope
 
@@ -54,7 +54,7 @@ These run inside `go test ./...` in `endpoint/agent`. There is no separate CI jo
 | `TestFixtureGeminiCLIIsNotAFamily` | pass | `gemini` binary and `~/.gemini/settings.json` only. Empty report. |
 | `TestFixtureFleetRugPull` | pass | Fleet scan, file store, first tool list stored, reopened store, added `delete_index` tool emits one `toolset_change` whose previous hash is the first sighting. |
 
-No test talked to a running control plane. GitHub Actions for this branch had not been recorded when this file was written.
+No test talked to a running control plane. GitHub Actions did execute `.github/workflows/ci.yml` on pull request #3. Run `47580828700` (event `pull_request`, head `74f5c3c14d601eab4e4fb8bd394291fda3b84651`) concluded `success`: `format` https://github.com/yansigit/agent-governance/actions/runs/47580828700/job/145864642342, `lint` https://github.com/yansigit/agent-governance/actions/runs/47580828700/job/145864642547, `unit-tests` https://github.com/yansigit/agent-governance/actions/runs/47580828700/job/145864642555, `ci-gate` https://github.com/yansigit/agent-governance/actions/runs/47580828700/job/145864853454. Run page: https://github.com/yansigit/agent-governance/actions/runs/47580828700. The `release` workflow was not triggered. GitGuardian Security Checks on the same commit succeeded and reported no secrets: https://github.com/yansigit/agent-governance/runs/145864638727. This is CI for the inventory commit, not a live control plane.
 
 ## End-to-end tests
 
@@ -92,7 +92,7 @@ These failed before the final run. They are not still failing.
 - Race detector is local only. CI does not pass `-race`.
 - No live agent, no MCP connection, and no control-plane ingest. Malformed-config coverage is the fixture set plus one partial JSON object, not every syntax error each parser can produce.
 - A grok compat import of Claude's files is not asserted, because the scanner does not attribute those files to grok.
-- GitHub Actions for this commit is not in this file yet.
+- GitHub Actions run `47580828700` on pull request #3 (`pull_request`, head `74f5c3c14d601eab4e4fb8bd394291fda3b84651`) concluded `success` for `format`, `lint`, `unit-tests`, and `ci-gate`. https://github.com/yansigit/agent-governance/actions/runs/47580828700. GitGuardian succeeded with no secrets found. `release` was not in the run. That Actions run is CI for the implementation commit, not a live control plane. The commit that records this URL is a docs follow-up and does not, by itself, re-prove the Go tests.
 
 ## Evidence
 
