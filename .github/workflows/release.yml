@@ -1,0 +1,34 @@
+name: release
+
+# Image push and version-tag bumps run from pushes to main, and image push
+# also runs from version tags. Pull requests do not trigger this workflow.
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+
+jobs:
+  image-push:
+    name: image-push
+    runs-on: ubuntu-latest
+    if: "github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))"
+    steps:
+      - name: No image publish in the scaffold
+        run: |
+          echo "WP0.5 scaffold does not build or publish container images."
+          echo "event=${{ github.event_name }} ref=${{ github.ref }}"
+
+  tag-bump:
+    name: tag-bump
+    runs-on: ubuntu-latest
+    if: "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+    steps:
+      - name: No version tag in the scaffold
+        run: |
+          echo "WP0.5 scaffold does not create or move version tags."
+          echo "event=${{ github.event_name }} ref=${{ github.ref }}"

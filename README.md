@@ -1,0 +1,79 @@
+# Agent Governance
+
+Self-hosted control plane for coding-agent fleets: inventory on the developer machine, policy before a tool call runs, spend caps, and an audit trail that stays in the customer's network.
+
+Product design: [`docs/design-agent-governance-product.md`](docs/design-agent-governance-product.md). Stack work packages: [`docs/design-unified-product-build.md`](docs/design-unified-product-build.md). Where those two disagree, the product design wins. This repository is `yansigit/agent-governance`. `platform-labs` is the lab repo for WP0 only.
+
+This tree is WP0.5 component 1: the monorepo scaffold, CI, and report templates. It does not implement the endpoint agent, the control plane, the console, or the install.
+
+## Layout
+
+Sibling directories match the product boundaries, so later work lands inside an existing directory instead of inventing a new top-level. Go modules are tied together by `go.work` (Go 1.27). There is no root library module.
+
+| Path | What lands here |
+|---|---|
+| `contracts/harness` | Coding-agent family ids shared by inventory and the test rig |
+| `contracts/rbac` | Console roles: `admin`, `approver`, `viewer`, `auditor` |
+| `services/api` | Control-plane REST API (console, CLI, admin) |
+| `services/gateway` | Endpoint channel: enrolment, heartbeat, events, control |
+| `services/policy` | Policy engine worker |
+| `services/audit` | Append-only audit log worker |
+| `endpoint/agent` | Endpoint agent, one binary on the developer machine |
+| `console/` | Web UI. Not Backstage |
+| `deploy/helm/` | Helm chart for a self-hosted control plane |
+| `deploy/terragrunt/` | Terragrunt modules for the customer EKS install |
+| `testrig/` | Harness test rig. Today it holds scaffold contract tests |
+| `docs/templates/` | `TEST-REPORT`, `BUILD-REPORT`, and `COMPLETION-REPORT` templates |
+
+PostgreSQL, Redis, and NATS are runtime dependencies of the control plane. They are not Go modules. The install package declares them.
+
+`contracts/` exists so later packages share one harness list and one role list. The design text still names an older harness enum; the contract below is the one to code against.
+
+## Harness families
+
+`contracts/harness` is the inventory set:
+
+| ID | Product | Also detected as |
+|---|---|---|
+| `claude-code` | Claude Code | |
+| `opencode` | OpenCode | |
+| `codex` | Codex | |
+| `grok` | Grok Build TUI | `cursor` (legacy generation; Cursor was rebranded Grok Build on 2026-11-30) |
+| `agy` | Antigravity | |
+
+Gemini CLI is not a family. Cursor CLI is not its own family; inventory records it as `grok`.
+
+## Console roles
+
+`contracts/rbac`: `admin`, `approver`, `viewer`, `auditor`. Names are lowercase. `Parse` rejects any other string, including mixed case.
+
+## Develop
+
+Commands run from the repository root. CI uses the Go version in `go.work`.
+
+```sh
+make fmt
+make fmt-check
+make lint
+make test
+make ci
+```
+
+`make lint` requires [golangci-lint](https://github.com/golangci/golangci-lint) v2.15.0 (`golangci-lint` on `PATH`). `make test` runs `go test ./...` inside each module in `go.work`. The repository root is not a Go module, so `go test ./...` at the root fails, and so does a pattern such as `./services/...` that starts above several modules.
+
+## CI
+
+| Workflow | File | When it runs |
+|---|---|---|
+| `ci` | `.github/workflows/ci.yml` | Pull requests, and pushes to `main` |
+| `release` | `.github/workflows/release.yml` | Pushes to `main`, and tags `v*.*.*` |
+
+`ci` jobs: `format` (`gofmt`), `lint` (golangci-lint), `unit-tests` (`make test`). `ci-gate` depends on all three, runs even when one of them fails, and exits non-zero unless each one succeeded. That is the check to require on `main`.
+
+`release` jobs: `image-push` and `tag-bump`. They do not run on pull requests. In this scaffold both jobs are no-ops: they do not build images, push registries, or create tags, and the workflow token is `contents: read`. A later package replaces the no-op steps and widens permissions in that workflow only.
+
+## Reports
+
+Templates and the placement rule: [`docs/templates/README.md`](docs/templates/README.md).
+
+Filled reports belong in the package directory. This scaffold's own reports are `BUILD-REPORT.md` and `TEST-REPORT.md` at the repository root.

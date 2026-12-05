@@ -1,0 +1,188 @@
+package testrig
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"gopkg.in/yaml.v3"
+)
+
+func loadWorkflow(t *testing.T, rel string) *yaml.Node {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(repoRoot(t), rel))
+	if err != nil {
+		t.Fatalf("read %s: %v", rel, err)
+	}
+	var doc yaml.Node
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		t.Fatalf("parse %s: %v", rel, err)
+	}
+	if doc.Kind != yaml.DocumentNode || len(doc.Content) != 1 {
+		t.Fatalf("%s: want one document", rel)
+	}
+	root := doc.Content[0]
+	if root.Kind != yaml.MappingNode {
+		t.Fatalf("%s: root is not a mapping", rel)
+	}
+	return root
+}
+
+func mapValue(t *testing.T, mapping *yaml.Node, key string) *yaml.Node {
+	t.Helper()
+	if mapping == nil || mapping.Kind != yaml.MappingNode {
+		t.Fatalf("want mapping when looking up %q", key)
+	}
+	for i := 0; i < len(mapping.Content); i += 2 {
+		k := mapping.Content[i]
+		if k.Value == key {
+			return mapping.Content[i+1]
+		}
+	}
+	return nil
+}
+
+func mapKeys(t *testing.T, mapping *yaml.Node) []string {
+	t.Helper()
+	if mapping == nil || mapping.Kind != yaml.MappingNode {
+		t.Fatal("want mapping")
+	}
+	keys := make([]string, 0, len(mapping.Content)/2)
+	for i := 0; i < len(mapping.Content); i += 2 {
+		keys = append(keys, mapping.Content[i].Value)
+	}
+	return keys
+}
+
+func seqValues(t *testing.T, node *yaml.Node) []string {
+	t.Helper()
+	if node == nil || node.Kind != yaml.SequenceNode {
+		t.Fatalf("want sequence, got %#v", node)
+	}
+	out := make([]string, 0, len(node.Content))
+	for _, item := range node.Content {
+		if item.Kind != yaml.ScalarNode {
+			t.Fatal("want scalar sequence item")
+		}
+		out = append(out, item.Value)
+	}
+	return out
+}
+
+func scalar(t *testing.T, node *yaml.Node) string {
+	t.Helper()
+	if node == nil || node.Kind != yaml.ScalarNode {
+		t.Fatal("want scalar")
+	}
+	return node.Value
+}
+
+func TestCIWorkflow(t *testing.T) {
+	root := loadWorkflow(t, ".github/workflows/ci.yml")
+	on := mapValue(t, root, "on")
+	gotOn := mapKeys(t, on)
+	slices.Sort(gotOn)
+	wantOn := []string{"pull_request", "push"}
+	if !slices.Equal(gotOn, wantOn) {
+		t.Fatalf("ci on = %v, want %v", gotOn, wantOn)
+	}
+	push := mapValue(t, on, "push")
+	branches := seqValues(t, mapValue(t, push, "branches"))
+	if !slices.Equal(branches, []string{"main"}) {
+		t.Fatalf("ci push branches = %v", branches)
+	}
+
+	perms := mapValue(t, root, "permissions")
+	if keys := mapKeys(t, perms); !slices.Equal(keys, []string{"contents"}) || scalar(t, mapValue(t, perms, "contents")) != "read" {
+		t.Fatalf("ci permissions = %#v, want contents: read only", keys)
+	}
+
+	jobs := mapValue(t, root, "jobs")
+	gotJobs := mapKeys(t, jobs)
+	slices.Sort(gotJobs)
+	wantJobs := []string{"ci-gate", "format", "lint", "unit-tests"}
+	if !slices.Equal(gotJobs, wantJobs) {
+		t.Fatalf("ci jobs = %v, want %v", gotJobs, wantJobs)
+	}
+
+	gate := mapValue(t, jobs, "ci-gate")
+	if scalar(t, mapValue(t, gate, "if")) != "always()" {
+		t.Fatal("ci-gate must run even when a required job fails")
+	}
+	needs := seqValues(t, mapValue(t, gate, "needs"))
+	slices.Sort(needs)
+	if !slices.Equal(needs, []string{"format", "lint", "unit-tests"}) {
+		t.Fatalf("ci-gate needs = %v", needs)
+	}
+
+	raw := readRepoFile(t, ".github/workflows/ci.yml")
+	for _, banned := range []string{"docker push", "docker build", "git push", "git tag", "image-push", "tag-bump", "release.yml"} {
+		if strings.Contains(raw, banned) {
+			t.Errorf("ci.yml contains %q", banned)
+		}
+	}
+	for _, required := range []string{"make fmt-check", "make lint", "make test"} {
+		if !strings.Contains(raw, required) {
+			t.Errorf("ci.yml missing %q", required)
+		}
+	}
+}
+
+func TestReleaseWorkflowIsMainOnly(t *testing.T) {
+	root := loadWorkflow(t, ".github/workflows/release.yml")
+	on := mapValue(t, root, "on")
+	if keys := mapKeys(t, on); !slices.Equal(keys, []string{"push"}) {
+		t.Fatalf("release on = %v, want only push", keys)
+	}
+	push := mapValue(t, on, "push")
+	branches := seqValues(t, mapValue(t, push, "branches"))
+	if !slices.Equal(branches, []string{"main"}) {
+		t.Fatalf("release push branches = %v", branches)
+	}
+	tags := seqValues(t, mapValue(t, push, "tags"))
+	if !slices.Equal(tags, []string{"v*.*.*"}) {
+		t.Fatalf("release push tags = %v", tags)
+	}
+
+	perms := mapValue(t, root, "permissions")
+	if keys := mapKeys(t, perms); !slices.Equal(keys, []string{"contents"}) || scalar(t, mapValue(t, perms, "contents")) != "read" {
+		t.Fatalf("release permissions = %#v, want contents: read only", keys)
+	}
+
+	jobs := mapValue(t, root, "jobs")
+	if keys := mapKeys(t, jobs); !slices.Equal(keys, []string{"image-push", "tag-bump"}) {
+		t.Fatalf("release jobs = %v", keys)
+	}
+
+	image := mapValue(t, jobs, "image-push")
+	wantImageIf := "github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))"
+	if scalar(t, mapValue(t, image, "if")) != wantImageIf {
+		t.Fatalf("image-push if = %q", scalar(t, mapValue(t, image, "if")))
+	}
+	tag := mapValue(t, jobs, "tag-bump")
+	wantTagIf := "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+	if scalar(t, mapValue(t, tag, "if")) != wantTagIf {
+		t.Fatalf("tag-bump if = %q", scalar(t, mapValue(t, tag, "if")))
+	}
+
+	for _, name := range []string{"image-push", "tag-bump"} {
+		job := mapValue(t, jobs, name)
+		steps := mapValue(t, job, "steps")
+		if steps == nil || steps.Kind != yaml.SequenceNode || len(steps.Content) == 0 {
+			t.Fatalf("%s has no steps", name)
+		}
+		for _, step := range steps.Content {
+			if mapValue(t, step, "uses") != nil {
+				t.Fatalf("%s step uses an action; scaffold release jobs must not", name)
+			}
+			run := scalar(t, mapValue(t, step, "run"))
+			for _, banned := range []string{"docker push", "docker build", "git push", "git tag", "gh release", "gh api"} {
+				if strings.Contains(run, banned) {
+					t.Errorf("%s run contains %q", name, banned)
+				}
+			}
+		}
+	}
+}
