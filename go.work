@@ -1,0 +1,12 @@
+go 1.27
+
+use (
+	./contracts/harness
+	./contracts/rbac
+	./endpoint/agent
+	./services/api
+	./services/audit
+	./services/gateway
+	./services/policy
+	./testrig
+)
