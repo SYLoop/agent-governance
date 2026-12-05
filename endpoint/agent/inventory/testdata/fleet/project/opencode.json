@@ -1,0 +1,11 @@
+{
+  "mcp": {
+    "servers": {
+      "repo-tools": {
+        "type": "local",
+        "command": ["npx", "-y", "repo-mcp"],
+        "disabled": true
+      }
+    }
+  }
+}

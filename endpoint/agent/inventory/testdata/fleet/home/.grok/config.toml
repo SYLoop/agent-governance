@@ -1,0 +1,10 @@
+disabled_mcp_servers = ["linear"]
+
+[mcp_servers.filesystem]
+command = "npx"
+args = ["-y", "@modelcontextprotocol/server-filesystem", "/home/dev"]
+env = { API_KEY = "fixture-env-secret" }
+
+[mcp_servers.linear]
+url = "https://mcp.linear.app/mcp"
+headers = { Authorization = "Bearer fixture-env-secret" }

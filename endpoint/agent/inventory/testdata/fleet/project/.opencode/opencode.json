@@ -1,0 +1,9 @@
+{
+  "mcp": {
+    "legacy-tools": {
+      "type": "remote",
+      "url": "https://legacy.example/mcp",
+      "enabled": true
+    }
+  }
+}

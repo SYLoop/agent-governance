@@ -1,0 +1,34 @@
+{
+  "numStartups": 4,
+  "mcpServers": {
+    "docs": {
+      "type": "http",
+      "url": "https://user:fixture-env-secret@code.claude.com/docs/mcp?api_key=fixture-env-secret"
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest"],
+      "env": {
+        "PLAYWRIGHT_TOKEN": "fixture-env-secret"
+      }
+    }
+  },
+  "projects": {
+    "/work/billing": {
+      "mcpServers": {
+        "stripe": {
+          "type": "http",
+          "url": "https://mcp.stripe.com",
+          "headers": {
+            "Authorization": "Bearer fixture-env-secret"
+          }
+        }
+      },
+      "allowedTools": ["Read"]
+    },
+    "/work/empty": {
+      "hasTrustDialogAccepted": true
+    }
+  }
+}

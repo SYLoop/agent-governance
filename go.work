@@ -2,6 +2,7 @@ go 1.27
 
 use (
 	./contracts/harness
+	./contracts/inventory
 	./contracts/rbac
 	./endpoint/agent
 	./services/api

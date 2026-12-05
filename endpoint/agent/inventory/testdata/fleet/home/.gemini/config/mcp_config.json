@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "sqlite-explorer": {
+      "command": "node",
+      "args": ["/usr/local/bin/sqlite-mcp-server.js"],
+      "env": {
+        "SQLITE_DB_PATH": "/var/data/app.db"
+      }
+    },
+    "remote-api": {
+      "serverUrl": "https://api.example.com/mcp/?key=fixture-env-secret",
+      "headers": {
+        "Authorization": "Bearer fixture-env-secret"
+      },
+      "disabled": true
+    }
+  }
+}

@@ -1,0 +1,19 @@
+model = "gpt-5.1-codex"
+
+[mcp_servers.context7]
+command = "npx"
+args = ["-y", "@upstash/context7-mcp"]
+env = { API_KEY = "fixture-env-secret" }
+
+[mcp_servers.figma]
+url = "https://mcp.figma.com/mcp?token=fixture-env-secret"
+bearer_token_env_var = "FIGMA_OAUTH_TOKEN"
+enabled = true
+
+[mcp_servers.docs]
+command = "docs-server"
+args = ["--port", "4000"]
+enabled = false
+
+[mcp_servers.docs.tools.search]
+approval_mode = "approve"
