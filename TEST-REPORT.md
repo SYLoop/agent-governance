@@ -49,7 +49,9 @@ go test ./...
 
 ## Integration tests
 
-None against a running service or against GitHub. The workflow tests parse `.github/workflows/ci.yml` and `release.yml` on disk. They do not execute Actions. A green unit test here is not a green Actions run.
+No test against a running control plane or endpoint. The on-disk workflow tests do not execute Actions.
+
+GitHub Actions did execute `.github/workflows/ci.yml` on pull request #1. Run `47565926820` (event `pull_request`, head `74ed6b22b8287a27940ac1e22eb111405d7a7222`) concluded `success`: `format` 7s, `lint` 31s, `unit-tests` 30s, `ci-gate` 4s. https://github.com/yansigit/agent-governance/actions/runs/47565926820 The `release` workflow was not triggered. This is CI for the scaffold, not an integration test of the product.
 
 ## End-to-end tests
 
@@ -78,7 +80,7 @@ These failed on purpose or by mistake before the final run. They are not still f
 - After `Family` existed, `contracts/harness` failed to compile again: `got != (harness.Family{})` is illegal because the struct contains a `[]string`. The test was changed to `reflect.DeepEqual`. The final run passes.
 - `go test ./...` at the repo root still fails with `directory prefix . does not contain modules listed in go.work or their selected dependencies`. `make test` is the command that works. CI calls `make test`, not a root `./...`.
 - Race detector is local only. CI does not pass `-race`.
-- No integration, end-to-end, or live test ran. GitHub Actions had not run yet when this report was written.
+- No integration, end-to-end, or live product test ran. GitHub Actions did run the scaffold workflow: run `47565926820` on pull request #1 (`pull_request`, head `74ed6b22b8287a27940ac1e22eb111405d7a7222`) concluded `success` for `format`, `lint`, `unit-tests`, and `ci-gate`. https://github.com/yansigit/agent-governance/actions/runs/47565926820 `release` was not in the run list for the branch. That Actions run is CI for the workflow files, not a live control plane.
 - Branch protection could not be read (HTTP 403). A red `ci-gate` check is not, by itself, proof that the merge button is blocked. See `BUILD-REPORT.md`.
 
 ## Evidence

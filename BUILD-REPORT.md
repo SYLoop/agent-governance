@@ -55,7 +55,9 @@ Detail, including the failures from the first test run and what was not tested: 
 - `testrig/workflow_test.go` asserts `ci` triggers on `pull_request` and on `push` to `main`, and that `release` triggers only on `push` (branch `main` and tags `v*.*.*`) with jobs `image-push` and `tag-bump`
 - Both workflows set `permissions: contents: read`. Release job steps do not check out the repo and do not run a publish or tag command
 - `contracts/harness/harness_test.go`, `contracts/rbac/rbac_test.go`
-- Local `make ci` exit 0, as above. GitHub Actions status is not in this file until the pull request run finishes; the pull request summary should be checked against the Actions tab rather than this paragraph alone
+- Local `make ci` exit 0, as above
+- GitHub Actions run `47565926820` on pull request #1, event `pull_request`, head `74ed6b22b8287a27940ac1e22eb111405d7a7222`: conclusion `success`. Jobs `format`, `lint`, `unit-tests`, and `ci-gate` all succeeded. https://github.com/yansigit/agent-governance/actions/runs/47565926820
+- The only workflow in that run list for `wp05-scaffold` is `ci`. `release` did not run on the pull request
 
 ## Honest negatives
 
@@ -63,7 +65,7 @@ Detail, including the failures from the first test run and what was not tested: 
 - Image push and tag bump do not publish anything. The jobs exist so they are wired to `main` and absent from pull requests. They echo a message and exit 0. A push to `main` will run those jobs and still push no image and create no tag.
 - This run could not read or set branch protection (`gh api repos/yansigit/agent-governance/branches/main/protection` returned HTTP 403, "Resource not accessible by integration"). Rulesets returned HTTP 403, "Upgrade to GitHub Pro or make this repository public". `ci-gate` fails the check when format, lint, or unit tests fail. Whether GitHub blocks the merge button depends on a required-check setting this token could not confirm or change.
 - The race detector passed locally and is not in CI.
-- No GitHub Actions run had completed when this report was written.
+- The Actions run above is for commit `74ed6b2`, which is the parent of the commit that records this URL. A docs-only follow-up does not re-prove the Go tests by itself; CI on that follow-up is a separate run.
 
 ## Out of scope
 
