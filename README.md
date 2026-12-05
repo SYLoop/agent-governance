@@ -4,7 +4,7 @@ Self-hosted control plane for coding-agent fleets: inventory on the developer ma
 
 Product design: [`docs/design-agent-governance-product.md`](docs/design-agent-governance-product.md). Stack work packages: [`docs/design-unified-product-build.md`](docs/design-unified-product-build.md). Where those two disagree, the product design wins. This repository is `yansigit/agent-governance`. `platform-labs` is the lab repo for WP0 only.
 
-This tree is WP0.5 component 1: the monorepo scaffold, CI, and report templates. It does not implement the endpoint agent, the control plane, the console, or the install.
+WP0.5 component 1 is the monorepo scaffold, CI, and report templates. WP0.5 component 3 is endpoint inventory: `endpoint/agent/inventory` detects harnesses and MCP servers, and `contracts/inventory` is the report payload. The control plane, console, and install are not implemented.
 
 ## Layout
 
@@ -13,12 +13,13 @@ Sibling directories match the product boundaries, so later work lands inside an 
 | Path | What lands here |
 |---|---|
 | `contracts/harness` | Coding-agent family ids shared by inventory and the test rig |
+| `contracts/inventory` | Inventory report payload the control plane ingests |
 | `contracts/rbac` | Console roles: `admin`, `approver`, `viewer`, `auditor` |
 | `services/api` | Control-plane REST API (console, CLI, admin) |
 | `services/gateway` | Endpoint channel: enrolment, heartbeat, events, control |
 | `services/policy` | Policy engine worker |
 | `services/audit` | Append-only audit log worker |
-| `endpoint/agent` | Endpoint agent, one binary on the developer machine |
+| `endpoint/agent` | Endpoint agent. `inventory` scans harnesses and MCP configs |
 | `console/` | Web UI. Not Backstage |
 | `deploy/helm/` | Helm chart for a self-hosted control plane |
 | `deploy/terragrunt/` | Terragrunt modules for the customer EKS install |
@@ -42,6 +43,10 @@ PostgreSQL, Redis, and NATS are runtime dependencies of the control plane. They 
 | `agy` | Antigravity | |
 
 Gemini CLI is not a family. Cursor CLI is not its own family; inventory records it as `grok`.
+
+## Inventory report
+
+`endpoint/agent/inventory` scans a home directory and project roots. It detects the five families above (Cursor CLI and Grok Build TUI as one `grok` installation) and parses each family's MCP config. `contracts/inventory` is the JSON report (`schema_version` 1) the control plane ingests: installations, MCP servers, toolset snapshots, and findings. A `toolset_change` finding is a rug pull against the first sighting of that server's tool list. Env values, headers, and URL userinfo or query strings are not part of the report.
 
 ## Console roles
 

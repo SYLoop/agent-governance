@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "project-cursor": {
+      "url": "https://mcp.example.com/sse"
+    }
+  }
+}

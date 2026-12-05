@@ -1,0 +1,10 @@
+{
+  "mcp": {
+    "servers": {
+      "kept": {
+        "type": "local",
+        "command": ["echo", "ok"],
+      },
+    },
+  },
+}

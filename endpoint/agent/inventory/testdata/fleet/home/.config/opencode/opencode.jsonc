@@ -1,0 +1,20 @@
+{
+  // Personal OpenCode servers. Comments and the trailing comma are JSONC.
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "timeout": 5000,
+    "servers": {
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp",
+        "headers": { "CONTEXT7_API_KEY": "fixture-env-secret" },
+      },
+      "playwright": {
+        "type": "local",
+        "command": ["bunx", "@playwright/mcp"],
+        "environment": { "TOKEN": "fixture-env-secret" },
+        "disabled": true,
+      },
+    },
+  },
+}
