@@ -147,3 +147,5 @@ ok  	github.com/yansigit/agent-governance/services/policy	0.002s
 ok  	github.com/yansigit/agent-governance/services/spend	0.031s
 ok  	github.com/yansigit/agent-governance/testrig	0.002s
 ```
+
+GitHub Actions run `47580530757` (pull request #2, head `df78adc6aeec7cb733477d975514d49d3e1409a0`) concluded `success`: `format` 7s, `lint` 55s, `unit-tests` 38s, `ci-gate` 3s. https://github.com/yansigit/agent-governance/actions/runs/47580530757 `release` was not triggered. That run is the parent of the commit that records this URL.

@@ -61,7 +61,8 @@ Final `make ci` exited 0. Details, including the compile failure before the impl
 - `services/spend/service_test.go`, `services/spend/integration_test.go`, `services/spend/pricing_test.go`, `services/spend/period_test.go`
 - `go.work` lists `./contracts/spend` and `./services/spend`
 - Local `make ci` exit 0. `services/spend` `ok` in 0.031s. golangci-lint `0 issues` in every module, including `contracts/spend` and `services/spend`.
-- GitHub Actions: recorded on the pull request after this branch is pushed. The local run is not a substitute for `ci-gate`.
+- GitHub Actions run `47580530757` on pull request #2, event `pull_request`, head `df78adc6aeec7cb733477d975514d49d3e1409a0`: conclusion `success`. Jobs `format` (7s), `lint` (55s), `unit-tests` (38s), and `ci-gate` (3s) all succeeded. https://github.com/yansigit/agent-governance/actions/runs/47580530757
+- `release` did not run on the pull request. This docs note is a follow-up commit; the run above is the parent that executed the Go tests.
 
 ## Honest negatives
 
