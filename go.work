@@ -13,6 +13,7 @@ use (
 	./services/audit
 	./services/gateway
 	./services/policy
+	./services/spend
 	./services/store
 	./testrig
 )

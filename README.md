@@ -4,7 +4,7 @@ Self-hosted control plane for coding-agent fleets: inventory on the developer ma
 
 Product design: [`docs/design-agent-governance-product.md`](docs/design-agent-governance-product.md). Stack work packages: [`docs/design-unified-product-build.md`](docs/design-unified-product-build.md). Where those two disagree, the product design wins. This repository is `yansigit/agent-governance`. `platform-labs` is the lab repo for WP0 only.
 
-WP0.5 component 1 is the monorepo scaffold. Component 2 is the control plane in `services/`: registry, versioned policy, policy push, and the hash-chained audit log. Reports: `services/BUILD-REPORT.md`, `services/TEST-REPORT.md`, and `services/COMPLETION-REPORT.md`. Component 3 is endpoint inventory: `endpoint/agent/inventory` detects harnesses and MCP servers, and `contracts/inventory` is the report payload. The console and the install are not implemented.
+WP0.5 component 1 is the monorepo scaffold. Component 2 is the control plane in `services/`: registry, versioned policy, policy push, and the hash-chained audit log. Reports: `services/BUILD-REPORT.md`, `services/TEST-REPORT.md`, and `services/COMPLETION-REPORT.md`. Component 3 is endpoint inventory: `endpoint/agent/inventory` detects harnesses and MCP servers, and `contracts/inventory` is the report payload. Component 6 is spend tracking in `services/spend`. Reports: `services/spend/BUILD-REPORT.md` and `services/spend/TEST-REPORT.md`. The console and the install are not implemented.
 
 ## Layout
 
@@ -12,13 +12,19 @@ Sibling directories match the product boundaries, so later work lands inside an 
 
 | Path | What lands here |
 |---|---|
+| `contracts/audit` | Audit writer the spend ledger and inventory call |
 | `contracts/harness` | Coding-agent family ids shared by inventory and the test rig |
 | `contracts/inventory` | Inventory report payload the control plane ingests |
+| `contracts/policy` | Policy document shared by the engine and the API |
 | `contracts/rbac` | Console roles: `admin`, `approver`, `viewer`, `auditor` |
+| `contracts/registry` | Tenant, user, endpoint, and harness inventory types |
+| `contracts/spend` | Usage events, cap status, and budget decisions |
 | `services/api` | Control-plane REST API (console, CLI, admin) |
+| `services/audit` | Hash-chained audit log |
 | `services/gateway` | Endpoint channel: enrolment, heartbeat, events, control |
-| `services/policy` | Policy engine worker |
-| `services/audit` | Append-only audit log worker |
+| `services/policy` | Policy engine |
+| `services/spend` | Spend ledger, pricing table, budget caps, and the decision API |
+| `services/store` | PostgreSQL persistence for the control plane |
 | `endpoint/agent` | Endpoint agent. `inventory` scans harnesses and MCP configs |
 | `console/` | Web UI. Not Backstage |
 | `deploy/helm/` | Helm chart for a self-hosted control plane |
@@ -28,7 +34,9 @@ Sibling directories match the product boundaries, so later work lands inside an 
 
 PostgreSQL, Redis, and NATS are runtime dependencies of the control plane. They are not Go modules. The install package declares them.
 
-`contracts/` exists so later packages share one harness list and one role list. The design text still names an older harness enum; the contract below is the one to code against.
+`contracts/` exists so later packages share one harness list, one role list, and one spend decision vocabulary. The design text still names an older harness enum; the contract below is the one to code against.
+
+Spend tracking (WP0.5 component 6) is `services/spend`. It does not implement the registry, policy engine, audit log, or endpoint inventory. Enforcement calls `Decide`. Reports for that package are `services/spend/BUILD-REPORT.md` and `services/spend/TEST-REPORT.md`.
 
 ## Harness families
 
