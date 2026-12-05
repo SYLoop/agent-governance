@@ -3,7 +3,7 @@
 Package: services (control plane) and contracts/registry, contracts/policy, contracts/audit, contracts/spend
 Component: WP0.5 component 2 — control plane core
 Date: 2026-12-05
-Commit: branch `wp05-control-plane-core`
+Commit: implementation `6d81d1702e243ec61d95bfb834a2f0bd4e73f206` on `wp05-control-plane-core`. The CI link below was added in a later docs commit.
 
 ## Design references
 
@@ -32,7 +32,7 @@ Commit: branch `wp05-control-plane-core`
 
 ## Evidence
 
-Commands and numbers: `services/TEST-REPORT.md`. Schema: `services/store/schema.sql`. The CI `ci-gate` link belongs in the pull request once the run finishes.
+Commands and numbers: `services/TEST-REPORT.md`. Schema: `services/store/schema.sql`. CI run `47581632991` on pull request #4, head `6d81d1702e243ec61d95bfb834a2f0bd4e73f206`, concluded `success`, including `ci-gate` and `integration-tests`: https://github.com/yansigit/agent-governance/actions/runs/47581632991.
 
 ## Honest negatives
 

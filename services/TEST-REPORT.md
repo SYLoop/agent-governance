@@ -3,7 +3,7 @@
 Package: services (control plane) and the new contracts modules
 Component: WP0.5 component 2 — control plane core
 Date: 2026-12-05
-Commit: branch `wp05-control-plane-core`
+Commit: implementation `6d81d1702e243ec61d95bfb834a2f0bd4e73f206` on `wp05-control-plane-core`. The CI links below were added in a later docs commit.
 
 ## Scope
 
@@ -62,7 +62,7 @@ The HTTP tests above walk create-tenant, enrol, evaluate, push, ack, export, and
 
 ## Live tests
 
-None. PostgreSQL was local, and CI uses a GitHub Actions service container. No cloud account, registry, or device was called.
+No test talked to a cloud account, registry, or device. PostgreSQL for the local integration run was on this machine. GitHub Actions executed `.github/workflows/ci.yml` on pull request #4. Run `47581632991` (event `pull_request`, head `6d81d1702e243ec61d95bfb834a2f0bd4e73f206`) concluded `success`: `format` https://github.com/yansigit/agent-governance/actions/runs/47581632991/job/145867167320, `lint` https://github.com/yansigit/agent-governance/actions/runs/47581632991/job/145867167139, `unit-tests` https://github.com/yansigit/agent-governance/actions/runs/47581632991/job/145867167377, `integration-tests` https://github.com/yansigit/agent-governance/actions/runs/47581632991/job/145867167347, `ci-gate` https://github.com/yansigit/agent-governance/actions/runs/47581632991/job/145867570244. Run page: https://github.com/yansigit/agent-governance/actions/runs/47581632991. The `integration-tests` job used a `postgres:16` service container. The `release` workflow was not triggered. GitGuardian Security Checks on the same commit succeeded and reported no secrets: https://github.com/yansigit/agent-governance/runs/145867163962. This is CI for the implementation commit, not a live endpoint fleet.
 
 ## User-perspective tests
 
@@ -113,3 +113,5 @@ ok  github.com/yansigit/agent-governance/services/store  0.098s
 ```
 
 Control-plane unit tests: 64 passed, 0 failed. Control-plane tests with `-tags integration`: 70 passed, 0 failed, of which 6 are the Postgres tests listed above. After the rebase onto main, the whole workspace is 102 unit tests passed and 108 integration-tag tests passed, 0 failed. `make lint`: `0 issues` in every module, including `contracts/inventory` and `endpoint/agent`.
+
+GitHub Actions run `47581632991` on pull request #4 (`pull_request`, head `6d81d1702e243ec61d95bfb834a2f0bd4e73f206`) concluded `success` for `format`, `lint`, `unit-tests`, `integration-tests`, and `ci-gate`. https://github.com/yansigit/agent-governance/actions/runs/47581632991. GitGuardian succeeded with no secrets found. `release` was not in the run. That Actions run is CI for the implementation commit. The commit that records this URL is a docs follow-up and does not, by itself, re-prove the Go tests.

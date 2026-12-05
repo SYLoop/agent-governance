@@ -3,7 +3,7 @@
 Package: services (control plane: api, gateway, policy, audit, store) and contracts (registry, policy, audit, spend)
 Component: WP0.5 component 2 — control plane core
 Date: 2026-12-05
-Commit: branch `wp05-control-plane-core` (hash is the commit that adds this file; the pull request lists it)
+Commit: implementation `6d81d1702e243ec61d95bfb834a2f0bd4e73f206` on `wp05-control-plane-core`. The CI links below were added in a later docs commit.
 
 ## What was built
 
@@ -58,7 +58,14 @@ Detail, failures, and the propagation numbers: `services/TEST-REPORT.md`. Design
 - Hash and tamper detection: `services/audit/chain.go`, `services/audit/chain_test.go`, `services/store/integration_test.go` `TestTamperFailsVerificationAndExportStaysInsideTenant`
 - Cross-tenant denial: `TestCrossTenantReadsDenied`, `services/api/integration_test.go` `TestHTTPCrossTenantDenied`
 - Propagation log lines are in `services/TEST-REPORT.md`
-- CI: the pull request's `ci-gate` run is the check. This file is written before that run exists; the follow-up records the URL if the run is green.
+- GitHub Actions run `47581632991` on pull request #4, event `pull_request`, head `6d81d1702e243ec61d95bfb834a2f0bd4e73f206`: conclusion `success`. https://github.com/yansigit/agent-governance/actions/runs/47581632991
+  - `format` success, https://github.com/yansigit/agent-governance/actions/runs/47581632991/job/145867167320
+  - `lint` success, https://github.com/yansigit/agent-governance/actions/runs/47581632991/job/145867167139
+  - `unit-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47581632991/job/145867167377
+  - `integration-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47581632991/job/145867167347
+  - `ci-gate` success, https://github.com/yansigit/agent-governance/actions/runs/47581632991/job/145867570244
+- GitGuardian Security Checks on the same commit succeeded and reported no secrets: https://github.com/yansigit/agent-governance/runs/145867163962
+- The `release` workflow was not triggered. This run is CI for the implementation commit. The docs commit that records these URLs does not, by itself, re-prove the Go tests.
 
 ## Honest negatives
 
