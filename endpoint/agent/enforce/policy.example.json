@@ -1,0 +1,17 @@
+{
+  "policy_id": "example",
+  "version": 1,
+  "document": {
+    "default": "allow",
+    "rules": [
+      {"effect": "deny", "command_class": "destructive-shell"},
+      {"effect": "deny", "command_class": "terraform-destroy"},
+      {"effect": "deny", "command_class": "production-db"},
+      {"effect": "deny", "command_class": "force-push"},
+      {"effect": "deny", "command_class": "secret-exfil"},
+      {"effect": "deny", "command_class": "secret-read"},
+      {"effect": "hold", "command_class": "network-egress"},
+      {"effect": "hold", "command_class": "privileged-ops"}
+    ]
+  }
+}
