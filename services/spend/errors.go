@@ -8,4 +8,5 @@ var (
 	ErrConflict   = errors.New("spend: idempotency conflict")
 	ErrUnpriced   = errors.New("spend: model has no price")
 	ErrValidation = errors.New("spend: validation")
+	errNilAudit   = errors.New("spend: audit writer is nil")
 )

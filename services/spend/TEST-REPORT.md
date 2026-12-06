@@ -2,12 +2,12 @@
 
 Package: `services/spend` and `contracts/spend`
 Component: WP0.5 component 6 — spend tracking and budget caps
-Date: 2026-12-05
-Commit: branch `wp05-spend-tracking`
+Date: 2026-12-06
+Commit: branch `wp05-spend-tracking`, rebased onto main after PRs #3 and #4
 
 ## Scope
 
-Unit and integration tests for pricing, period windows, idempotent usage ingest, budget thresholds, period reset, tenant isolation, and the HTTP decision API. Live accounting against a model provider is out of scope for this component.
+Unit tests for pricing, period windows, idempotent usage ingest, budget thresholds, period reset, tenant isolation, the HTTP decision API, `contracts/spend.Recorder` / `Reader`, and `contracts/audit.Writer`. One Postgres test appends those events onto the control-plane hash chain. Live accounting against a model provider is out of scope.
 
 ## Commands
 
@@ -15,11 +15,10 @@ Repository root. `go version go1.27.4 linux/amd64`. golangci-lint `2.15.0`.
 
 ```sh
 make ci
-(cd contracts/spend && go test -race -count=1 ./...)
-(cd services/spend && go test -race -count=1 ./...)
+GOVERNANCE_TEST_DATABASE_URL=postgres://governance:governance@127.0.0.1:5432/governance?sslmode=disable make integration
 ```
 
-`make ci` is `make fmt-check`, then `make lint`, then `make test`.
+`make ci` is `make fmt-check`, then `make lint` (golangci-lint `--build-tags integration`), then `make test`. `make integration` runs `go test -tags integration -count=1` in every module. The race detector was not re-run on this rebase.
 
 These failed before the final run. They are recorded under Failures and negatives, not repeated as the result.
 
@@ -38,8 +37,8 @@ These failed before the final run. They are recorded under Failures and negative
 
 | Module | Pass | Fail | What they assert |
 |---|---|---|---|
-| `contracts/spend` | 16 | 0 | Valid API-key and unmetered events; rejected empty ids, zero time, bad metering, negative tokens; stable decision and reason tokens; decision query requires tenant and time |
-| `services/spend` | 32 | 0 | Example pricing file has no secret-shaped strings; exact micro-dollar quote; sub-micro truncation; rejected price tables; UTC day/week/month windows including the month and Monday boundaries |
+| `contracts/spend` | 17 | 0 | Control-plane unmetered event keeps an empty amount; valid API-key and unmetered usage events; rejected empty ids, zero time, bad metering, negative tokens; stable decision and reason tokens; decision query requires tenant and time |
+| `services/spend` | 34 | 0 | Example pricing file has no secret-shaped strings; exact micro-dollar quote; sub-micro truncation; rejected price tables; UTC day/week/month windows including the month and Monday boundaries |
 
 Threshold and ledger cases inside `services/spend` (all passed):
 
@@ -54,18 +53,18 @@ Threshold and ledger cases inside `services/spend` (all passed):
 - `TestUnmeteredDoesNotConsumeCapAndUnpricedIsRejected`.
 - `TestOverrideLiftsHoldForThisPeriodOnly` (cross-tenant override is not found; February is held again).
 - `TestMostRestrictiveBudgetWins`, `TestUnknownHarnessRejected`, `TestEmitterFailureRollsBack`, `TestRollupGroups`.
+- `TestRecordAndStatusUseControlPlaneContract`: `Record` of a metered `cursor` event warns at 80%, a repeat does not double-count, an opaque harness instance id is accepted, an unmetered amount is rejected, and another tenant's `Status` is not found.
+- `TestWriterEmitterUsesAuditWriter`: `contracts/audit.Writer` receives a JSON object for `spend.usage_recorded`. A writer error rolls the ledger back.
 
 `gofmt -l` on the new Go files was empty after formatting. golangci-lint v2.15.0 reported `0 issues` in `contracts/spend` and `services/spend` on the final run.
 
-`go test -race -count=1 ./...` exited 0 in both modules.
+`go test -race -count=1 ./...` exited 0 in both modules before this rebase. It was not repeated after `Record`, `Status`, and `WriterEmitter` landed.
 
 ## Integration tests
 
-`TestHTTPSpendFlow` and `TestHTTPConcurrentTenants` run the JSON handler on `httptest.Server`. They are in `services/spend` and are part of the 32 passing test events above (2 of the top-level tests).
+`TestHTTPSpendFlow` and `TestHTTPConcurrentTenants` run the JSON handler on `httptest.Server`. They are part of the 34 unit-test events above. The flow posts a user budget, checks 79.9% allow and 80% warn, repeats an event id, rejects a conflicting payload with HTTP 409, reaches a hold at 100%, grants an override, checks a second tenant with the same event id, lists budgets and rollups for one tenant, and checks that February spend is zero. The concurrent test posts 20 events for each of two tenants and expects $0.000060 in each. Those HTTP tests do not call the network.
 
-The flow posts a user budget, checks 79.9% allow and 80% warn, repeats an event id, rejects a conflicting payload with HTTP 409, reaches a hold at 100%, grants an override, checks a second tenant with the same event id, lists budgets and rollups for one tenant, and checks that February spend is zero. The concurrent test posts 20 events for each of two tenants and expects $0.000060 in each.
-
-No test starts PostgreSQL, NATS, or another service process. The HTTP tests do not call the network.
+`TestRecordAppendsHashChainedAudit` is `//go:build integration`. It uses PostgreSQL 16, `store.PrepareAppRole`, `CreateTenant`, and `CreateUser`, then `WriterEmitter` over `*store.DB`. One metered `Record` at the cap writes `spend.budget_created`, `spend.usage_recorded`, `spend.budget_warning`, and `spend.budget_hold` once each. `VerifyAudit` accepts the chain. The other tenant's chain does not contain the usage event. A repeated `Record` does not append a second usage row. `make integration` exited 0, including this test (`services/spend` 0.076s) and the control-plane store tests (`services/store` 0.126s, `services/api` 0.275s).
 
 ## End-to-end tests
 
@@ -92,19 +91,22 @@ These failed earlier in the same session. The final `make ci` is the run that co
 - `testrig` `TestLayout` failed once with missing `services/spend/BUILD-REPORT.md` and `TEST-REPORT.md`, because those files are now required by the layout test and had not been written yet.
 - `go test ./...` at the repository root still fails with `directory prefix . does not contain modules listed in go.work or their selected dependencies`. CI calls `make test`.
 - The race detector is local only. CI does not pass `-race`.
-- No live provider test, no database, no authentication test, and no harness-hook test. Unmetered usage is covered only as "does not move the USD cap." Sub-micro truncation is asserted, not fixed.
+- No live provider test and no harness-hook test. The Postgres test uses the local throwaway role `governance` / `governance_app`, not a cloud account. Unmetered usage is covered only as "does not move the USD cap." Sub-micro truncation is asserted, not fixed.
+- `GOWORK=off go test -tags integration` in `services/spend` fails with `missing go.sum entry` for `github.com/jackc/pgx/v5`. Inside this repo the parent `go.work` supplies the module graph, and that is how `make integration` and CI run. There is no `services/spend/go.sum`.
 - A sink that calls back into `Service` from `Emit` is untested and will deadlock. The rollback test uses a sink that rejects `spend.budget_warning` without retaining the batch.
 
 ## Evidence
 
-Final local test lines (cache not required; `-count=1`):
+`make ci` on the rebased tree exited 0. `make integration` with `GOVERNANCE_TEST_DATABASE_URL` set to the local Postgres 16 database exited 0.
+
+JSON pass/fail counts for the default (non-integration) tests: `contracts/spend` 17 pass / 0 fail; `services/spend` 34 pass / 0 fail.
 
 ```text
-ok  	github.com/yansigit/agent-governance/contracts/spend	0.005s
-ok  	github.com/yansigit/agent-governance/services/spend	0.045s
+ok  	github.com/yansigit/agent-governance/services/spend	0.026s
+ok  	github.com/yansigit/agent-governance/services/spend	0.076s
 ```
 
-JSON pass/fail counts from that same tree, before `make ci` was re-run with these report files present: `contracts/spend` 16 pass / 0 fail; `services/spend` 32 pass / 0 fail.
+The first line is `make test`. The second is `make integration` for the same module, which also runs `TestRecordAppendsHashChainedAudit`.
 
 Race:
 
@@ -133,19 +135,4 @@ services/spend/integration_test.go:232:22: Error return value of `res.Body.Close
 * errcheck: 4
 ```
 
-`make ci` on this tree exited 0. `gofmt` printed nothing. Every module reported `0 issues` and `ok`:
-
-```text
-ok  	github.com/yansigit/agent-governance/contracts/harness	0.001s
-ok  	github.com/yansigit/agent-governance/contracts/rbac	0.001s
-ok  	github.com/yansigit/agent-governance/contracts/spend	0.001s
-ok  	github.com/yansigit/agent-governance/endpoint/agent	0.001s
-ok  	github.com/yansigit/agent-governance/services/api	0.001s
-ok  	github.com/yansigit/agent-governance/services/audit	0.001s
-ok  	github.com/yansigit/agent-governance/services/gateway	0.001s
-ok  	github.com/yansigit/agent-governance/services/policy	0.002s
-ok  	github.com/yansigit/agent-governance/services/spend	0.031s
-ok  	github.com/yansigit/agent-governance/testrig	0.002s
-```
-
-GitHub Actions run `47580530757` (pull request #2, head `df78adc6aeec7cb733477d975514d49d3e1409a0`) concluded `success`: `format` 7s, `lint` 55s, `unit-tests` 38s, `ci-gate` 3s. https://github.com/yansigit/agent-governance/actions/runs/47580530757 `release` was not triggered. That run is the parent of the commit that records this URL.
+`make ci` after the rebase exited 0. golangci-lint reported `0 issues` in every module, including the new control-plane modules. `services/spend` unit tests were `ok` in 0.026s. `make integration` was `ok` for every module. The earlier Actions run `47580530757` is the pre-rebase head and is not the run for this commit.

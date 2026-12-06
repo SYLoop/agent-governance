@@ -2,14 +2,14 @@
 
 Package: `services/spend` and `contracts/spend`
 Component: WP0.5 component 6 — spend tracking and budget caps
-Date: 2026-12-05
-Commit: branch `wp05-spend-tracking` (hash recorded in the pull request)
+Date: 2026-12-06
+Commit: branch `wp05-spend-tracking`, rebased onto main after PRs #3 and #4. Head hash is in the pull request.
 
 ## What was built
 
 An in-memory spend ledger and a small shared contract.
 
-`contracts/spend` is the vocabulary enforcement can call later: a usage event (tenant, team, user, endpoint, harness, model, session, repo, token counts, metering) and a decision (`allow`, `warn`, `hold`) with the reason tokens `no_budget`, `under_warn`, `warn_threshold`, `cap_reached`, and `override`.
+`contracts/spend` keeps the control-plane interfaces from main (`Event`, `Recorder`, `Reader`, `Status`, states `ok` / `warn` / `hold`) and the decision vocabulary (`allow`, `warn`, `hold`, reasons `no_budget`, `under_warn`, `warn_threshold`, `cap_reached`, `override`). `services/spend.Service` implements `Recorder` and `Reader`.
 
 `services/spend` does the accounting:
 
@@ -23,7 +23,8 @@ An in-memory spend ledger and a small shared contract.
 - A new period zeros the cap for decisions. The old period's ledger stays. A reset event is emitted once when the high-water period moves forward.
 - `Decide` is the decision API. The most restrictive matching budget wins. An override lifts only that budget's hold for the current period.
 - Rollups group priced and unmetered tokens by user, team, endpoint, harness, model, repo, or session.
-- Audit-style events go out through `AuditEmitter`. This package does not write the hash-chained audit log. `Emit` is one batch; on error the ledger change is rolled back.
+- Audit-style events go out through `AuditEmitter`. `WriterEmitter` implements that by calling `contracts/audit.Writer.Append` once per event. `*store.DB` is that writer, so a recorded usage event is appended to the tenant's hash chain. This package still does not hash the chain itself.
+- `Record` accepts the control-plane `Event`. The same payload is stored once. A priced `AmountUSD` is used as given. A metered event with an empty amount is priced from the table. An unmetered event must leave the amount empty. A harness family (`cursor` → `grok`) is canonicalized; any other harness instance id is stored as given. `Status` reads the cap for the UTC period that contains the current time.
 - `Handler` exposes `POST /v1/usage`, `POST /v1/budgets`, `GET /v1/budgets`, `GET /v1/budgets/{id}`, `POST /v1/decisions`, `GET /v1/rollups`, and `POST /v1/overrides`.
 
 No code was added under `services/api`, `services/audit`, `services/policy`, `services/gateway`, or `endpoint/agent`.
@@ -33,20 +34,17 @@ No code was added under `services/api`, `services/audit`, `services/policy`, `se
 Working directory: repository root unless noted. Toolchain: `go1.27.4 linux/amd64` (`GOTOOLCHAIN=go1.27.4`; the workspace asks for `go 1.27`, and `go1.27.0` was not the toolchain the local `go` command could download). golangci-lint `v2.15.0` at `/tmp/golangci-lint`.
 
 ```sh
-gofmt -w contracts/spend/*.go services/spend/*.go
-make fmt-check
-make lint
-make test
 make ci
-(cd contracts/spend && go test -race -count=1 ./...)
-(cd services/spend && go test -race -count=1 ./...)
+GOVERNANCE_TEST_DATABASE_URL=postgres://governance:governance@127.0.0.1:5432/governance?sslmode=disable make integration
 ```
+
+`make ci` is fmt, lint (`golangci-lint run --build-tags integration`), and `make test`. `make integration` is `go test -tags integration -count=1` in every module. The database URL is the local throwaway role, same shape as CI, not a production secret.
 
 `make test` and `make lint` loop every module in `go.work`, including the two new ones.
 
 ## Test results
 
-Final `make ci` exited 0. Details, including the compile failure before the implementation existed and the errcheck findings, are in `services/spend/TEST-REPORT.md`.
+After the rebase onto main (endpoint inventory and control-plane core), `make ci` exited 0 and `make integration` exited 0. Details are in `services/spend/TEST-REPORT.md`.
 
 `go test -json -count=1` on the final tree:
 
@@ -59,10 +57,10 @@ Final `make ci` exited 0. Details, including the compile failure before the impl
 - `contracts/spend/usage.go`, `contracts/spend/decision.go`
 - `services/spend/service.go`, `services/spend/pricing.go`, `services/spend/handler.go`, `services/spend/pricing.example.json`
 - `services/spend/service_test.go`, `services/spend/integration_test.go`, `services/spend/pricing_test.go`, `services/spend/period_test.go`
-- `go.work` lists `./contracts/spend` and `./services/spend`
-- Local `make ci` exit 0. `services/spend` `ok` in 0.031s. golangci-lint `0 issues` in every module, including `contracts/spend` and `services/spend`.
-- GitHub Actions run `47580530757` on pull request #2, event `pull_request`, head `df78adc6aeec7cb733477d975514d49d3e1409a0`: conclusion `success`. Jobs `format` (7s), `lint` (55s), `unit-tests` (38s), and `ci-gate` (3s) all succeeded. https://github.com/yansigit/agent-governance/actions/runs/47580530757
-- `release` did not run on the pull request. This docs note is a follow-up commit; the run above is the parent that executed the Go tests.
+- `go.work` lists `./contracts/spend`, `./services/spend`, and the control-plane modules from main (`./services/store`, `./contracts/audit`, `./contracts/registry`, and the rest).
+- Local `make ci` exit 0 after the rebase. `services/spend` unit tests `ok` in 0.026s. golangci-lint `0 issues` in every module.
+- Local `make integration` exit 0. `services/spend` `ok` in 0.076s, including `TestRecordAppendsHashChainedAudit`.
+- The pre-rebase Actions run `47580530757` (head `df78adc6aeec7cb733477d975514d49d3e1409a0`) is not evidence for this head. The pull-request run for the rebased head is the one that counts.
 
 ## Honest negatives
 
@@ -72,12 +70,15 @@ Final `make ci` exited 0. Details, including the compile failure before the impl
 - Unmetered usage cannot trip a USD cap. A seat plan with a token blow-up stays `allow` until some other priced budget applies. The product design asks for that labeling; it is also a hole if someone expected a token cap.
 - The HTTP handler does not authenticate or authorize. It is an internal adapter for later wiring behind the admin API, not a public port.
 - `AuditEmitter` is not the hash-chained audit log. A sink that returns an error is treated as having retained nothing; a sink that persists part of the batch and then returns an error would disagree with the rollback.
+- `WriterEmitter` calls `Append` once per event. Each `*store.DB.Append` commits on its own. If a later event in the batch returns an error, earlier audit rows can already be on the chain while the ledger change is rolled back. The unit test locks that ledger rollback. It does not make the database append atomic.
 - `Emit` runs while the service lock is held. A sink that calls back into the service deadlocks.
+- `Status` uses `time.Now`, not the event clock. `Record` requires `at_unix_nano`.
+- Spend is still not a PostgreSQL table. The registry is not queried on ingest. A tenant id that is not a row in `tenants` fails only when the audit writer is `*store.DB`, because `audit_log.tenant_id` is a foreign key.
 - `CreateBudget`'s audit timestamp uses `time.Now`. Accounting periods use the caller-supplied timestamp, not that clock.
-- The race detector passed locally and is not in CI.
+- The race detector was run before this rebase and was not re-run afterwards. CI does not pass `-race`.
 - `go test ./...` at the repository root still fails, as the scaffold report already says. Use `make test`.
 - Enforcement (blocking a harness action), the approvals queue, the console spend view, and endpoint telemetry ingestion are not built here. `Decide` and `GrantOverride` are the hooks those pieces call.
 
 ## Out of scope
 
-Control-plane registry, policy engine, hash-chained audit log, endpoint inventory, console UI, Helm, Terragrunt, and live cloud accounting. Those stay on their own branches and modules.
+The registry, policy engine, hash-chain implementation, and endpoint inventory stay in the modules that landed on main. This package calls the audit writer and does not replace those modules. Console UI, Helm, Terragrunt, and live provider accounting are still later work.

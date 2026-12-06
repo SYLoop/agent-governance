@@ -644,3 +644,115 @@ func fmtUSD(micros int64) string {
 func sprintfUSD(micros int64) string {
 	return fmt.Sprintf("%d.%06d", micros/1_000_000, micros%1_000_000)
 }
+
+func TestRecordAndStatusUseControlPlaneContract(t *testing.T) {
+	svc, rec := newSvc(t)
+	mustBudget(t, svc, budgetUser("tenant-a", "user-1", "0.01"))
+	now := time.Now().UTC()
+	ev := contract.Event{
+		TenantID:          "tenant-a",
+		UserID:            "user-1",
+		EndpointID:        "ep-1",
+		HarnessInstanceID: "cursor",
+		SessionID:         "sess-1",
+		Model:             "example-fast",
+		TokensIn:          8000,
+		Metered:           true,
+		AtUnixNano:        now.UnixNano(),
+	}
+	if err := svc.Record(context.Background(), ev); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Record(context.Background(), ev); err != nil {
+		t.Fatal(err)
+	}
+	if rec.count(spend.ActionUsageRecorded) != 1 || rec.count(spend.ActionBudgetWarning) != 1 {
+		t.Fatalf("recorded=%d warn=%d", rec.count(spend.ActionUsageRecorded), rec.count(spend.ActionBudgetWarning))
+	}
+	st, err := svc.Status(context.Background(), "tenant-a", spend.ScopeUser, "user-1", spend.PeriodMonth)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.State != contract.StateWarn || st.WarnPct != 80 || st.SpentUSD != "0.008000" || !st.Metered {
+		t.Fatalf("status %+v", st)
+	}
+	opaque := ev
+	opaque.HarnessInstanceID = "inst-not-a-family"
+	opaque.TokensIn = 1
+	opaque.UserID = "user-2"
+	if err := svc.Record(context.Background(), opaque); err != nil {
+		t.Fatal(err)
+	}
+	unmetered := contract.Event{
+		TenantID: "tenant-a", UserID: "user-9", Model: "seat", TokensIn: 50,
+		Metered: false, AtUnixNano: now.UnixNano(),
+	}
+	if err := svc.Record(context.Background(), unmetered); err != nil {
+		t.Fatal(err)
+	}
+	unmetered.AmountUSD = "1.00"
+	if err := svc.Record(context.Background(), unmetered); err == nil {
+		t.Fatal("expected unmetered amount to be rejected")
+	}
+	if _, err := svc.Status(context.Background(), "tenant-b", spend.ScopeUser, "user-1", spend.PeriodMonth); !errors.Is(err, spend.ErrNotFound) {
+		t.Fatalf("missing status err %v", err)
+	}
+}
+
+type captureWriter struct {
+	calls []auditCall
+	fail  int
+}
+
+type auditCall struct {
+	tenant, actor, action, target string
+	payload                       []byte
+}
+
+func (w *captureWriter) Append(_ context.Context, tenantID, actor, action, target string, payload []byte, _ time.Time) error {
+	w.fail--
+	if w.fail == 0 {
+		return errors.New("audit append failed")
+	}
+	w.calls = append(w.calls, auditCall{tenantID, actor, action, target, append([]byte(nil), payload...)})
+	return nil
+}
+
+func TestWriterEmitterUsesAuditWriter(t *testing.T) {
+	w := &captureWriter{fail: -1}
+	svc, err := spend.New(testTable(t), spend.WriterEmitter{Writer: w})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustBudget(t, svc, budgetUser("tenant-a", "user-1", "0.01"))
+	mustIngest(t, svc, usage("e1", "tenant-a", 8000, at()))
+	var sawUsage bool
+	for _, call := range w.calls {
+		if call.action == spend.ActionUsageRecorded {
+			sawUsage = true
+			if call.tenant != "tenant-a" || call.actor != "spend-tracker" || !jsonObject(call.payload) {
+				t.Fatalf("call %+v", call)
+			}
+		}
+	}
+	if !sawUsage {
+		t.Fatalf("calls %+v", w.calls)
+	}
+	w.fail = 1
+	before := len(w.calls)
+	_, err = svc.Ingest(context.Background(), usage("e2", "tenant-a", 5000, at()))
+	if err == nil {
+		t.Fatal("expected audit failure")
+	}
+	if len(w.calls) != before {
+		t.Fatalf("failed batch retained a call: %d -> %d", before, len(w.calls))
+	}
+	d := mustDecide(t, svc, "tenant-a", "user-1", at())
+	if d.Budgets[0].SpendUSD != "0.008000" {
+		t.Fatalf("ledger kept a rolled-back ingest: %+v", d)
+	}
+}
+
+func jsonObject(b []byte) bool {
+	return len(b) > 0 && b[0] == '{'
+}

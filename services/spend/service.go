@@ -3,6 +3,7 @@ package spend
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
 	"slices"
@@ -171,6 +172,7 @@ type snapshot struct {
 }
 
 // Service is an in-memory spend ledger. It is safe for concurrent use.
+// It implements contracts/spend.Recorder and Reader.
 type Service struct {
 	mu        sync.Mutex
 	table     Table
@@ -183,6 +185,11 @@ type Service struct {
 	holds     map[string]storedHold
 	overrides map[string]storedOverride
 }
+
+var (
+	_ contract.Recorder = (*Service)(nil)
+	_ contract.Reader   = (*Service)(nil)
+)
 
 // New returns a ledger that prices API-key usage with table and emits audit
 // batches to emitter. A nil emitter is replaced with NopEmitter.
@@ -289,6 +296,88 @@ func (s *Service) Ingest(ctx context.Context, ev contract.UsageEvent) (IngestRes
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.ingestLocked(ctx, ev, 0, false)
+}
+
+// Record implements contracts/spend.Recorder. An endpoint event with the same
+// payload is stored once. Metered events with AmountUSD use that amount.
+// Metered events without an amount are priced from the operator table.
+// Unmetered events must leave AmountUSD empty. A known harness family or
+// alias is canonicalized; any other harness instance id is kept as given.
+func (s *Service) Record(ctx context.Context, ev contract.Event) error {
+	usage, preset, usePreset, err := usageFromEvent(ev)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, err = s.ingestLocked(ctx, usage, preset, usePreset)
+	return err
+}
+
+// Status implements contracts/spend.Reader for the UTC period that contains
+// the current time. State is the cap position before any override.
+func (s *Service) Status(ctx context.Context, tenantID, scope, scopeID, period string) (contract.Status, error) {
+	if err := ctx.Err(); err != nil {
+		return contract.Status{}, err
+	}
+	if strings.TrimSpace(tenantID) == "" {
+		return contract.Status{}, fmt.Errorf("%w: tenant_id is required", ErrValidation)
+	}
+	now := time.Now().UTC()
+	if _, _, err := PeriodWindow(period, now); err != nil {
+		return contract.Status{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var (
+		found  bool
+		best   contract.Status
+		bestID string
+		rank   = -1
+	)
+	for _, b := range s.budgets {
+		if b.tenant != tenantID || b.scope != scope || b.scopeID != scopeID || b.period != period {
+			continue
+		}
+		start, end, err := PeriodWindow(period, now)
+		if err != nil {
+			return contract.Status{}, err
+		}
+		spent, metered := s.spendMeta(b, start, end)
+		action, _ := classify(spent, b.cap, b.warnBPS, false)
+		state := contract.StateOK
+		switch action {
+		case contract.DecisionHold:
+			state = contract.StateHold
+		case contract.DecisionWarn:
+			state = contract.StateWarn
+		}
+		status := contract.Status{
+			Scope:    b.scope,
+			ScopeID:  b.scopeID,
+			Period:   b.period,
+			CapUSD:   FormatUSD(b.cap),
+			SpentUSD: FormatUSD(spent),
+			WarnPct:  int(b.warnBPS / 100),
+			State:    state,
+			Metered:  metered,
+		}
+		r := rankOfState(state)
+		if !found || r > rank || (r == rank && b.id < bestID) {
+			found = true
+			best = status
+			bestID = b.id
+			rank = r
+		}
+	}
+	if !found {
+		return contract.Status{}, ErrNotFound
+	}
+	return best, nil
+}
+
+func (s *Service) ingestLocked(ctx context.Context, ev contract.UsageEvent, preset int64, usePreset bool) (IngestResult, error) {
 	key := usageKey(ev.TenantID, ev.EventID)
 	if prev, exists := s.usage[key]; exists {
 		if prev.ev.SamePayload(ev) {
@@ -296,9 +385,17 @@ func (s *Service) Ingest(ctx context.Context, ev contract.UsageEvent) (IngestRes
 		}
 		return IngestResult{}, ErrConflict
 	}
-	rec, err := s.price(ev)
-	if err != nil {
-		return IngestResult{}, err
+	var (
+		rec storedUsage
+		err error
+	)
+	if usePreset {
+		rec = storedUsage{ev: ev, cost: preset, priced: true}
+	} else {
+		rec, err = s.price(ev)
+		if err != nil {
+			return IngestResult{}, err
+		}
 	}
 	snap := s.clone()
 	s.usage[key] = rec
@@ -312,6 +409,84 @@ func (s *Service) Ingest(ctx context.Context, ev contract.UsageEvent) (IngestRes
 		return IngestResult{}, err
 	}
 	return ingestView(rec, false), nil
+}
+
+func usageFromEvent(ev contract.Event) (contract.UsageEvent, int64, bool, error) {
+	if strings.TrimSpace(ev.TenantID) == "" || strings.TrimSpace(ev.TenantID) != ev.TenantID {
+		return contract.UsageEvent{}, 0, false, fmt.Errorf("%w: tenant_id is required", ErrValidation)
+	}
+	if ev.TokensIn < 0 || ev.TokensOut < 0 || ev.CacheTokens < 0 {
+		return contract.UsageEvent{}, 0, false, fmt.Errorf("%w: tokens must be >= 0", ErrValidation)
+	}
+	if ev.AtUnixNano == 0 {
+		return contract.UsageEvent{}, 0, false, fmt.Errorf("%w: at_unix_nano is required", ErrValidation)
+	}
+	harnessID := ev.HarnessInstanceID
+	if family, ok := harness.Lookup(harnessID); ok {
+		harnessID = family.ID
+	}
+	metering := contract.MeteringAPIKey
+	var preset int64
+	usePreset := false
+	if !ev.Metered {
+		if strings.TrimSpace(ev.AmountUSD) != "" {
+			return contract.UsageEvent{}, 0, false, fmt.Errorf("%w: unmetered amount must be empty", ErrValidation)
+		}
+		metering = contract.MeteringUnmetered
+	} else if strings.TrimSpace(ev.AmountUSD) != "" {
+		micros, err := ParseUSDToMicros(ev.AmountUSD)
+		if err != nil {
+			return contract.UsageEvent{}, 0, false, err
+		}
+		preset = micros
+		usePreset = true
+	}
+	usage := contract.UsageEvent{
+		TenantID:     ev.TenantID,
+		UserID:       ev.UserID,
+		EndpointID:   ev.EndpointID,
+		HarnessID:    harnessID,
+		Model:        ev.Model,
+		SessionID:    ev.SessionID,
+		Repo:         ev.Repo,
+		InputTokens:  ev.TokensIn,
+		OutputTokens: ev.TokensOut,
+		CacheTokens:  ev.CacheTokens,
+		OccurredAt:   time.Unix(0, ev.AtUnixNano).UTC(),
+		Metering:     metering,
+	}
+	usage.EventID = recordID(usage, ev.AmountUSD, ev.Metered)
+	return usage, preset, usePreset, nil
+}
+
+func recordID(ev contract.UsageEvent, amount string, metered bool) string {
+	sum := sha256.Sum256([]byte(strings.Join([]string{
+		ev.TenantID,
+		ev.UserID,
+		ev.EndpointID,
+		ev.HarnessID,
+		ev.SessionID,
+		ev.Repo,
+		ev.Model,
+		strconv.FormatInt(ev.InputTokens, 10),
+		strconv.FormatInt(ev.OutputTokens, 10),
+		strconv.FormatInt(ev.CacheTokens, 10),
+		amount,
+		strconv.FormatBool(metered),
+		strconv.FormatInt(ev.OccurredAt.UnixNano(), 10),
+	}, "\x00")))
+	return hex.EncodeToString(sum[:])
+}
+
+func rankOfState(state contract.State) int {
+	switch state {
+	case contract.StateHold:
+		return 2
+	case contract.StateWarn:
+		return 1
+	default:
+		return 0
+	}
 }
 
 // Decide reports whether a new agent action may proceed. It also opens a new
@@ -704,9 +879,15 @@ func (s *Service) decision(q contract.DecisionQuery, probe contract.UsageEvent) 
 }
 
 func (s *Service) spend(b storedBudget, start, end time.Time) int64 {
+	spent, _ := s.spendMeta(b, start, end)
+	return spent
+}
+
+func (s *Service) spendMeta(b storedBudget, start, end time.Time) (int64, bool) {
 	var sum int64
+	metered := false
 	for _, rec := range s.usage {
-		if !rec.priced || rec.ev.TenantID != b.tenant {
+		if rec.ev.TenantID != b.tenant {
 			continue
 		}
 		if rec.ev.OccurredAt.Before(start) || !rec.ev.OccurredAt.Before(end) {
@@ -715,9 +896,12 @@ func (s *Service) spend(b storedBudget, start, end time.Time) int64 {
 		if !matches(b, rec.ev) {
 			continue
 		}
-		sum += rec.cost
+		if rec.priced {
+			sum += rec.cost
+			metered = true
+		}
 	}
-	return sum
+	return sum, metered
 }
 
 func (s *Service) matching(ev contract.UsageEvent) []storedBudget {

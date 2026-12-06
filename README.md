@@ -36,7 +36,7 @@ PostgreSQL, Redis, and NATS are runtime dependencies of the control plane. They 
 
 `contracts/` exists so later packages share one harness list, one role list, and one spend decision vocabulary. The design text still names an older harness enum; the contract below is the one to code against.
 
-Spend tracking (WP0.5 component 6) is `services/spend`. It does not implement the registry, policy engine, audit log, or endpoint inventory. Enforcement calls `Decide`. Reports for that package are `services/spend/BUILD-REPORT.md` and `services/spend/TEST-REPORT.md`.
+Spend tracking (WP0.5 component 6) is `services/spend`. It implements `contracts/spend.Recorder` and `Reader`, and it appends audit events through `contracts/audit.Writer` (`*store.DB` is that writer). It does not own the registry, the policy engine, or endpoint inventory. Enforcement calls `Decide`. Reports: `services/spend/BUILD-REPORT.md` and `services/spend/TEST-REPORT.md`.
 
 ## Harness families
 
