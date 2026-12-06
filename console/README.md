@@ -15,7 +15,7 @@ Roles are the four names in `contracts/rbac`: `admin`, `approver`, `viewer`, `au
 
 Admin is not a superuser. Only an approver decides a hold. Approver and viewer do not get the audit log. A session that sends another tenant id is refused. A resource id from another tenant is not found.
 
-The console reads endpoints, harnesses, policies, and the hash-chained audit log from the control-plane database. MCP servers, approval holds, and the kill switch are console-local because those components are not on main yet. Decisions and kill-switch changes are still appended to the real audit chain. Spend calls `contracts/spend.Reader` when one is wired; otherwise the page says spend is not merged and amounts are not metered.
+The console reads endpoints, harnesses, policies, and the hash-chained audit log from the control-plane database. MCP inventory rows, approval holds, and the kill switch are console-local. Allowlist decisions and endpoint enforcement exist on main, and this process does not call them. Decisions and kill-switch changes are still appended to the real audit chain. Spend calls `contracts/spend.Reader` when one is wired; otherwise the page says this process has no ledger and amounts are not metered.
 
 `console/cmd/console` listens on `CONSOLE_HTTP_ADDR` (default `127.0.0.1:8088`). It needs `GOVERNANCE_ADMIN_DATABASE_URL` and `GOVERNANCE_APP_DATABASE_URL`, same as the control plane. Optional `CONSOLE_BOOTSTRAP_EMAIL`, `CONSOLE_BOOTSTRAP_PASSWORD`, and `CONSOLE_BOOTSTRAP_TENANT` create the first admin. Optional `CONSOLE_OIDC_ISSUER`, `CONSOLE_OIDC_CLIENT_ID`, and `CONSOLE_OIDC_REDIRECT_URL` only advertise OIDC. `CONSOLE_COOKIE_SECURE=1` marks the session cookie Secure.
 

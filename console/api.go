@@ -291,7 +291,7 @@ func (s *Server) apiSpend(w http.ResponseWriter, r *http.Request, sess session) 
 }
 
 func (s *Server) spendView(r *http.Request, tenantID string) spendJSON {
-	const note = "Spend tracking is not merged. Amounts are not metered."
+	const note = "Spend tracking lives in its own service. This process has no ledger wired in, so amounts are not metered."
 	if s.spend == nil {
 		return spendJSON{Note: note, Statuses: []spend.Status{}}
 	}

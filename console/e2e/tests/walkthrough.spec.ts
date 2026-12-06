@@ -87,7 +87,7 @@ test('admin inventory, policy, kill switch, and spend', async ({ page }) => {
   await page.screenshot({ path: path.join(shots, 'admin-kill.png'), fullPage: true });
 
   await page.goto('/spend');
-  await expect(page.getByText('Spend tracking is not merged. Amounts are not metered.')).toBeVisible();
+  await expect(page.getByText('This process has no ledger wired in, so amounts are not metered.')).toBeVisible();
   await page.screenshot({ path: path.join(shots, 'admin-spend.png'), fullPage: true });
 });
 
