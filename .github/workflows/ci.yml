@@ -101,6 +101,42 @@ jobs:
           GOVERNANCE_TEST_DATABASE_URL: postgres://governance:governance@localhost:5432/governance?sslmode=disable
         run: make integration
 
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: governance
+          POSTGRES_PASSWORD: governance
+          POSTGRES_DB: governance
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U governance -d governance"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - name: Setup Node
+        uses: actions/setup-node@v6.5.0
+        with:
+          node-version: 22
+      - name: Browser end-to-end tests
+        env:
+          GOVERNANCE_TEST_DATABASE_URL: postgres://governance:governance@localhost:5432/governance?sslmode=disable
+        run: make e2e
+
   ci-gate:
     name: ci-gate
     runs-on: ubuntu-latest
@@ -109,13 +145,15 @@ jobs:
       - lint
       - unit-tests
       - integration-tests
+      - e2e
     if: always()
     steps:
-      - name: Require format, lint, unit tests, and integration tests
+      - name: Require format, lint, unit tests, integration tests, and browser tests
         run: |
           set -eu
-          echo "format=${{ needs.format.result }} lint=${{ needs.lint.result }} unit-tests=${{ needs.unit-tests.result }} integration-tests=${{ needs.integration-tests.result }}"
+          echo "format=${{ needs.format.result }} lint=${{ needs.lint.result }} unit-tests=${{ needs.unit-tests.result }} integration-tests=${{ needs.integration-tests.result }} e2e=${{ needs.e2e.result }}"
           test "${{ needs.format.result }}" = "success"
           test "${{ needs.lint.result }}" = "success"
           test "${{ needs.unit-tests.result }}" = "success"
           test "${{ needs.integration-tests.result }}" = "success"
+          test "${{ needs.e2e.result }}" = "success"
