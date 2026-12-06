@@ -3,7 +3,7 @@
 Package: services/policy (evaluation), services/store (versioned persistence and audit), services/api (decision HTTP)
 Component: WP0.5 component 7 — MCP allowlist and light model policy
 Date: 2026-12-06
-Commit: recorded in the commit that adds this file. CI links are filled after the pull-request run.
+Commit: implementation `704d70d3e2e14e955532d569b7660dec387c5530` on `wp05-mcp-allowlist`. CI links are filled after the pull-request run.
 
 ## What was built
 
