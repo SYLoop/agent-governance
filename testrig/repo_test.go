@@ -50,6 +50,7 @@ func TestLayout(t *testing.T) {
 		"services/gateway",
 		"services/policy",
 		"services/audit",
+		"services/spend",
 		"endpoint/agent",
 		"console",
 		"deploy/helm",
@@ -76,6 +77,9 @@ func TestLayout(t *testing.T) {
 		"deploy/README.md",
 		"deploy/helm/README.md",
 		"deploy/terragrunt/README.md",
+		"services/spend/BUILD-REPORT.md",
+		"services/spend/TEST-REPORT.md",
+		"services/spend/pricing.example.json",
 	}
 	for _, dir := range dirs {
 		info, err := os.Stat(filepath.Join(root, dir))
@@ -113,6 +117,7 @@ func TestGoWorkUsesModules(t *testing.T) {
 		"./services/gateway",
 		"./services/policy",
 		"./services/audit",
+		"./services/spend",
 		"./services/store",
 		"./endpoint/agent",
 		"./testrig",
@@ -141,6 +146,7 @@ func TestModulePaths(t *testing.T) {
 		"services/gateway",
 		"services/policy",
 		"services/audit",
+		"services/spend",
 		"services/store",
 		"endpoint/agent",
 		"testrig",

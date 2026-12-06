@@ -35,6 +35,12 @@ func Validate(doc Document) error {
 	if len(doc.BudgetRules) > 0 && !json.Valid(doc.BudgetRules) {
 		return ErrInvalid
 	}
+	if err := validateMCP(doc.MCP); err != nil {
+		return err
+	}
+	if err := validateModels(doc.Models); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -63,10 +69,15 @@ type Rule struct {
 
 // Document is one immutable policy version.
 // BudgetRules is stored for the spend component and is not evaluated here.
+// MCP and Models are optional. Tool-call Evaluate ignores them. EvaluateMCP
+// and EvaluateModels read them. Absent sections are not configured, which is
+// a different result from an allow.
 type Document struct {
-	Rules       []Rule `json:"rules"`
-	Default     Effect `json:"default,omitempty"`
-	BudgetRules []byte `json:"-"`
+	Rules       []Rule        `json:"rules"`
+	Default     Effect        `json:"default,omitempty"`
+	BudgetRules []byte        `json:"-"`
+	MCP         *MCPAllowlist `json:"mcp,omitempty"`
+	Models      *ModelPolicy  `json:"models,omitempty"`
 }
 
 // Action is the proposed tool call an enforcement component asks about.
@@ -189,11 +200,13 @@ type documentJSON struct {
 	Rules       []Rule          `json:"rules"`
 	Default     Effect          `json:"default,omitempty"`
 	BudgetRules json.RawMessage `json:"budget_rules,omitempty"`
+	MCP         *MCPAllowlist   `json:"mcp,omitempty"`
+	Models      *ModelPolicy    `json:"models,omitempty"`
 }
 
 // MarshalJSON embeds budget_rules as JSON.
 func (d Document) MarshalJSON() ([]byte, error) {
-	body := documentJSON{Rules: d.Rules, Default: d.Default}
+	body := documentJSON{Rules: d.Rules, Default: d.Default, MCP: d.MCP, Models: d.Models}
 	if len(d.BudgetRules) > 0 {
 		body.BudgetRules = json.RawMessage(d.BudgetRules)
 	}
@@ -209,5 +222,7 @@ func (d *Document) UnmarshalJSON(b []byte) error {
 	d.Rules = body.Rules
 	d.Default = body.Default
 	d.BudgetRules = append([]byte(nil), body.BudgetRules...)
+	d.MCP = body.MCP
+	d.Models = body.Models
 	return nil
 }

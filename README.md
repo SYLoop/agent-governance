@@ -4,7 +4,7 @@ Self-hosted control plane for coding-agent fleets: inventory on the developer ma
 
 Product design: [`docs/design-agent-governance-product.md`](docs/design-agent-governance-product.md). Stack work packages: [`docs/design-unified-product-build.md`](docs/design-unified-product-build.md). Where those two disagree, the product design wins. This repository is `yansigit/agent-governance`. `platform-labs` is the lab repo for WP0 only.
 
-WP0.5 component 1 is the monorepo scaffold. Component 2 is the control plane in `services/`: registry, versioned policy, policy push, and the hash-chained audit log. Reports: `services/BUILD-REPORT.md`, `services/TEST-REPORT.md`, and `services/COMPLETION-REPORT.md`. Component 3 is endpoint inventory: `endpoint/agent/inventory` detects harnesses and MCP servers, and `contracts/inventory` is the report payload. Component 4 is pre-execution enforcement in `endpoint/agent/enforce`: each harness family's hook or plugin runs `governance-hook`, which evaluates the versioned policy before the tool call and records the decision on a hash chain. Reports: `endpoint/agent/enforce/BUILD-REPORT.md` and `endpoint/agent/enforce/TEST-REPORT.md`. Spend caps are component 6. The console and the install are not implemented.
+WP0.5 component 1 is the monorepo scaffold. Component 2 is the control plane in `services/`: registry, versioned policy, policy push, and the hash-chained audit log. Reports: `services/BUILD-REPORT.md`, `services/TEST-REPORT.md`, and `services/COMPLETION-REPORT.md`. Component 3 is endpoint inventory: `endpoint/agent/inventory` detects harnesses and MCP servers, and `contracts/inventory` is the report payload. Component 4 is pre-execution enforcement in `endpoint/agent/enforce`: each harness family's hook or plugin runs `governance-hook`, which evaluates the versioned policy before the tool call and records the decision on a hash chain. Reports: `endpoint/agent/enforce/BUILD-REPORT.md` and `endpoint/agent/enforce/TEST-REPORT.md`. Component 6 is spend tracking in `services/spend`. Reports: `services/spend/BUILD-REPORT.md` and `services/spend/TEST-REPORT.md`. The MCP allowlist and light model policy are in `services/policy`, with decision routes on `services/api`. Reports: `services/policy/BUILD-REPORT.md` and `services/policy/TEST-REPORT.md`. The console and the install are not implemented.
 
 ## Layout
 
@@ -12,13 +12,19 @@ Sibling directories match the product boundaries, so later work lands inside an 
 
 | Path | What lands here |
 |---|---|
+| `contracts/audit` | Audit writer the spend ledger and inventory call |
 | `contracts/harness` | Coding-agent family ids shared by inventory and the test rig |
 | `contracts/inventory` | Inventory report payload the control plane ingests |
+| `contracts/policy` | Policy document shared by the engine and the API |
 | `contracts/rbac` | Console roles: `admin`, `approver`, `viewer`, `auditor` |
+| `contracts/registry` | Tenant, user, endpoint, and harness inventory types |
+| `contracts/spend` | Usage events, cap status, and budget decisions |
 | `services/api` | Control-plane REST API (console, CLI, admin) |
+| `services/audit` | Hash-chained audit log |
 | `services/gateway` | Endpoint channel: enrolment, heartbeat, events, control |
-| `services/policy` | Policy engine worker |
-| `services/audit` | Append-only audit log worker |
+| `services/policy` | Policy engine |
+| `services/spend` | Spend ledger, pricing table, budget caps, and the decision API |
+| `services/store` | PostgreSQL persistence for the control plane |
 | `endpoint/agent` | Endpoint agent. `inventory` scans harnesses and MCP configs. `enforce` is the pre-execution hook |
 | `console/` | Web UI. Not Backstage |
 | `deploy/helm/` | Helm chart for a self-hosted control plane |
@@ -28,7 +34,9 @@ Sibling directories match the product boundaries, so later work lands inside an 
 
 PostgreSQL, Redis, and NATS are runtime dependencies of the control plane. They are not Go modules. The install package declares them.
 
-`contracts/` exists so later packages share one harness list and one role list. The design text still names an older harness enum; the contract below is the one to code against.
+`contracts/` exists so later packages share one harness list, one role list, and one spend decision vocabulary. The design text still names an older harness enum; the contract below is the one to code against.
+
+Spend tracking (WP0.5 component 6) is `services/spend`. It implements `contracts/spend.Recorder` and `Reader`, and it appends audit events through `contracts/audit.Writer` (`*store.DB` is that writer). It does not own the registry, the policy engine, or endpoint inventory. Enforcement calls `Decide`. Reports: `services/spend/BUILD-REPORT.md` and `services/spend/TEST-REPORT.md`.
 
 ## Harness families
 
@@ -57,6 +65,16 @@ Budget state is not computed in this package. `GOVERNANCE_SPEND_URL` posts to co
 ## Console roles
 
 `contracts/rbac`: `admin`, `approver`, `viewer`, `auditor`. Names are lowercase. `Parse` rejects any other string, including mixed case.
+
+## MCP allowlist and model policy
+
+A policy version may include `mcp` and `models`. Tool-call evaluation ignores both. A missing section is not an allow: the decision says `configured: false` and effect `unset`.
+
+`mcp` lists allowed servers by stdio command, http URL, or package token, and may pin the tool-list hash from inventory. `unknown_mode` and `rug_pull_mode` are `flag` or `deny` (empty means deny). `flag` yields `flagged`. `deny` and `block` yield `blocked`. A server that matches no entry is unknown. A pinned hash that differs from the observed hash, or a `toolset_change` finding on an allowlisted server that was not re-pinned to the current hash, is a rug pull. A pin with no observed hash yet is `flagged` with reason `hash_unobserved`, so the endpoint can still list tools. Globs are the same as path rules: `*` stays inside one `/` segment and `**` crosses segments. The most specific matching entry wins.
+
+`models` allows or denies model ids (globs) and providers per harness. Empty harness matches every harness. `cursor` and `grok` are one family. An empty default denies. Provider is the usage's provider when set, otherwise the segment before `/`, otherwise a prefix heuristic (`claude` → `anthropic`, `gpt` → `openai`, `gemini` → `google`, `grok` → `xai`). Inventory reports do not carry model ids; the caller passes usage.
+
+Enforcement calls `POST /v1/tenants/{tenantID}/policies/{policyID}/decisions/mcp` and `.../decisions/models` with a version (`0` is latest). `POST /v1/tenants/{tenantID}/endpoints/{endpointID}/decisions/mcp` and `.../decisions/models` use the assigned version. Precedence is endpoint, then user, then team, then tenant. Each call appends `policy.decide.mcp` or `policy.decide.model` to that tenant's audit chain. URL userinfo, query, and fragment are removed before the decision is returned or stored.
 
 ## Develop
 
