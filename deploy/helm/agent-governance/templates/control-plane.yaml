@@ -1,0 +1,214 @@
+{{- if or (gt (int .Values.api.replicas) 1) (gt (int .Values.gateway.replicas) 1) }}
+{{- fail "api.replicas and gateway.replicas must be 1; a second pod would mint a different CA" }}
+{{- end }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "ag.fullname" . }}-gateway
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ag.fullname" . }}-control-plane
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ include "ag.fullname" . }}-control-plane
+  template:
+    metadata:
+      labels:
+        app: {{ include "ag.fullname" . }}-control-plane
+    spec:
+      initContainers:
+        - name: wait-postgres
+          image: {{ .Values.postgres.image }}
+          command:
+            - sh
+            - -c
+            - until pg_isready -h {{ include "ag.fullname" . }}-postgres -p 5432; do sleep 2; done
+      containers:
+        - name: api
+          image: {{ .Values.image.registry }}/api:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: GOVERNANCE_HTTP_ADDR
+              value: ":8080"
+            - name: GOVERNANCE_ADMIN_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ag.fullname" . }}-db
+                  key: admin-dsn
+            - name: GOVERNANCE_APP_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ag.fullname" . }}-db
+                  key: app-dsn
+            - name: GATEWAY_CA_FILE
+              value: /var/lib/agent-governance/ca.crt
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            exec:
+              command: ["/usr/local/bin/controlplane", "healthcheck"]
+          volumeMounts:
+            - name: state
+              mountPath: /var/lib/agent-governance
+              readOnly: true
+        - name: gateway
+          image: {{ .Values.image.registry }}/gateway:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: GATEWAY_ADDR
+              value: ":8443"
+            - name: GATEWAY_STATE_DIR
+              value: /var/lib/agent-governance
+            - name: GATEWAY_DNS_NAMES
+              value: {{ .Values.gateway.dnsNames | quote }}
+          ports:
+            - containerPort: 8443
+          readinessProbe:
+            exec:
+              command: ["/usr/local/bin/gateway", "healthcheck"]
+          volumeMounts:
+            - name: state
+              mountPath: /var/lib/agent-governance
+      volumes:
+        - name: state
+          persistentVolumeClaim:
+            claimName: {{ include "ag.fullname" . }}-gateway
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ag.fullname" . }}-api
+spec:
+  selector:
+    app: {{ include "ag.fullname" . }}-control-plane
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ag.fullname" . }}-gateway
+spec:
+  selector:
+    app: {{ include "ag.fullname" . }}-control-plane
+  ports:
+    - port: 8443
+      targetPort: 8443
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ag.fullname" . }}-console
+spec:
+  replicas: {{ .Values.console.replicas }}
+  selector:
+    matchLabels:
+      app: {{ include "ag.fullname" . }}-console
+  template:
+    metadata:
+      labels:
+        app: {{ include "ag.fullname" . }}-console
+    spec:
+      initContainers:
+        - name: wait-postgres
+          image: {{ .Values.postgres.image }}
+          command:
+            - sh
+            - -c
+            - until pg_isready -h {{ include "ag.fullname" . }}-postgres -p 5432; do sleep 2; done
+      containers:
+        - name: console
+          image: {{ .Values.image.registry }}/console:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: CONSOLE_HTTP_ADDR
+              value: ":8080"
+            - name: GOVERNANCE_ADMIN_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ag.fullname" $ }}-db
+                  key: admin-dsn
+            - name: GOVERNANCE_APP_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ag.fullname" $ }}-db
+                  key: app-dsn
+            - name: CONSOLE_BOOTSTRAP_EMAIL
+              value: {{ .Values.console.bootstrapEmail | quote }}
+            - name: CONSOLE_BOOTSTRAP_PASSWORD
+              value: {{ .Values.console.bootstrapPassword | quote }}
+            - name: CONSOLE_BOOTSTRAP_TENANT
+              value: {{ .Values.console.bootstrapTenant | quote }}
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /login
+              port: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ag.fullname" . }}-console
+spec:
+  type: {{ .Values.console.service.type }}
+  selector:
+    app: {{ include "ag.fullname" . }}-console
+  ports:
+    - port: {{ .Values.console.service.port }}
+      targetPort: 8080
+{{- range $name := list "policy" "audit" }}
+{{- $worker := index $.Values.workers $name }}
+{{- if $worker.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ag.fullname" $ }}-{{ $name }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ include "ag.fullname" $ }}-{{ $name }}
+  template:
+    metadata:
+      labels:
+        app: {{ include "ag.fullname" $ }}-{{ $name }}
+    spec:
+      containers:
+        - name: {{ $name }}
+          image: {{ $.Values.image.registry }}/{{ $name }}:{{ $.Values.image.tag }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          env:
+            - name: SERVICE_NAME
+              value: {{ $name | quote }}
+            - name: PORT
+              value: "8080"
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            exec:
+              command: ["/usr/local/bin/slot", "healthcheck"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ag.fullname" $ }}-{{ $name }}
+spec:
+  selector:
+    app: {{ include "ag.fullname" $ }}-{{ $name }}
+  ports:
+    - port: 8080
+      targetPort: 8080
+{{- end }}
+{{- end }}

@@ -14,6 +14,9 @@ import (
 //go:embed schema.sql
 var schemaSQL string
 
+//go:embed enrol_schema.sql
+var enrolSQL string
+
 var roleIdent = regexp.MustCompile(`^[a-z_][a-z0-9_]*$`)
 
 // Migrate creates the control-plane tables, forces row level security, and
@@ -42,7 +45,7 @@ func Migrate(ctx context.Context, adminDSN, appRole string) error {
 		return fmt.Errorf("%w: role %s must be NOSUPERUSER NOBYPASSRLS", ErrInvalid, appRole)
 	}
 
-	script := strings.ReplaceAll(schemaSQL, "__APP_ROLE__", appRole)
+	script := strings.ReplaceAll(schemaSQL+"\n"+enrolSQL, "__APP_ROLE__", appRole)
 	// Simple protocol: the script is more than one statement.
 	if _, err := conn.PgConn().Exec(ctx, script).ReadAll(); err != nil {
 		return fmt.Errorf("migrate: %w", err)

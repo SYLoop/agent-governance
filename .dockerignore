@@ -1,0 +1,5 @@
+.git
+deploy/.local
+bin
+*.md
+**/*_test.go

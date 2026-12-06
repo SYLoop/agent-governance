@@ -1,4 +1,4 @@
-.PHONY: fmt fmt-check lint test integration e2e ci
+.PHONY: fmt fmt-check lint test integration e2e install-e2e ci
 
 GO_FILES := $(shell find . -name '*.go' -not -path './.git/*')
 
@@ -51,3 +51,6 @@ e2e:
 		exit 1; \
 	fi; \
 	cd console/e2e && npm ci && npx playwright install --with-deps chromium && npx playwright test
+
+install-e2e:
+	bash deploy/e2e/install_and_enrol.sh

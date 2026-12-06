@@ -107,6 +107,7 @@ func TestGoWorkUsesModules(t *testing.T) {
 	text := readRepoFile(t, "go.work")
 	want := []string{
 		"./contracts/audit",
+		"./contracts/enrolment",
 		"./contracts/harness",
 		"./contracts/inventory",
 		"./contracts/policy",
@@ -137,6 +138,7 @@ func TestModulePaths(t *testing.T) {
 	root := repoRoot(t)
 	modules := []string{
 		"contracts/audit",
+		"contracts/enrolment",
 		"contracts/harness",
 		"contracts/inventory",
 		"contracts/policy",
