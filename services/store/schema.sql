@@ -106,6 +106,65 @@ CREATE TABLE IF NOT EXISTS audit_log (
 CREATE INDEX IF NOT EXISTS audit_log_tenant_seq ON audit_log (tenant_id, chain_seq);
 CREATE INDEX IF NOT EXISTS policy_pushes_unacked ON policy_pushes (tenant_id) WHERE acked_at IS NULL;
 
+CREATE TABLE IF NOT EXISTS harness_sessions (
+    id UUID PRIMARY KEY,
+    tenant_id UUID NOT NULL REFERENCES tenants (id),
+    endpoint_id UUID NOT NULL REFERENCES endpoints (id),
+    family TEXT NOT NULL,
+    state TEXT NOT NULL CHECK (state IN ('running', 'killed')),
+    end_reason TEXT NOT NULL DEFAULT '',
+    started_at TIMESTAMPTZ NOT NULL,
+    ended_at TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS kill_switches (
+    id UUID PRIMARY KEY,
+    tenant_id UUID NOT NULL REFERENCES tenants (id),
+    scope TEXT NOT NULL CHECK (scope IN ('tenant', 'endpoint', 'session')),
+    scope_id TEXT NOT NULL,
+    reason TEXT NOT NULL DEFAULT '',
+    actor TEXT NOT NULL,
+    issued_at TIMESTAMPTZ NOT NULL,
+    released_at TIMESTAMPTZ,
+    released_by TEXT NOT NULL DEFAULT ''
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS kill_switches_one_active
+    ON kill_switches (tenant_id, scope, scope_id)
+    WHERE released_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS kill_deliveries (
+    id UUID PRIMARY KEY,
+    tenant_id UUID NOT NULL REFERENCES tenants (id),
+    command_id UUID NOT NULL REFERENCES kill_switches (id),
+    endpoint_id UUID NOT NULL REFERENCES endpoints (id),
+    issued_at TIMESTAMPTZ NOT NULL,
+    stopped_at TIMESTAMPTZ,
+    acked_at TIMESTAMPTZ,
+    stopped_sessions TEXT NOT NULL DEFAULT '[]',
+    UNIQUE (command_id, endpoint_id),
+    CONSTRAINT kill_deliveries_stopped_json CHECK (stopped_sessions::jsonb IS NOT NULL)
+);
+
+CREATE INDEX IF NOT EXISTS kill_deliveries_pending
+    ON kill_deliveries (tenant_id, endpoint_id)
+    WHERE acked_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS session_events (
+    id UUID PRIMARY KEY,
+    tenant_id UUID NOT NULL REFERENCES tenants (id),
+    endpoint_id UUID NOT NULL REFERENCES endpoints (id),
+    session_id UUID,
+    kind TEXT NOT NULL,
+    occurred_at TIMESTAMPTZ NOT NULL,
+    payload TEXT NOT NULL,
+    received_at TIMESTAMPTZ NOT NULL,
+    CONSTRAINT session_events_payload_json CHECK (payload::jsonb IS NOT NULL)
+);
+
+CREATE INDEX IF NOT EXISTS session_events_endpoint
+    ON session_events (tenant_id, endpoint_id, received_at);
+
 CREATE OR REPLACE FUNCTION governance_tenant_id() RETURNS uuid
 LANGUAGE sql STABLE AS $$
     SELECT NULLIF(current_setting('app.tenant_id', true), '')::uuid
@@ -134,7 +193,8 @@ DECLARE
 BEGIN
     FOREACH t IN ARRAY ARRAY[
         'tenants', 'users', 'endpoints', 'harness_instances', 'policies',
-        'policy_versions', 'policy_assignments', 'policy_pushes', 'audit_log'
+        'policy_versions', 'policy_assignments', 'policy_pushes', 'audit_log',
+        'harness_sessions', 'kill_switches', 'kill_deliveries', 'session_events'
     ]
     LOOP
         EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
@@ -150,7 +210,9 @@ END $$;
 GRANT USAGE ON SCHEMA public TO __APP_ROLE__;
 GRANT SELECT, INSERT ON TABLE
     tenants, users, endpoints, harness_instances, policies, policy_versions,
-    policy_assignments, policy_pushes, audit_log
+    policy_assignments, policy_pushes, audit_log,
+    harness_sessions, kill_switches, kill_deliveries, session_events
     TO __APP_ROLE__;
-GRANT UPDATE ON TABLE endpoints, harness_instances, policy_assignments, policy_pushes TO __APP_ROLE__;
+GRANT UPDATE ON TABLE endpoints, harness_instances, policy_assignments, policy_pushes,
+    harness_sessions, kill_switches, kill_deliveries TO __APP_ROLE__;
 REVOKE UPDATE, DELETE, TRUNCATE, TRIGGER ON TABLE audit_log, policy_versions FROM __APP_ROLE__;

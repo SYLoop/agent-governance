@@ -325,6 +325,51 @@ func waitPending(t *testing.T, dir string) string {
 	return ""
 }
 
+func TestEnforceKillDeniesBeforePolicy(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "kill-block.json")
+	raw, err := json.Marshal(BlockFile{Sessions: []string{"sess-killed"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	eng, audit := engineWith(t, staticPolicy{snap(policy.EffectAllow, "")}, nil, nil)
+	eng.Kill = FileKill{Path: path}
+	out, err := eng.Enforce(context.Background(), Proposal{
+		Family: "claude-code", Tool: "Bash", Command: "ls", SessionID: "sess-killed",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.Final != "deny" || out.DecidedBy != "kill" || out.Reason != "kill switch" {
+		t.Fatalf("outcome = %+v", out)
+	}
+	if len(audit.records) != 1 || audit.records[0].payload["decided_by"] != "kill" {
+		t.Fatalf("audit = %+v", audit.records)
+	}
+	other, err := eng.Enforce(context.Background(), Proposal{
+		Family: "claude-code", Tool: "Bash", Command: "ls", SessionID: "sess-other",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if other.Final != "allow" || other.DecidedBy != "policy" {
+		t.Fatalf("other session = %+v", other)
+	}
+	eng.Kill = FileKill{Path: filepath.Join(dir, "missing.json")}
+	blocked, err := eng.Enforce(context.Background(), Proposal{
+		Family: "claude-code", Tool: "Bash", Command: "ls", SessionID: "sess-other",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if blocked.Final != "deny" || blocked.DecidedBy != "fail-closed" || blocked.Reason != "kill switch could not be read" {
+		t.Fatalf("missing file = %+v", blocked)
+	}
+}
+
 func openPending(t *testing.T, dir string) string {
 	t.Helper()
 	matches, err := filepath.Glob(filepath.Join(dir, "pending", "*.json"))

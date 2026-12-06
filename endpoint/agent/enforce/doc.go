@@ -6,6 +6,12 @@
 // the tool command. Approval holds pause inside the hook until an approver
 // writes a decision or the timeout elapses, and a timeout denies.
 //
+// When GOVERNANCE_KILL_FILE is set, the hook reads the endpoint agent's
+// kill-block.json before policy. A tenant or endpoint block denies every
+// call. A session id in that file denies that session. A missing file denies
+// the call. The console's in-memory kill switch is a different control and
+// is not consulted here.
+//
 // Budget caps are not computed here. When a spend endpoint is configured,
 // the hook calls the decision API from WP0.5 component 6
 // (services/spend.Service.Decide, POST /v1/decisions) and treats hold as an

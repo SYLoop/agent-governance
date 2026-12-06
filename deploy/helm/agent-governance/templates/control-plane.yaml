@@ -33,6 +33,7 @@ spec:
             - -c
             - until pg_isready -h {{ include "ag.fullname" . }}-postgres -p 5432; do sleep 2; done
       containers:
+        # Same binary as compose: kill-switch routes are on this process.
         - name: api
           image: {{ .Values.image.registry }}/api:{{ .Values.image.tag }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}

@@ -113,10 +113,15 @@ func engineFromEnv() (*enforce.Engine, string, string, error) {
 	if actor == "" {
 		actor = "endpoint-hook"
 	}
+	var kill enforce.KillSwitch
+	if path := os.Getenv("GOVERNANCE_KILL_FILE"); path != "" {
+		kill = enforce.FileKill{Path: path}
+	}
 	return &enforce.Engine{
 		Policy:   enforce.FilePolicy{Path: policyPath},
 		Budget:   budget,
 		Holds:    enforce.FileHolds{Dir: holds},
+		Kill:     kill,
 		Audit:    &enforce.ChainFile{Path: auditPath},
 		TenantID: tenant,
 		Actor:    actor,

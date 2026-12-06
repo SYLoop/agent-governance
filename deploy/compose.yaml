@@ -38,6 +38,7 @@ services:
       retries: 20
     restart: unless-stopped
 
+  # controlplane serves registry, policy, enrolment, kill switch, and events.
   api:
     build:
       context: ..

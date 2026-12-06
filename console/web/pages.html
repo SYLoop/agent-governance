@@ -266,7 +266,7 @@
 
 {{if eq .Page "kill"}}
   <h1>Kill switch</h1>
-  <p class="stub">The kill switch is recorded and audited here. The endpoint channel that halts sessions is not merged, so machines are not stopped yet.</p>
+  <p class="stub">This page keeps one console-local switch (tenant, user, or endpoint) and appends it to the audit chain. It does not call the control-plane kill API, so machines are not stopped yet.</p>
   <div id="kill-panel">
   {{if .Kill.Engaged}}
     <p class="banner bad">Kill switch is engaged.</p>

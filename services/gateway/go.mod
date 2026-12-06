@@ -22,8 +22,11 @@ require (
 	github.com/prometheus/client_model v0.6.3 // indirect
 	github.com/prometheus/common v0.72.0 // indirect
 	github.com/prometheus/procfs v0.22.0 // indirect
+	github.com/yansigit/agent-governance/contracts/control v0.0.0 // indirect
 	github.com/yansigit/agent-governance/contracts/harness v0.0.0 // indirect
+	github.com/yansigit/agent-governance/contracts/inventory v0.0.0 // indirect
 	github.com/yansigit/agent-governance/contracts/rbac v0.0.0 // indirect
+	github.com/yansigit/agent-governance/contracts/redact v0.0.0 // indirect
 	github.com/yansigit/agent-governance/services/audit v0.0.0 // indirect
 	golang.org/x/sync v0.23.0 // indirect
 	golang.org/x/sys v0.48.0 // indirect
@@ -32,6 +35,12 @@ require (
 )
 
 replace github.com/yansigit/agent-governance/contracts/enrolment => ../../contracts/enrolment
+
+replace github.com/yansigit/agent-governance/contracts/control => ../../contracts/control
+
+replace github.com/yansigit/agent-governance/contracts/inventory => ../../contracts/inventory
+
+replace github.com/yansigit/agent-governance/contracts/redact => ../../contracts/redact
 
 replace github.com/yansigit/agent-governance/contracts/policy => ../../contracts/policy
 

@@ -54,11 +54,19 @@ type Outcome struct {
 	Command   string
 }
 
+// KillSwitch reports whether a kill covers this tool call.
+// Active is true for a tenant or endpoint block, and for a session kill of sessionID.
+type KillSwitch interface {
+	Active(sessionID string) (bool, error)
+}
+
 // Engine evaluates policy before a tool call and writes the audit record.
+// A configured KillSwitch is checked before policy. A read error denies the call.
 type Engine struct {
 	Policy   PolicySource
 	Budget   BudgetDecider
 	Holds    HoldStore
+	Kill     KillSwitch
 	Audit    auditc.Writer
 	TenantID string
 	Actor    string
@@ -87,6 +95,20 @@ func (e *Engine) Enforce(ctx context.Context, p Proposal) (Outcome, error) {
 	if e.Audit == nil || e.TenantID == "" {
 		out.Reason = "audit log is not configured"
 		return out, errors.New(out.Reason)
+	}
+	if e.Kill != nil {
+		active, err := e.Kill.Active(p.SessionID)
+		if err != nil {
+			out.Reason = "kill switch could not be read"
+			return e.finish(ctx, "enforcement.decision", out)
+		}
+		if active {
+			out.DecidedBy = "kill"
+			out.Reason = "kill switch"
+			out.Final = "deny"
+			out.Result = "blocked"
+			return e.finish(ctx, "enforcement.decision", out)
+		}
 	}
 	if e.Policy == nil {
 		out.Reason = "policy is not configured"

@@ -10,6 +10,8 @@ var (
 	ErrConflict = errors.New("conflict")
 	// ErrInvalid is a rejected request or a role that cannot enforce isolation.
 	ErrInvalid = errors.New("invalid")
+	// ErrBlocked is a session open rejected by an active kill switch.
+	ErrBlocked = errors.New("blocked")
 	// ErrTokenInvalid means the enrolment secret is not a token this control plane issued.
 	ErrTokenInvalid = errors.New("enrolment token invalid")
 	// ErrTokenUsed means the one-time enrolment token was already consumed.

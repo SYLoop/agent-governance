@@ -3,6 +3,7 @@ module github.com/yansigit/agent-governance/services/api
 go 1.27
 
 require (
+	github.com/yansigit/agent-governance/contracts/control v0.0.0
 	github.com/yansigit/agent-governance/contracts/enrolment v0.0.0
 	github.com/yansigit/agent-governance/contracts/inventory v0.0.0
 	github.com/yansigit/agent-governance/contracts/policy v0.0.0
@@ -27,15 +28,20 @@ require (
 	github.com/prometheus/procfs v0.22.0 // indirect
 	github.com/yansigit/agent-governance/contracts/harness v0.0.0 // indirect
 	github.com/yansigit/agent-governance/contracts/rbac v0.0.0 // indirect
+	github.com/yansigit/agent-governance/contracts/redact v0.0.0 // indirect
 	golang.org/x/sync v0.23.0 // indirect
 	golang.org/x/sys v0.48.0 // indirect
 	golang.org/x/text v0.42.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
 
+replace github.com/yansigit/agent-governance/contracts/control => ../../contracts/control
+
 replace github.com/yansigit/agent-governance/contracts/enrolment => ../../contracts/enrolment
 
 replace github.com/yansigit/agent-governance/contracts/inventory => ../../contracts/inventory
+
+replace github.com/yansigit/agent-governance/contracts/redact => ../../contracts/redact
 
 replace github.com/yansigit/agent-governance/contracts/policy => ../../contracts/policy
 

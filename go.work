@@ -2,8 +2,10 @@ go 1.27
 
 use (
 	./contracts/audit
+	./contracts/control
 	./contracts/enrolment
 	./contracts/harness
+	./contracts/redact
 	./contracts/inventory
 	./contracts/policy
 	./contracts/rbac

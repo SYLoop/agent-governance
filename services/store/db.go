@@ -120,6 +120,10 @@ var visibleTables = map[string]struct{}{
 	"policy_assignments": {},
 	"policy_pushes":      {},
 	"audit_log":          {},
+	"harness_sessions":   {},
+	"kill_switches":      {},
+	"kill_deliveries":    {},
+	"session_events":     {},
 	"enrolment_tokens":   {},
 	"endpoint_certs":     {},
 }

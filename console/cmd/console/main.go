@@ -138,8 +138,10 @@ func wipe(ctx context.Context, adminDSN string) error {
 	if _, err := conn.Exec(ctx, `DELETE FROM console_accounts`); err != nil {
 		return err
 	}
+	// Session and kill tables reference tenants, so they go first.
 	_, err = conn.Exec(ctx, `
-		TRUNCATE enrolment_tokens, endpoint_certs,
+		TRUNCATE session_events, kill_deliveries, kill_switches, harness_sessions,
+		         endpoint_certs, enrolment_tokens,
 		         audit_log, policy_pushes, policy_assignments, policy_versions,
 		         policies, harness_instances, endpoints, users, tenants`)
 	return err
