@@ -140,8 +140,8 @@ func (c *Catalog) Findings(tenantID string) []Finding {
 	return out
 }
 
-// Enqueue adds a pending hold. The enforcement channel is not merged;
-// tests and the demo seed call this directly.
+// Enqueue adds a pending hold. Endpoint enforcement stores holds as local
+// files and does not call this queue. Tests and the demo seed call it directly.
 func (c *Catalog) Enqueue(a Approval) (Approval, error) {
 	if strings.TrimSpace(a.TenantID) == "" || strings.TrimSpace(a.Summary) == "" {
 		return Approval{}, ErrInvalid

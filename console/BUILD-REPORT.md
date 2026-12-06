@@ -28,9 +28,9 @@ Admin is not a superuser. An admin cannot decide a hold. An approver cannot edit
 
 Endpoints, harnesses, policies, and the hash-chained audit log are the control-plane Postgres store. `services/store` gained `ListPolicies`, `GetPolicy`, and `ListPolicyVersions`. Those reads are additive. The control-plane HTTP API (`X-Tenant-ID` only, no user session) is unchanged.
 
-MCP servers, approval holds, and the kill switch are not in the control plane on main. The console keeps them in process memory, keyed by tenant, and says so on the page. Decisions and kill-switch changes still go through `AppendAudit` on the real chain.
+MCP inventory rows, approval holds, and the kill switch stay in process memory, keyed by tenant. Main now evaluates MCP allowlists and keeps enforcement holds in local files on the endpoint. This process does not call those APIs, and the pages say so. Decisions and kill-switch changes still go through `AppendAudit` on the real chain.
 
-Spend calls `contracts/spend.Reader` when one is passed in. This server passes none, so the page says spend tracking is not merged and amounts are not metered.
+Spend calls `contracts/spend.Reader` when one is passed in. `console/cmd/console` passes none. The page says this process has no ledger wired in, so amounts are not metered. The spend service on main keeps its own in-memory ledger.
 
 OIDC is a settings struct (`CONSOLE_OIDC_ISSUER`, `CONSOLE_OIDC_CLIENT_ID`, `CONSOLE_OIDC_REDIRECT_URL`). `GET /api/auth/oidc` reports whether an issuer is set. `POST /api/auth/oidc/start` returns 501 and does not set a cookie. There is no client secret and no token exchange.
 
@@ -85,9 +85,9 @@ Detail: `console/TEST-REPORT.md`. Screenshots: `console/reports/screenshots/`.
 
 - Sessions live in the console process. A restart signs everyone out. There is no session table.
 - MCP servers, findings, approval holds, and the kill switch are memory in that same process. They are not durable, and they are not the control-plane registry. The pages say this.
-- The kill switch does not stop a machine. The endpoint channel is not merged.
-- The approvals queue is not fed by an enforcement hold. Nothing on an endpoint pauses. A decision is only an audit row plus an in-memory status.
-- Spend amounts are not metered. `contracts/spend.Reader` is optional and unwired. Pull request #2 (spend tracking) was open and unmerged; this branch does not merge it.
+- The kill switch does not stop a machine. No endpoint channel for it is on main.
+- The approvals queue is not fed by endpoint enforcement. Enforcement holds are local files on the machine. A decision here is an audit row plus an in-memory status. It does not release a file hold.
+- Spend amounts are not metered in this process. `contracts/spend.Reader` is optional and unwired. The spend service on main is a separate in-memory ledger.
 - OIDC does not exchange a token. Setting the issuer only changes the sentence on the login page.
 - `console_accounts` has no row level security. Login looks up the email before the tenant is known. The email is unique across tenants.
 - An approval decision is written in memory and then appended to the audit log. Those two writes are not one database transaction. A crash between them can leave a decision that was not audited.
@@ -100,4 +100,4 @@ Detail: `console/TEST-REPORT.md`. Screenshots: `console/reports/screenshots/`.
 
 ## Out of scope
 
-Enforcement holds, the kill-switch channel to endpoints, the MCP allowlist service, the installer, and the spend ledger. Those wave-2 components were not on main. This package stubs the console side and does not implement them. The control-plane service API was not given user sessions.
+The installer and the kill-switch channel to endpoints are not on main. Endpoint enforcement, the MCP allowlist, and the spend ledger are on main and are not driven by this process. The control-plane service API was not given user sessions.
