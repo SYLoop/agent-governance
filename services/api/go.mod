@@ -3,6 +3,7 @@ module github.com/yansigit/agent-governance/services/api
 go 1.27
 
 require (
+	github.com/yansigit/agent-governance/contracts/inventory v0.0.0
 	github.com/yansigit/agent-governance/contracts/policy v0.0.0
 	github.com/yansigit/agent-governance/contracts/registry v0.0.0
 	github.com/yansigit/agent-governance/services/audit v0.0.0
@@ -30,6 +31,8 @@ require (
 	golang.org/x/text v0.42.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
+
+replace github.com/yansigit/agent-governance/contracts/inventory => ../../contracts/inventory
 
 replace github.com/yansigit/agent-governance/contracts/policy => ../../contracts/policy
 

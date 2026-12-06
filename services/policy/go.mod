@@ -5,6 +5,8 @@ go 1.27
 require (
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/client_model v0.6.3
+	github.com/yansigit/agent-governance/contracts/harness v0.0.0
+	github.com/yansigit/agent-governance/contracts/inventory v0.0.0
 )
 
 require (
@@ -16,3 +18,7 @@ require (
 	golang.org/x/sys v0.48.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
+
+replace github.com/yansigit/agent-governance/contracts/harness => ../../contracts/harness
+
+replace github.com/yansigit/agent-governance/contracts/inventory => ../../contracts/inventory
