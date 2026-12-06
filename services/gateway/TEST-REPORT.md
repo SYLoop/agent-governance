@@ -34,7 +34,7 @@ The golangci-lint v2.15.0 install script rejected the release tarball: it compar
 
 ## Unit tests
 
-`go test -count=1 -json ./...` across every module: 116 pass, 0 fail, 0 skip.
+`go test -count=1 -json ./...` across every module, after merging `origin/main` `6869a1a`: 361 pass, 0 fail, 0 skip. That count includes the modules main added (spend, enforcement, console). The table lists the kill-switch tests, not every test in those modules.
 
 New tests in that set:
 
@@ -48,14 +48,15 @@ New tests in that set:
 | `endpoint/agent/stream` `TestReopenKeepsRedactedBytes` | The outbox file reloads after `Open`. |
 | `endpoint/agent/runtime` `TestPendingBlockIgnoresStaleClear` | A snapshot from before a local stop does not clear it. A stale snapshot does not drop a block the server already confirmed. A later empty snapshot does. |
 | `endpoint/agent/runtime` `TestPendingBlockClearsOnceControlPlaneMovesOn` | A snapshot newer than the local stop, with no block, clears a pending block the server never echoed. |
-| `endpoint/agent/runtime` `TestAgentStopsSessionAndBlocksUntilRelease` | A fake control plane's endpoint kill stops the local session and blocks a new one until release. |
+| `endpoint/agent/runtime` `TestAgentStopsSessionAndBlocksUntilRelease` | A fake control plane's endpoint kill stops the local session and blocks a new one until release. `state-dir/kill-block.json` lists the killed session, then sets the endpoint flag, then clears both flags after release. |
+| `endpoint/agent/enforce` `TestEnforceKillDeniesBeforePolicy` | With `GOVERNANCE_KILL_FILE` set, a listed session is denied before policy (`decided_by` `kill`) and audited. A different session is allowed by policy. A missing file denies the call with reason `kill switch could not be read`. |
 | `endpoint/agent/runtime` `TestAgentRedactsBeforeSendAndBuffersOffline` | Bodies the fake control plane receives do not contain the secret. While the fake plane returns errors, the event stays queued and the on-disk outbox does not contain the secret. Benign text is still present. |
 | `endpoint/agent/runtime` `TestEventBackpressureLeavesKillQueueable` | Filling the event cap rejects another event and still accepts a kill ack. |
 | `services/gateway` `TestHubWakesWaiter`, `TestHubWaitSeesNotifyThatAlreadyHappened` | `Wait` returns on `Notify`, and a notify that happened before `Wait` is visible via the generation counter. |
 
 ## Integration tests
 
-`go test -tags integration -count=1 -json ./...`: 128 pass, 0 fail, 0 skip. Those 128 include the 116 unit tests. The 12 build-tagged tests are the 6 that already existed (registry, policy, audit, cross-tenant) plus:
+`go test -tags integration -count=1 -json ./...`: 451 pass, 0 fail, 0 skip. Those 451 include the 361 unit tests. The build-tagged tests are the ones that already existed on main (registry, policy, audit, spend, console, enforcement) plus these kill-switch tests:
 
 | Test | What it asserts |
 |---|---|
@@ -66,7 +67,9 @@ New tests in that set:
 
 ## End-to-end tests
 
-Both are real OS processes: `controlplane`, `endpoint-agent`, and `agentctl`. They use the same Postgres as the integration tests. Both passed in the final `make integration` (the api package took about 7s) and in the focused `-v` runs.
+Both are real OS processes: `controlplane`, `endpoint-agent`, and `agentctl`. They use the same Postgres as the integration tests. Both passed in the final `make integration` (the api package took 7.097s) and in the focused `-v` run below.
+
+`make e2e` is the console Playwright walkthrough, a separate job from these process tests. Locally, after the seed fix below, `npx playwright test` in `console/e2e` passed 3 tests (admin, approver, auditor). The kill page still shows the sentence that test looks for: "machines are not stopped yet".
 
 `TestE2EKillPropagationLatencyAndAgentctl`
 
@@ -76,7 +79,7 @@ Final measurement, 2026-12-06, localhost:
 
 ```text
 KILL_LATENCY n=50 p50_ms=11.530 p95_ms=12.061 max_ms=12.809
---- PASS: TestE2EKillPropagationLatencyAndAgentctl (5.84s)
+--- PASS: TestE2EKillPropagationLatencyAndAgentctl (3.91s)
 ```
 
 The same test then engages an endpoint kill, observes every local session stopped and a new session rejected with 409, releases it, and opens a session again. `agentctl stop` stops the local sessions, and the control plane's audit log contains `kill.engage` with reason `agentctl stop`. After that kill is released, a new session opens.
@@ -95,7 +98,7 @@ GitHub Actions executed `.github/workflows/ci.yml` on pull request #8. Run `4762
 
 ## User-perspective tests
 
-An operator with the HTTP API can engage a kill at each scope, see it on the endpoint's control poll, and see `kill.engage`, `kill.release`, and `kill.ack` in the audit log. A person on the machine can run `agentctl stop` and see local sessions stop without waiting for the control plane; the control plane records the stop once the outbox flushes. A disconnected machine keeps events on disk, redacted, and applies the kill after reconnect. There is no browser console in this package, so there is no click-through.
+An operator with the HTTP API can engage a kill at each scope, see it on the endpoint's control poll, and see `kill.engage`, `kill.release`, and `kill.ack` in the audit log. A person on the machine can run `agentctl stop` and see local sessions stop without waiting for the control plane; the control plane records the stop once the outbox flushes. A disconnected machine keeps events on disk, redacted, and applies the kill after reconnect. The console has a kill page. That page does not call this API. The browser walkthrough still reads "machines are not stopped yet".
 
 ## Performance
 
@@ -109,6 +112,8 @@ Two failures happened before the green run. They are fixed in this tree. The com
 2. `TestE2EKillPropagationLatencyAndAgentctl` failed after the latency section, at the `agentctl stop` release, with `timeout` (3s). The kill latency had already printed `n=50 p50_ms=11.620 p95_ms=12.200 max_ms=12.311`. Cause: `agentctl stop` sets a local pending block, and a control snapshot that had never shown that block left it pending forever. The test released the server switch before the agent polled, so the agent never observed the block and never cleared it. `Table.applyOne` now clears a pending block when the snapshot is newer than the local stop and the server has no block. A snapshot from before the stop still does not clear it (`TestPendingBlockIgnoresStaleClear` still passes). The rerun passed, including `agentctl stop`.
 
 `TestE2EOfflineBufferRedactionAndDelayedKill` passed on the first run that compiled. The reverse proxy logged `http: proxy error: context canceled` when the test closed its connections. The agent's `ErrorLog` is now discarded so a passing run stays quiet. That log was not a test failure.
+
+3. GitHub Actions run `47660406572` on the merge commit failed `e2e` and `ci-gate`. `format`, `lint`, `unit-tests`, and `integration-tests` passed. The console seed runs `TRUNCATE` on `tenants` while `harness_sessions`, `kill_switches`, `kill_deliveries`, and `session_events` reference that table, so Postgres returned `cannot truncate a table referenced in a foreign key constraint`. `console/cmd/console` now truncates those four tables first, the same order as `store.Truncate`. The local Playwright rerun passed 3 tests.
 
 Not covered, and still true after the green run:
 
@@ -128,9 +133,9 @@ Final latency stdout:
 === RUN   TestE2EKillPropagationLatencyAndAgentctl
 KILL_LATENCY n=50 p50_ms=11.530 p95_ms=12.061 max_ms=12.809
     e2e_kill_test.go:62: KILL_LATENCY n=50 p50_ms=11.530 p95_ms=12.061 max_ms=12.809
---- PASS: TestE2EKillPropagationLatencyAndAgentctl (5.84s)
+--- PASS: TestE2EKillPropagationLatencyAndAgentctl (3.91s)
 PASS
-ok  	github.com/yansigit/agent-governance/services/api	5.866s
+ok  	github.com/yansigit/agent-governance/services/api	3.934s
 ```
 
 Final suite: `make fmt-check` exit 0, `make lint` exit 0 with `0 issues` per module, `make test` exit 0, `make integration` exit 0. JSON totals: unit 116 pass / 0 fail; `-tags integration` 128 pass / 0 fail.
