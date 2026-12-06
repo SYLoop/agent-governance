@@ -40,7 +40,7 @@ What they assert:
 - Login returns the same 401 body for an unknown email and a wrong password. Logout makes the cookie 401. `POST /api/auth/oidc/start` is 501 and sets no cookie.
 - An approver decision appends `approval.decide`. A viewer who then opens `/audit` gets 403 naming `audit.read`.
 - `TestTamperedChainFailsVerification` rewrites one payload in the in-memory chain. Verify and export return 409.
-- Spend with a nil reader says it is not merged. A fake reader is called with the session tenant and the spent amount is returned.
+- Spend with a nil reader says this process has no ledger and amounts are not metered. A fake reader is called with the session tenant and the spent amount is returned.
 - `TestHTMLWalkthrough` signs in through the HTML form, sees the Alpha workstation and the grok harness, does not see the Beta host, and sees the spend gap note.
 - Export JSONL for Alpha does not contain the Beta tenant id.
 

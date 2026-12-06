@@ -86,7 +86,7 @@
 
 {{if eq .Page "mcp"}}
   <h1>MCP servers</h1>
-  <p class="stub">MCP servers and findings are stored by the console from inventory reports. The control plane registry stores harness installs only.</p>
+  <p class="stub">MCP servers and findings on this page come from inventory reports stored in the console process. Allowlist decisions are evaluated by the control plane. The registry stores harness installs.</p>
   <h2>Servers</h2>
   <div class="table-wrap" id="mcp-servers">
   <table>
@@ -180,7 +180,7 @@
 
 {{if eq .Page "approvals"}}
   <h1>Approvals</h1>
-  <p class="stub">Approval holds are a console queue. The endpoint enforcement channel is not merged. A decision is written to the audit log.</p>
+  <p class="stub">Approval holds on this page are a console queue. Endpoint enforcement keeps holds in local files and does not send them here. A decision on this page is written to the audit log.</p>
   <div id="approval-queue">
   {{range .Approvals}}
     <article class="card">
