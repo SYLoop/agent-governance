@@ -8,6 +8,7 @@ use (
 	./contracts/rbac
 	./contracts/registry
 	./contracts/spend
+	./console
 	./endpoint/agent
 	./services/api
 	./services/audit

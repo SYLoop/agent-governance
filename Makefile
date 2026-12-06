@@ -1,4 +1,4 @@
-.PHONY: fmt fmt-check lint test ci
+.PHONY: fmt fmt-check lint test integration e2e ci
 
 GO_FILES := $(shell find . -name '*.go' -not -path './.git/*')
 
@@ -41,3 +41,13 @@ integration:
 	done
 
 ci: fmt-check lint test
+
+# Browser walkthroughs. Needs GOVERNANCE_TEST_DATABASE_URL and Node.
+# The seed wipes that database. Playwright installs Chromium on first run.
+e2e:
+	@set -eu; \
+	if [ -z "$${GOVERNANCE_TEST_DATABASE_URL:-}" ]; then \
+		echo "GOVERNANCE_TEST_DATABASE_URL is required" >&2; \
+		exit 1; \
+	fi; \
+	cd console/e2e && npm ci && npx playwright install --with-deps chromium && npx playwright test

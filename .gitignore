@@ -9,10 +9,14 @@ coverage.html
 # Go
 vendor/
 
-# Web console (later component)
+# Web console
 node_modules/
 dist/
 build/
+console/e2e/seed.json
+console/e2e/test-results/
+console/e2e/playwright-report/
+console/e2e/blob-report/
 
 # Helm packages
 *.tgz

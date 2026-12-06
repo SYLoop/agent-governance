@@ -1,0 +1,293 @@
+{{define "page"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} · Agent Governance</title>
+  <link rel="stylesheet" href="/static/app.css">
+  {{if .CSRF}}<meta name="csrf-token" content="{{.CSRF}}">{{end}}
+</head>
+<body data-page="{{.Page}}" {{if .Role}}data-role="{{.Role}}"{{end}}>
+{{if .SignedIn}}
+  <div class="app">
+    <aside>
+      <p class="mark">Agent Governance</p>
+      <p class="who"><span>{{.Email}}</span><br>{{.Role}}</p>
+      <nav>
+        <a href="/">Inventory</a>
+        <a href="/mcp">MCP servers</a>
+        <a href="/policies">Policies</a>
+        <a href="/approvals">Approvals</a>
+        {{if .CanAudit}}<a href="/audit">Audit</a>{{end}}
+        <a href="/spend">Spend</a>
+        <a href="/kill-switch">Kill switch</a>
+      </nav>
+      <form method="post" action="/logout">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <button type="submit">Sign out</button>
+      </form>
+    </aside>
+    <main>
+      {{template "body" .}}
+    </main>
+  </div>
+{{else}}
+  <main class="solo">
+    {{template "body" .}}
+  </main>
+{{end}}
+</body>
+</html>
+{{end}}
+
+{{define "body"}}
+{{if and .Error (not .VerifyState)}}<p class="banner bad">{{.Error}}</p>{{end}}
+{{if eq .Page "login"}}
+  <section class="card login">
+    <h1>Sign in</h1>
+    <p class="stub">{{.OIDCNote}}</p>
+    <form method="post" action="/login">
+      <label>Email <input name="email" type="email" autocomplete="username" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Sign in</button>
+    </form>
+  </section>
+{{end}}
+
+{{if eq .Page "forbidden"}}
+  <h1>Not allowed</h1>
+  <p>This action is refused for your role. The check ran on the server.</p>
+{{end}}
+
+{{if eq .Page "inventory"}}
+  <h1>Endpoints and harnesses</h1>
+  <p class="lede">Machines enrolled in this tenant, and the coding-agent installs they reported.</p>
+  {{if not .Endpoints}}<p class="empty">No endpoints enrolled.</p>{{end}}
+  <div class="table-wrap" id="inventory">
+  <table>
+    <thead><tr><th>Hostname</th><th>OS</th><th>Agent</th><th>Harnesses</th></tr></thead>
+    <tbody>
+    {{range .Endpoints}}
+      <tr>
+        <td>{{.Hostname}}</td>
+        <td>{{.OS}}</td>
+        <td>{{.EndpointVersion}}</td>
+        <td>
+          {{if not .Harnesses}}none{{end}}
+          {{range .Harnesses}}<span class="pill">{{.Family}} {{.Version}}</span>{{end}}
+        </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+{{end}}
+
+{{if eq .Page "mcp"}}
+  <h1>MCP servers</h1>
+  <p class="stub">MCP servers and findings are stored by the console from inventory reports. The control plane registry stores harness installs only.</p>
+  <h2>Servers</h2>
+  <div class="table-wrap" id="mcp-servers">
+  <table>
+    <thead><tr><th>Name</th><th>Family</th><th>Transport</th><th>Command or URL</th><th>Toolset</th></tr></thead>
+    <tbody>
+    {{range .Servers}}
+      <tr>
+        <td>{{.Name}}</td><td>{{.FamilyID}}</td><td>{{.Transport}}</td><td><code>{{.CommandOrURL}}</code></td><td><code>{{.ToolsetHash}}</code></td>
+      </tr>
+    {{else}}
+      <tr><td colspan="5">No MCP servers ingested.</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+  <h2>Findings</h2>
+  <div class="table-wrap" id="mcp-findings">
+  <table>
+    <thead><tr><th>Kind</th><th>Server</th><th>Message</th><th>Previous</th><th>Current</th></tr></thead>
+    <tbody>
+    {{range .Findings}}
+      <tr>
+        <td>{{.Kind}}</td><td>{{.ServerName}}</td><td>{{.Message}}</td><td><code>{{.PreviousHash}}</code></td><td><code>{{.CurrentHash}}</code></td>
+      </tr>
+    {{else}}
+      <tr><td colspan="5">No findings.</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+{{end}}
+
+{{if or (eq .Page "policies") (eq .Page "policy")}}
+  <h1>Policies</h1>
+  <p class="lede">Versioned rules. Only an admin can add a policy or a version.</p>
+  <ul class="linklist" id="policy-list">
+  {{range .Policies}}
+    <li><a href="/policies/{{.ID}}">{{.Name}}</a> <span class="muted">v{{.LatestVersion}}</span></li>
+  {{else}}
+    <li>No policies yet.</li>
+  {{end}}
+  </ul>
+  {{if .CanWritePol}}
+  <form method="post" action="/policies" class="stack">
+    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    <h2>New policy</h2>
+    <label>Name <input name="name" required></label>
+    <label>Default
+      <select name="default"><option value="deny">deny</option><option value="allow">allow</option><option value="hold">hold</option></select>
+    </label>
+    <label>Command class <input name="command_class" required></label>
+    <label>Tool <input name="tool"></label>
+    <label>Effect
+      <select name="effect"><option value="deny">deny</option><option value="hold">hold</option><option value="allow">allow</option></select>
+    </label>
+    <button type="submit">Save policy</button>
+  </form>
+  {{end}}
+  {{if .Policy}}
+    <h2 id="policy-name">{{.Policy.Name}}</h2>
+    {{range .Policy.Versions}}
+      <article class="version">
+        <h3>Version {{.Version}}</h3>
+        <p>Default {{.Document.Default}}. Written by {{.CreatedBy}}.</p>
+        <ul>
+        {{range .Document.Rules}}
+          <li>{{.Effect}} {{.CommandClass}} {{if .Tool}}via {{.Tool}}{{end}}</li>
+        {{else}}
+          <li>No rules. The default applies.</li>
+        {{end}}
+        </ul>
+      </article>
+    {{end}}
+    {{if .CanWritePol}}
+    <form method="post" action="/policies/{{.Policy.ID}}/versions" class="stack">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <h2>New version</h2>
+      <label>Default
+        <select name="default"><option value="deny">deny</option><option value="allow">allow</option><option value="hold">hold</option></select>
+      </label>
+      <label>Command class <input name="command_class" required></label>
+      <label>Tool <input name="tool"></label>
+      <label>Effect
+        <select name="effect"><option value="deny">deny</option><option value="hold">hold</option><option value="allow">allow</option></select>
+      </label>
+      <button type="submit">Save version</button>
+    </form>
+    {{end}}
+  {{end}}
+{{end}}
+
+{{if eq .Page "approvals"}}
+  <h1>Approvals</h1>
+  <p class="stub">Approval holds are a console queue. The endpoint enforcement channel is not merged. A decision is written to the audit log.</p>
+  <div id="approval-queue">
+  {{range .Approvals}}
+    <article class="card">
+      <h2>{{.Summary}}</h2>
+      <p>{{.CommandClass}} {{if .Repo}}in {{.Repo}}{{end}}</p>
+      <p>Status <strong class="status">{{.Status}}</strong>{{if .DecidedBy}} by {{.DecidedBy}}{{end}}{{if .Note}} — {{.Note}}{{end}}</p>
+      {{if and (eq .Status "pending") $.CanDecide}}
+      <form method="post" action="/approvals/{{.ID}}/decision" class="inline">
+        <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+        <label>Note <input name="note"></label>
+        <button type="submit" name="decision" value="approve">Approve</button>
+        <button type="submit" name="decision" value="deny">Deny</button>
+      </form>
+      {{end}}
+    </article>
+  {{else}}
+    <p class="empty">No holds.</p>
+  {{end}}
+  </div>
+{{end}}
+
+{{if eq .Page "audit"}}
+  <h1>Audit</h1>
+  <p class="lede">Search the hash chain, verify it, or export it. Approvers and viewers do not get this page.</p>
+  {{if eq .VerifyState "ok"}}<p class="banner ok" id="audit-verify">Chain verified</p>{{end}}
+  {{if eq .VerifyState "bad"}}<p class="banner bad" id="audit-verify">Verification failed</p>{{end}}
+  <form method="get" action="/audit" class="inline">
+    <label>Actor <input name="actor" value="{{.AuditActor}}"></label>
+    <label>Action <input name="action" value="{{.AuditAction}}"></label>
+    <label>Target <input name="target" value="{{.AuditTarget}}"></label>
+    <button type="submit">Search</button>
+  </form>
+  <form method="post" action="/audit/verify" class="inline">
+    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    <button type="submit">Verify chain</button>
+  </form>
+  <form method="post" action="/audit/export" class="inline">
+    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    <input type="hidden" name="format" value="jsonl">
+    <button type="submit">Export JSON</button>
+  </form>
+  <form method="post" action="/audit/export" class="inline">
+    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    <input type="hidden" name="format" value="csv">
+    <button type="submit">Export CSV</button>
+  </form>
+  <div class="table-wrap" id="audit-table">
+  <table>
+    <thead><tr><th>Seq</th><th>Actor</th><th>Action</th><th>Target</th><th>Payload</th></tr></thead>
+    <tbody>
+    {{range .AuditRows}}
+      <tr>
+        <td>{{.ChainSeq}}</td><td>{{.Actor}}</td><td>{{.Action}}</td><td>{{.Target}}</td><td><code>{{.PayloadText}}</code></td>
+      </tr>
+    {{else}}
+      <tr><td colspan="5">No matching audit rows.</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+{{end}}
+
+{{if eq .Page "spend"}}
+  <h1>Spend</h1>
+  <div id="spend-panel">
+  {{if .Spend.Connected}}
+    <p class="banner ok">Spend reader connected.</p>
+    <table>
+      <thead><tr><th>Scope</th><th>Period</th><th>Spent</th><th>Cap</th><th>State</th><th>Metered</th></tr></thead>
+      <tbody>
+      {{range .Spend.Statuses}}
+        <tr>
+          <td>{{.Scope}} {{.ScopeID}}</td><td>{{.Period}}</td><td>{{.SpentUSD}}</td><td>{{.CapUSD}}</td><td>{{.State}}</td><td>{{.Metered}}</td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+  {{else}}
+    <p class="stub">{{.Spend.Note}}</p>
+  {{end}}
+  </div>
+{{end}}
+
+{{if eq .Page "kill"}}
+  <h1>Kill switch</h1>
+  <p class="stub">The kill switch is recorded and audited here. The endpoint channel that halts sessions is not merged, so machines are not stopped yet.</p>
+  <div id="kill-panel">
+  {{if .Kill.Engaged}}
+    <p class="banner bad">Kill switch is engaged.</p>
+    <p>Scope {{.Kill.Scope}} {{.Kill.ScopeID}}. {{.Kill.Note}}</p>
+  {{else}}
+    <p class="banner ok">Kill switch is released.</p>
+  {{end}}
+  {{if .CanKill}}
+    <form method="post" action="/kill-switch" class="stack">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <label>Scope
+        <select name="scope"><option value="tenant">tenant</option><option value="user">user</option><option value="endpoint">endpoint</option></select>
+      </label>
+      <label>Scope id <input name="scope_id" placeholder="required for user or endpoint"></label>
+      <label>Note <input name="note"></label>
+      <button type="submit" name="engaged" value="true">Engage kill switch</button>
+      <button type="submit" name="engaged" value="false">Release kill switch</button>
+    </form>
+  {{else}}
+    <p>Only an admin can engage the kill switch.</p>
+  {{end}}
+  </div>
+{{end}}
+{{end}}
