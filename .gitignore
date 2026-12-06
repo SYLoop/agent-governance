@@ -27,6 +27,7 @@ console/e2e/blob-report/
 *.pem
 *.key
 credentials.json
+deploy/.local/
 
 # Editors and OS
 .idea/

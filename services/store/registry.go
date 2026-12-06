@@ -138,57 +138,22 @@ func (db *DB) ListUsers(ctx context.Context, tenantID string) ([]registry.User, 
 
 // EnrollEndpoint registers a machine. user_id, when set, must belong to the tenant.
 func (db *DB) EnrollEndpoint(ctx context.Context, tenantID, actor string, in registry.NewEndpoint, at time.Time) (registry.Endpoint, error) {
-	in.Hostname = strings.TrimSpace(in.Hostname)
-	in.OS = strings.TrimSpace(in.OS)
-	in.EndpointVersion = strings.TrimSpace(in.EndpointVersion)
-	in.TeamID = strings.TrimSpace(in.TeamID)
-	in.UserID = strings.TrimSpace(in.UserID)
-	if in.Hostname == "" || len(in.Hostname) > 253 || in.OS == "" || in.EndpointVersion == "" {
-		return registry.Endpoint{}, fmt.Errorf("%w: endpoint", ErrInvalid)
-	}
-	if in.UserID != "" {
-		if err := checkUUID(in.UserID); err != nil {
-			return registry.Endpoint{}, err
-		}
-	}
 	var err error
+	in, err = normalizeEndpoint(in)
+	if err != nil {
+		return registry.Endpoint{}, err
+	}
 	actor, err = cleanActor(actor)
 	if err != nil {
 		return registry.Endpoint{}, err
 	}
 	id := newUUID()
 	at = at.UTC()
-	ep := registry.Endpoint{
-		ID: id, TenantID: tenantID, UserID: in.UserID, TeamID: in.TeamID,
-		Hostname: in.Hostname, OS: in.OS, EndpointVersion: in.EndpointVersion,
-		EnrolledAt: at, LastSeenAt: at,
-	}
+	var ep registry.Endpoint
 	err = db.withTenant(ctx, tenantID, func(tx pgx.Tx) error {
-		if in.UserID != "" {
-			var one int
-			err := tx.QueryRow(ctx, `SELECT 1 FROM users WHERE id = $1`, in.UserID).Scan(&one)
-			if errors.Is(err, pgx.ErrNoRows) {
-				return fmt.Errorf("%w: user", ErrInvalid)
-			}
-			if err != nil {
-				return err
-			}
-		}
-		var user any
-		if in.UserID != "" {
-			user = in.UserID
-		}
-		_, err := tx.Exec(ctx, `
-			INSERT INTO endpoints (
-				id, tenant_id, user_id, team_id, hostname, os, endpoint_version, enrolled_at, last_seen_at
-			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)`,
-			id, tenantID, user, in.TeamID, in.Hostname, in.OS, in.EndpointVersion, at)
-		if err != nil {
-			return mapErr(err)
-		}
-		return appendAudit(ctx, tx, tenantID, actor, "endpoint.enroll", id, map[string]any{
-			"hostname": in.Hostname, "os": in.OS, "user_id": in.UserID, "team_id": in.TeamID,
-		}, at)
+		var insertErr error
+		ep, insertErr = insertEndpoint(ctx, tx, id, tenantID, actor, in, at)
+		return insertErr
 	})
 	if err != nil {
 		return registry.Endpoint{}, err

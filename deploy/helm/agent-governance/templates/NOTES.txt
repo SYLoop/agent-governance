@@ -1,0 +1,15 @@
+Agent Governance is installed as release {{ .Release.Name }}.
+
+The laptop one-command path is deploy/install.sh in the git checkout.
+This chart is the cluster path. It does not mint an enrolment token.
+
+1. kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "ag.fullname" . }}-api 8080:8080
+2. Create a tenant: POST http://127.0.0.1:8080/v1/tenants
+3. Mint a token: POST http://127.0.0.1:8080/v1/tenants/<id>/enrolment-tokens
+   with header X-Tenant-ID set to that id.
+4. Copy ca.crt from the control-plane pod path /var/lib/agent-governance
+   and enrol with deploy/install-endpoint.sh. The API and the gateway
+   share that directory, on a volume that survives a pod restart.
+
+Policy evaluation and the audit log run in the api container.
+Redis and NATS are up for later services. Nothing in this chart reads them yet.

@@ -1,8 +1,19 @@
 # Deploy
 
-Reserved for the self-host install of the control plane.
+Self-host install for the control plane.
 
-- `helm/` — Helm chart for the control-plane services, PostgreSQL, and Redis. No chart in this scaffold.
-- `terragrunt/` — Terragrunt modules for the customer install path (own EKS). No modules in this scaffold.
+| Path | What it is |
+|---|---|
+| `install.sh` | One command: build images, start the stack, mint a one-time enrolment token |
+| `uninstall.sh` | Remove containers, volumes, and `deploy/.local` |
+| `install-endpoint.sh` | Build the endpoint agent and enrol it with a token |
+| `uninstall-endpoint.sh` | Delete an endpoint's certificate state |
+| `compose.yaml` | API, gateway, console, PostgreSQL, Redis, and NATS. Policy and audit containers are behind the `split-workers` profile |
+| `helm/agent-governance` | The same shape for a cluster |
+| `e2e/install_and_enrol.sh` | Clean install, enrolment, reuse, rotation, and revocation |
 
-Image publication is the `release` workflow, which runs on pushes to `main` and on version tags. It does not run on pull requests, and the scaffold jobs do not push images or create tags. A later install package fills those jobs in and widens their permissions on purpose. Both workflows currently set `permissions: contents: read`.
+Images are built by the install and by CI. They are pushed to GHCR only from the `release` workflow (pushes to `main` and version tags), not from pull requests.
+
+`deploy/.local/` holds generated passwords, the CA, and enrolment tokens. It is gitignored. Do not commit it.
+
+Quick-start: [`docs/quick-start.md`](../docs/quick-start.md).

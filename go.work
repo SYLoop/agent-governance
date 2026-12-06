@@ -2,6 +2,7 @@ go 1.27
 
 use (
 	./contracts/audit
+	./contracts/enrolment
 	./contracts/harness
 	./contracts/inventory
 	./contracts/policy

@@ -139,7 +139,8 @@ func wipe(ctx context.Context, adminDSN string) error {
 		return err
 	}
 	_, err = conn.Exec(ctx, `
-		TRUNCATE audit_log, policy_pushes, policy_assignments, policy_versions,
+		TRUNCATE enrolment_tokens, endpoint_certs,
+		         audit_log, policy_pushes, policy_assignments, policy_versions,
 		         policies, harness_instances, endpoints, users, tenants`)
 	return err
 }

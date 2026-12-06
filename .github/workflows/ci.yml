@@ -101,6 +101,23 @@ jobs:
           GOVERNANCE_TEST_DATABASE_URL: postgres://governance:governance@localhost:5432/governance?sslmode=disable
         run: make integration
 
+  install-e2e:
+    name: install-e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - name: Install from scratch and enrol an endpoint
+        run: bash deploy/e2e/install_and_enrol.sh
+
   e2e:
     name: e2e
     runs-on: ubuntu-latest
@@ -145,15 +162,17 @@ jobs:
       - lint
       - unit-tests
       - integration-tests
+      - install-e2e
       - e2e
     if: always()
     steps:
       - name: Require format, lint, unit tests, integration tests, and browser tests
         run: |
           set -eu
-          echo "format=${{ needs.format.result }} lint=${{ needs.lint.result }} unit-tests=${{ needs.unit-tests.result }} integration-tests=${{ needs.integration-tests.result }} e2e=${{ needs.e2e.result }}"
+          echo "format=${{ needs.format.result }} lint=${{ needs.lint.result }} unit-tests=${{ needs.unit-tests.result }} integration-tests=${{ needs.integration-tests.result }} install-e2e=${{ needs.install-e2e.result }} e2e=${{ needs.e2e.result }}"
           test "${{ needs.format.result }}" = "success"
           test "${{ needs.lint.result }}" = "success"
           test "${{ needs.unit-tests.result }}" = "success"
           test "${{ needs.integration-tests.result }}" = "success"
+          test "${{ needs.install-e2e.result }}" = "success"
           test "${{ needs.e2e.result }}" = "success"

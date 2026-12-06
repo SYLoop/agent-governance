@@ -4,7 +4,7 @@ Self-hosted control plane for coding-agent fleets: inventory on the developer ma
 
 Product design: [`docs/design-agent-governance-product.md`](docs/design-agent-governance-product.md). Stack work packages: [`docs/design-unified-product-build.md`](docs/design-unified-product-build.md). Where those two disagree, the product design wins. This repository is `yansigit/agent-governance`. `platform-labs` is the lab repo for WP0 only.
 
-WP0.5 component 1 is the monorepo scaffold. Component 2 is the control plane in `services/`: registry, versioned policy, policy push, and the hash-chained audit log. Reports: `services/BUILD-REPORT.md`, `services/TEST-REPORT.md`, and `services/COMPLETION-REPORT.md`. Component 3 is endpoint inventory: `endpoint/agent/inventory` detects harnesses and MCP servers, and `contracts/inventory` is the report payload. Component 4 is pre-execution enforcement in `endpoint/agent/enforce`: each harness family's hook or plugin runs `governance-hook`, which evaluates the versioned policy before the tool call and records the decision on a hash chain. Reports: `endpoint/agent/enforce/BUILD-REPORT.md` and `endpoint/agent/enforce/TEST-REPORT.md`. Component 6 is spend tracking in `services/spend`. Reports: `services/spend/BUILD-REPORT.md` and `services/spend/TEST-REPORT.md`. The MCP allowlist and light model policy are in `services/policy`, with decision routes on `services/api`. Reports: `services/policy/BUILD-REPORT.md` and `services/policy/TEST-REPORT.md`. Component 8 is the console in `console/`: local sign-in and server-side RBAC over the control plane. Reports: `console/BUILD-REPORT.md` and `console/TEST-REPORT.md`. The install is not implemented.
+WP0.5 component 1 is the monorepo scaffold. Component 2 is the control plane in `services/`: registry, versioned policy, policy push, and the hash-chained audit log. Reports: `services/BUILD-REPORT.md`, `services/TEST-REPORT.md`, and `services/COMPLETION-REPORT.md`. Component 3 is endpoint inventory: `endpoint/agent/inventory` detects harnesses and MCP servers, and `contracts/inventory` is the report payload. Component 4 is pre-execution enforcement in `endpoint/agent/enforce`: each harness family's hook or plugin runs `governance-hook`, which evaluates the versioned policy before the tool call and records the decision on a hash chain. Reports: `endpoint/agent/enforce/BUILD-REPORT.md` and `endpoint/agent/enforce/TEST-REPORT.md`. Component 6 is spend tracking in `services/spend`. Reports: `services/spend/BUILD-REPORT.md` and `services/spend/TEST-REPORT.md`. The MCP allowlist and light model policy are in `services/policy`, with decision routes on `services/api`. Reports: `services/policy/BUILD-REPORT.md` and `services/policy/TEST-REPORT.md`. Component 8 is the console in `console/`: local sign-in and server-side RBAC over the control plane. Reports: `console/BUILD-REPORT.md` and `console/TEST-REPORT.md`. Component 9 is the self-host install and endpoint enrolment: [`docs/quick-start.md`](docs/quick-start.md). Reports: `deploy/BUILD-REPORT.md` and `deploy/TEST-REPORT.md`. `deploy/install-endpoint.sh` enrols the machine. It does not register `governance-hook`.
 
 ## Layout
 
@@ -65,6 +65,17 @@ Budget state is not computed in this package. `GOVERNANCE_SPEND_URL` posts to co
 ## Console roles
 
 `contracts/rbac`: `admin`, `approver`, `viewer`, `auditor`. Names are lowercase. `Parse` rejects any other string, including mixed case.
+
+## Install
+
+A first-time admin starts here: [`docs/quick-start.md`](docs/quick-start.md).
+
+```sh
+./deploy/install.sh
+./deploy/install-endpoint.sh --url https://127.0.0.1:8443 --token <token> --ca-file deploy/.local/ca.crt
+```
+
+`deploy/install.sh` builds the images and does not push them. Image publication is the `release` workflow, which runs on `main` and on version tags, not on pull requests. The API image includes the MCP and model decision routes. Spend tracking is a library in `services/spend`; it is not a separate container.
 
 ## MCP allowlist and model policy
 

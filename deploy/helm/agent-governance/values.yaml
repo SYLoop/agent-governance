@@ -1,0 +1,52 @@
+nameOverride: ""
+
+image:
+  registry: ghcr.io/yansigit/agent-governance
+  tag: latest
+  pullPolicy: IfNotPresent
+
+postgres:
+  image: postgres:16-alpine
+  user: governance
+  database: governance
+  password: ""
+  appUser: governance_app
+  appPassword: ""
+  storage: 10Gi
+
+redis:
+  image: redis:7-alpine
+  password: ""
+
+nats:
+  image: nats:2.11-alpine
+  enabled: true
+
+api:
+  # The API and the gateway share one pod and one CA volume. A second
+  # replica would mint a different CA, so the chart rejects a value above 1.
+  replicas: 1
+
+gateway:
+  replicas: 1
+  dnsNames: "localhost,gateway"
+
+console:
+  replicas: 1
+  # Leave the email and password empty to start the console with no user.
+  # Set both to create the first admin. Do not commit a real password.
+  bootstrapEmail: ""
+  bootstrapPassword: ""
+  bootstrapTenant: local
+  service:
+    type: ClusterIP
+    port: 8080
+
+# Policy and audit run inside the API process. Set enabled when those
+# workers ship as their own binaries. The chart then runs a health slot
+# under the same service name so the manifest has a place to land.
+workers:
+  policy:
+    enabled: false
+  audit:
+    enabled: false
