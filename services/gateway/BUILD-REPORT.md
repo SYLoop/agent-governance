@@ -3,7 +3,7 @@
 Package: kill switch and redacted event stream (`contracts/control`, `contracts/redact`, `services/store`, `services/api`, `services/gateway`, `endpoint/agent`)
 Component: WP0.5 component 5 — kill switch and redacted event streaming
 Date: 2026-12-06
-Commit: implementation `d85b7f951e574ae5e677af1e510e875e92075102` on `wp05-kill-switch`. CI links are added when the pull request run finishes.
+Commit: implementation `d85b7f951e574ae5e677af1e510e875e92075102` on `wp05-kill-switch`. The CI links below were added in a later docs commit.
 
 ## What was built
 
@@ -57,7 +57,13 @@ Detail, including the two failures that were fixed before this green run, is in 
 
 - `services/gateway/TEST-REPORT.md`
 - `services/api/e2e_kill_test.go` builds `services/api/cmd/controlplane`, `endpoint/agent/cmd/agent`, and `endpoint/agent/cmd/agentctl` and runs them as processes.
-- CI: not recorded yet. A later commit on this branch fills the job links after the pull request run.
+- GitHub Actions run `47621595391` on pull request #8, event `pull_request`, head `b9fbba2ba205e9decf7a468c6397b59903444103`: conclusion `success`. https://github.com/yansigit/agent-governance/actions/runs/47621595391
+  - `format` success, https://github.com/yansigit/agent-governance/actions/runs/47621595391/job/145993680957
+  - `lint` success, https://github.com/yansigit/agent-governance/actions/runs/47621595391/job/145993680975
+  - `unit-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47621595391/job/145993680844
+  - `integration-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47621595391/job/145993681060
+  - `ci-gate` success, https://github.com/yansigit/agent-governance/actions/runs/47621595391/job/145994223839
+  - GitGuardian Security Checks success, no secrets detected. https://github.com/yansigit/agent-governance/runs/145993699203
 
 ## Honest negatives
 

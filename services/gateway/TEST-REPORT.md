@@ -3,11 +3,11 @@
 Package: kill switch and redacted event stream (`contracts/control`, `contracts/redact`, `services/store`, `services/api`, `services/gateway`, `endpoint/agent`)
 Component: WP0.5 component 5 — kill switch and redacted event streaming
 Date: 2026-12-06
-Commit: implementation `d85b7f951e574ae5e677af1e510e875e92075102` on `wp05-kill-switch`. CI links are added when the pull request run finishes.
+Commit: implementation `d85b7f951e574ae5e677af1e510e875e92075102` on `wp05-kill-switch`. The CI links below were added in a later docs commit.
 
 ## Scope
 
-Unit, integration, and process-level end-to-end tests for kill propagation, offline buffering, and redaction. Live kill of a real harness process is component 10 and was not run. CI job status is not in this commit; it is added after the pull request run.
+Unit, integration, and process-level end-to-end tests for kill propagation, offline buffering, and redaction. Live kill of a real harness process is component 10 and was not run. GitHub Actions on pull request #8 is recorded below. The commit that records those URLs is a docs follow-up and does not, by itself, re-prove the Go tests.
 
 ## Commands
 
@@ -89,7 +89,9 @@ The proxy then closes in-flight connections and refuses new ones. A second event
 
 ## Live tests
 
-None. Component 10 is the live check that a kill stops a real harness process. This package never starts Claude Code, Cursor, Codex, OpenCode, or Antigravity.
+No test talked to a cloud account, a model API, or a real harness process. Component 10 is the live check that a kill stops Claude Code, Cursor, Codex, OpenCode, or Antigravity. This package never starts those processes. PostgreSQL for the local integration run was on this machine.
+
+GitHub Actions executed `.github/workflows/ci.yml` on pull request #8. Run `47621595391` (event `pull_request`, head `b9fbba2ba205e9decf7a468c6397b59903444103`) concluded `success`: `format` https://github.com/yansigit/agent-governance/actions/runs/47621595391/job/145993680957, `lint` https://github.com/yansigit/agent-governance/actions/runs/47621595391/job/145993680975, `unit-tests` https://github.com/yansigit/agent-governance/actions/runs/47621595391/job/145993680844, `integration-tests` https://github.com/yansigit/agent-governance/actions/runs/47621595391/job/145993681060, `ci-gate` https://github.com/yansigit/agent-governance/actions/runs/47621595391/job/145994223839. Run page: https://github.com/yansigit/agent-governance/actions/runs/47621595391. GitGuardian Security Checks succeeded and reported no secrets: https://github.com/yansigit/agent-governance/runs/145993699203. The `release` workflow was not triggered.
 
 ## User-perspective tests
 
@@ -131,3 +133,5 @@ ok  	github.com/yansigit/agent-governance/services/api	5.866s
 ```
 
 Final suite: `make fmt-check` exit 0, `make lint` exit 0 with `0 issues` per module, `make test` exit 0, `make integration` exit 0. JSON totals: unit 116 pass / 0 fail; `-tags integration` 128 pass / 0 fail.
+
+GitHub Actions run `47621595391` on pull request #8 (`pull_request`, head `b9fbba2ba205e9decf7a468c6397b59903444103`) concluded `success` for `format`, `lint`, `unit-tests`, `integration-tests`, and `ci-gate`. https://github.com/yansigit/agent-governance/actions/runs/47621595391. GitGuardian succeeded with no secrets found. `release` was not in the run. That Actions run is CI for `b9fbba2`. The commit that records this URL is a docs follow-up and does not, by itself, re-prove the Go tests.
