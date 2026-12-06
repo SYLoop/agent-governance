@@ -1,13 +1,18 @@
 go 1.27
 
 use (
+	./contracts/audit
 	./contracts/harness
 	./contracts/inventory
+	./contracts/policy
 	./contracts/rbac
+	./contracts/registry
+	./contracts/spend
 	./endpoint/agent
 	./services/api
 	./services/audit
 	./services/gateway
 	./services/policy
+	./services/store
 	./testrig
 )

@@ -19,7 +19,7 @@ lint:
 	@set -eu; \
 	for dir in $$(go list -m -f '{{.Dir}}'); do \
 		echo "lint $$dir"; \
-		(cd "$$dir" && golangci-lint run ./...); \
+		(cd "$$dir" && golangci-lint run --build-tags integration ./...); \
 	done
 
 test:
@@ -27,6 +27,17 @@ test:
 	for dir in $$(go list -m -f '{{.Dir}}'); do \
 		echo "test $$dir"; \
 		(cd "$$dir" && go test ./...); \
+	done
+
+integration:
+	@set -eu; \
+	if [ -z "$${GOVERNANCE_TEST_DATABASE_URL:-}" ]; then \
+		echo "GOVERNANCE_TEST_DATABASE_URL is required" >&2; \
+		exit 1; \
+	fi; \
+	for dir in $$(go list -m -f '{{.Dir}}'); do \
+		echo "integration $$dir"; \
+		(cd "$$dir" && go test -tags integration -count=1 ./...); \
 	done
 
 ci: fmt-check lint test

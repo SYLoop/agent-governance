@@ -102,7 +102,7 @@ func TestCIWorkflow(t *testing.T) {
 	jobs := mapValue(t, root, "jobs")
 	gotJobs := mapKeys(t, jobs)
 	slices.Sort(gotJobs)
-	wantJobs := []string{"ci-gate", "format", "lint", "unit-tests"}
+	wantJobs := []string{"ci-gate", "format", "integration-tests", "lint", "unit-tests"}
 	if !slices.Equal(gotJobs, wantJobs) {
 		t.Fatalf("ci jobs = %v, want %v", gotJobs, wantJobs)
 	}
@@ -113,7 +113,7 @@ func TestCIWorkflow(t *testing.T) {
 	}
 	needs := seqValues(t, mapValue(t, gate, "needs"))
 	slices.Sort(needs)
-	if !slices.Equal(needs, []string{"format", "lint", "unit-tests"}) {
+	if !slices.Equal(needs, []string{"format", "integration-tests", "lint", "unit-tests"}) {
 		t.Fatalf("ci-gate needs = %v", needs)
 	}
 
@@ -123,7 +123,7 @@ func TestCIWorkflow(t *testing.T) {
 			t.Errorf("ci.yml contains %q", banned)
 		}
 	}
-	for _, required := range []string{"make fmt-check", "make lint", "make test"} {
+	for _, required := range []string{"make fmt-check", "make lint", "make test", "make integration"} {
 		if !strings.Contains(raw, required) {
 			t.Errorf("ci.yml missing %q", required)
 		}

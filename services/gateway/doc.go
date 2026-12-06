@@ -1,6 +1,6 @@
-// Package gateway is the reserved module for the endpoint channel
-// (enrolment, heartbeat, inventory, and control streams).
-// The channel itself lands in a later WP0.5 component.
+// Package gateway is the endpoint-facing edge of policy push.
+// The persistent enrolment channel is a later component. This package records
+// push and ack through a Controller and updates propagation metrics.
 package gateway
 
 // Name is the stable service id for later image and deploy names.
