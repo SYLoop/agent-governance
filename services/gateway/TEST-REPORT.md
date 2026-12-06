@@ -3,7 +3,7 @@
 Package: kill switch and redacted event stream (`contracts/control`, `contracts/redact`, `services/store`, `services/api`, `services/gateway`, `endpoint/agent`)
 Component: WP0.5 component 5 — kill switch and redacted event streaming
 Date: 2026-12-06
-Commit: implementation commit on `wp05-kill-switch`. The hash is filled in the docs commit that follows this file.
+Commit: implementation `d85b7f951e574ae5e677af1e510e875e92075102` on `wp05-kill-switch`. CI links are added when the pull request run finishes.
 
 ## Scope
 

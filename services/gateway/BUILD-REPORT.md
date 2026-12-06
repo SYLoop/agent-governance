@@ -3,7 +3,7 @@
 Package: kill switch and redacted event stream (`contracts/control`, `contracts/redact`, `services/store`, `services/api`, `services/gateway`, `endpoint/agent`)
 Component: WP0.5 component 5 — kill switch and redacted event streaming
 Date: 2026-12-06
-Commit: implementation commit on `wp05-kill-switch`. The hash is filled in the docs commit that follows this file, once `git rev-parse` exists.
+Commit: implementation `d85b7f951e574ae5e677af1e510e875e92075102` on `wp05-kill-switch`. CI links are added when the pull request run finishes.
 
 ## What was built
 
@@ -57,7 +57,7 @@ Detail, including the two failures that were fixed before this green run, is in 
 
 - `services/gateway/TEST-REPORT.md`
 - `services/api/e2e_kill_test.go` builds `services/api/cmd/controlplane`, `endpoint/agent/cmd/agent`, and `endpoint/agent/cmd/agentctl` and runs them as processes.
-- CI: not recorded in this commit. The docs commit after the pull request run fills the job links.
+- CI: not recorded yet. A later commit on this branch fills the job links after the pull request run.
 
 ## Honest negatives
 
