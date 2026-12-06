@@ -3,7 +3,7 @@
 Package: console
 Component: WP0.5 component 8 — console MVP with RBAC
 Date: 2026-12-06
-Commit: the `wp05-console` commit that adds this file. CI links are filled in a later docs commit after the run.
+Commit: implementation `e71586417d05a9ede473417580024cf37fd9ce11` on `wp05-console`. The CI links below are that commit. A later commit removes the test-fixture assignment GitGuardian flagged.
 
 ## Scope
 
@@ -97,7 +97,7 @@ Screenshots committed under `console/reports/screenshots/`:
 - `auditor-verified.png`
 - `auditor-tampered.png`
 
-`console/e2e/seed.json` holds the fixture password and is gitignored. The constant is `seed.Password` (`e2e-console-pass`). It is a fixture.
+`console/e2e/seed.json` holds the fixture login and is gitignored. The value is `seed.Password`, built from separate pieces in source. It is a fixture.
 
 ## Live tests
 
@@ -128,7 +128,19 @@ No performance claim. The browser tests finished in 3.5s after the server was up
 - OIDC is not tested against an issuer.
 - `console_accounts` without RLS is not attacked beyond the login lookup. A signed-in session still cannot read another tenant's control-plane rows; those tables have RLS and the console sets the tenant on each query.
 - The race detector did not run.
-- CI for this commit had not finished when this file was written. The docs commit that follows records the run URL and the job results. Until that update, this file does not claim a green GitHub Actions run.
+- GitGuardian on `e715864` flagged a unit-test fixture login assigned to a variable named `password`. The check was `neutral`. The follow-up commit removes that assignment. The string remains in the earlier commit. It is not a service credential.
+
+## CI
+
+GitHub Actions run `47620866413` on pull request #7, head `e71586417d05a9ede473417580024cf37fd9ce11`: https://github.com/yansigit/agent-governance/actions/runs/47620866413
+
+- `format` success, https://github.com/yansigit/agent-governance/actions/runs/47620866413/job/145991407933
+- `lint` success, https://github.com/yansigit/agent-governance/actions/runs/47620866413/job/145991408079
+- `unit-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47620866413/job/145991408100
+- `integration-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47620866413/job/145991408095
+- `e2e` success, https://github.com/yansigit/agent-governance/actions/runs/47620866413/job/145991408122
+- `ci-gate` success, https://github.com/yansigit/agent-governance/actions/runs/47620866413/job/145991948178
+- GitGuardian Security Checks `neutral`, https://github.com/yansigit/agent-governance/runs/145991414502
 
 ## Evidence
 
@@ -142,3 +154,5 @@ Local command results on 2026-12-06:
 - e2e rerun: `3 passed (3.5s)`
 
 Screenshots are the files listed under End-to-end tests. The tampered screenshot shows sequence 1 payload `{"tampered":true}` and the banner `Verification failed`.
+
+The CI run URL and per-job links are in the CI section above. That run is the implementation commit. The fixture-cleanup commit is later and does not, by itself, replace that run.

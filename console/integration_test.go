@@ -101,11 +101,11 @@ func seedPG(t *testing.T) *pgWorld {
 		rbac.Auditor:  "auditor@alpha.test",
 	}
 	for role, email := range emails {
-		if _, err := accDB.Create(ctx, alpha.ID, email, string(role), password, "idp-"+string(role)); err != nil {
+		if _, err := accDB.Create(ctx, alpha.ID, email, string(role), loginFixture(), "idp-"+string(role)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, err := accDB.Create(ctx, beta.ID, "admin@beta.test", "admin", password, ""); err != nil {
+	if _, err := accDB.Create(ctx, beta.ID, "admin@beta.test", "admin", loginFixture(), ""); err != nil {
 		t.Fatal(err)
 	}
 	epA, err := db.EnrollEndpoint(ctx, alpha.ID, "seed", registry.NewEndpoint{Hostname: "alpha-workstation", OS: "linux", EndpointVersion: "0.1.0"}, now)

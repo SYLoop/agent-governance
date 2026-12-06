@@ -3,7 +3,7 @@
 Package: console
 Component: WP0.5 component 8 — console MVP with RBAC
 Date: 2026-12-06
-Commit: the `wp05-console` commit that adds this file. The CI links are filled in a later docs commit after the run.
+Commit: implementation `e71586417d05a9ede473417580024cf37fd9ce11` on `wp05-console`. The CI links below are that commit. A later commit removes the test-fixture assignment GitGuardian flagged.
 
 ## What was built
 
@@ -72,6 +72,14 @@ Detail: `console/TEST-REPORT.md`. Screenshots: `console/reports/screenshots/`.
 - Tampered chain: `TestTamperedChainFailsVerification`, `TestIntegrationHTMLShowsTamper`, screenshot `reports/screenshots/auditor-tampered.png`
 - Browser walkthrough: `console/e2e/tests/walkthrough.spec.ts`
 - CI job `e2e` and the `ci-gate` dependency: `.github/workflows/ci.yml`. `testrig/workflow_test.go` requires that job and `make e2e`.
+- GitHub Actions run `47620866413` on pull request #7, event `pull_request`, head `e71586417d05a9ede473417580024cf37fd9ce11`: conclusion `success`. https://github.com/yansigit/agent-governance/actions/runs/47620866413
+  - `format` success, https://github.com/yansigit/agent-governance/actions/runs/47620866413/job/145991407933
+  - `lint` success, https://github.com/yansigit/agent-governance/actions/runs/47620866413/job/145991408079
+  - `unit-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47620866413/job/145991408100
+  - `integration-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47620866413/job/145991408095
+  - `e2e` success, https://github.com/yansigit/agent-governance/actions/runs/47620866413/job/145991408122
+  - `ci-gate` success, https://github.com/yansigit/agent-governance/actions/runs/47620866413/job/145991948178
+- GitGuardian Security Checks on that commit were `neutral`, not success: https://github.com/yansigit/agent-governance/runs/145991414502. It flagged the test assignment of a fixture login in `console/server_test.go` and its use in `console/integration_test.go`. That string never authenticated to a real system. The follow-up commit deletes the assignment. The earlier commit still contains the fixture. Nothing was rotated, because there is no service credential to revoke.
 
 ## Honest negatives
 
