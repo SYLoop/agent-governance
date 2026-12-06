@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -294,7 +295,7 @@ func waitUntil(t *testing.T, d time.Duration, fn func() bool) {
 
 func TestAgentStopsSessionAndBlocksUntilRelease(t *testing.T) {
 	f := newFake(t)
-	a, _ := startAgent(t, f, 20)
+	a, dir := startAgent(t, f, 20)
 	status, raw := postJSON(t, a.Addr()+"/v1/sessions", map[string]string{"family": "claude-code"})
 	if status != http.StatusCreated {
 		t.Fatalf("start %d %s", status, raw)
@@ -312,6 +313,10 @@ func TestAgentStopsSessionAndBlocksUntilRelease(t *testing.T) {
 		}
 		return false
 	})
+	block := readBlock(t, dir)
+	if block.Endpoint || block.Tenant || !slices.Contains(block.Sessions, sess.ID) {
+		t.Fatalf("block after session kill = %+v", block)
+	}
 	status, raw = postJSON(t, a.Addr()+"/v1/sessions", map[string]string{"family": "codex"})
 	if status != http.StatusCreated {
 		t.Fatalf("second start %d %s", status, raw)
@@ -337,15 +342,36 @@ func TestAgentStopsSessionAndBlocksUntilRelease(t *testing.T) {
 	if status != http.StatusConflict {
 		t.Fatalf("blocked start = %d", status)
 	}
+	block = readBlock(t, dir)
+	if !block.Endpoint {
+		t.Fatalf("block file = %+v", block)
+	}
 	f.release()
 	waitUntil(t, 3*time.Second, func() bool {
 		st := getStatus(t, a.Addr())
 		return !st.BlockedEndpoint && !st.BlockedTenant
 	})
+	block = readBlock(t, dir)
+	if block.Endpoint || block.Tenant {
+		t.Fatalf("block after release = %+v", block)
+	}
 	status, raw = postJSON(t, a.Addr()+"/v1/sessions", map[string]string{"family": "agy"})
 	if status != http.StatusCreated {
 		t.Fatalf("after release %d %s", status, raw)
 	}
+}
+
+func readBlock(t *testing.T, dir string) blockFile {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(dir, "kill-block.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var body blockFile
+	if err := json.Unmarshal(raw, &body); err != nil {
+		t.Fatal(err)
+	}
+	return body
 }
 
 func running(st statusDoc) bool {

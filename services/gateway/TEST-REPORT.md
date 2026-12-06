@@ -75,7 +75,7 @@ One warmup kill, then 50 measured kills. The clock starts when the test calls `P
 Final measurement, 2026-12-06, localhost:
 
 ```text
-KILL_LATENCY n=50 p50_ms=11.503 p95_ms=12.296 max_ms=13.271
+KILL_LATENCY n=50 p50_ms=11.530 p95_ms=12.061 max_ms=12.809
 --- PASS: TestE2EKillPropagationLatencyAndAgentctl (5.84s)
 ```
 
@@ -99,7 +99,7 @@ An operator with the HTTP API can engage a kill at each scope, see it on the end
 
 ## Performance
 
-The only performance claim is the kill latency above: p50 11.503 ms, p95 12.296 ms, max 13.271 ms, N=50, one warmup, one agent, one control plane, localhost, PostgreSQL on the same machine. The test's own ceiling is p95 under 2 seconds. This is not a multi-agent or multi-host number.
+The only performance claim is the kill latency above: p50 11.530 ms, p95 12.061 ms, max 12.809 ms, N=50, one warmup, one agent, one control plane, localhost, PostgreSQL on the same machine, after merging `origin/main` `6869a1a`. The test's own ceiling is p95 under 2 seconds. This is not a multi-agent or multi-host number.
 
 ## Failures and negatives
 
@@ -117,7 +117,8 @@ Not covered, and still true after the green run:
 - Prompt text and file contents are not classified. Only the secret and PII patterns are removed. A prompt that contains none of those patterns would be stored.
 - A full event buffer drops `session.start` and `session.stop`. The kill ack is still queued.
 - Authorization is the tenant header and a free-form actor string. No RBAC role is checked.
-- The console is not part of this package.
+- The console kill page is not the control-plane kill API. It still stores one in-memory switch (scopes `tenant`, `user`, `endpoint`) and writes its own audit row. Connecting them is not a small change: the console has a `user` scope this API does not, and one switch per tenant rather than many active switches.
+- `governance-hook` denies a tool call before policy when `GOVERNANCE_KILL_FILE` points at `kill-block.json`. `TestEnforceKillDeniesBeforePolicy` covers a listed session, a different session that policy allows, and a missing file (fail closed). The agent test checks the file after a session kill, an endpoint block, and a release. The hook does not read the file unless the variable is set.
 
 ## Evidence
 
@@ -125,8 +126,8 @@ Final latency stdout:
 
 ```text
 === RUN   TestE2EKillPropagationLatencyAndAgentctl
-KILL_LATENCY n=50 p50_ms=11.503 p95_ms=12.296 max_ms=13.271
-    e2e_kill_test.go:62: KILL_LATENCY n=50 p50_ms=11.503 p95_ms=12.296 max_ms=13.271
+KILL_LATENCY n=50 p50_ms=11.530 p95_ms=12.061 max_ms=12.809
+    e2e_kill_test.go:62: KILL_LATENCY n=50 p50_ms=11.530 p95_ms=12.061 max_ms=12.809
 --- PASS: TestE2EKillPropagationLatencyAndAgentctl (5.84s)
 PASS
 ok  	github.com/yansigit/agent-governance/services/api	5.866s

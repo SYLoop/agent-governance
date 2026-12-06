@@ -563,6 +563,96 @@ func scopeRank(scope string) int {
 	}
 }
 
+// ListPolicies returns the tenant's policies, oldest first.
+func (db *DB) ListPolicies(ctx context.Context, tenantID string) ([]PolicyRecord, error) {
+	var out []PolicyRecord
+	err := db.withTenant(ctx, tenantID, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `
+			SELECT p.id::text, p.tenant_id::text, p.name, p.created_by, p.created_at,
+			       COALESCE((SELECT MAX(v.version) FROM policy_versions v WHERE v.policy_id = p.id), 0)
+			FROM policies p
+			ORDER BY p.created_at ASC, p.name ASC`)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var rec PolicyRecord
+			if err := rows.Scan(&rec.ID, &rec.TenantID, &rec.Name, &rec.CreatedBy, &rec.CreatedAt, &rec.LatestVersion); err != nil {
+				return err
+			}
+			out = append(out, rec)
+		}
+		return rows.Err()
+	})
+	if out == nil {
+		out = []PolicyRecord{}
+	}
+	return out, err
+}
+
+// GetPolicy returns one policy in the tenant. Another tenant's id is not found.
+func (db *DB) GetPolicy(ctx context.Context, tenantID, policyID string) (PolicyRecord, error) {
+	if err := checkUUID(policyID); err != nil {
+		return PolicyRecord{}, err
+	}
+	var rec PolicyRecord
+	err := db.withTenant(ctx, tenantID, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx, `
+			SELECT p.id::text, p.tenant_id::text, p.name, p.created_by, p.created_at,
+			       COALESCE((SELECT MAX(v.version) FROM policy_versions v WHERE v.policy_id = p.id), 0)
+			FROM policies p WHERE p.id = $1`, policyID).Scan(
+			&rec.ID, &rec.TenantID, &rec.Name, &rec.CreatedBy, &rec.CreatedAt, &rec.LatestVersion)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		return err
+	})
+	return rec, err
+}
+
+// ListPolicyVersions returns immutable versions in ascending order.
+func (db *DB) ListPolicyVersions(ctx context.Context, tenantID, policyID string) ([]VersionRecord, error) {
+	if err := checkUUID(policyID); err != nil {
+		return nil, err
+	}
+	var out []VersionRecord
+	err := db.withTenant(ctx, tenantID, func(tx pgx.Tx) error {
+		var one int
+		err := tx.QueryRow(ctx, `SELECT 1 FROM policies WHERE id = $1`, policyID).Scan(&one)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		rows, err := tx.Query(ctx, `
+			SELECT id::text, policy_id::text, version, document, created_by, created_at
+			FROM policy_versions WHERE policy_id = $1
+			ORDER BY version ASC`, policyID)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var ver VersionRecord
+			var raw string
+			if err := rows.Scan(&ver.ID, &ver.PolicyID, &ver.Version, &raw, &ver.CreatedBy, &ver.CreatedAt); err != nil {
+				return err
+			}
+			if err := json.Unmarshal([]byte(raw), &ver.Document); err != nil {
+				return err
+			}
+			out = append(out, ver)
+		}
+		return rows.Err()
+	})
+	if out == nil {
+		out = []VersionRecord{}
+	}
+	return out, err
+}
+
 func marshalDocument(doc policy.Document) (string, error) {
 	if len(doc.BudgetRules) > 0 {
 		canon, err := canonicalJSON(doc.BudgetRules)

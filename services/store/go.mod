@@ -6,6 +6,7 @@ require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/yansigit/agent-governance/contracts/control v0.0.0
 	github.com/yansigit/agent-governance/contracts/harness v0.0.0
+	github.com/yansigit/agent-governance/contracts/inventory v0.0.0
 	github.com/yansigit/agent-governance/contracts/policy v0.0.0
 	github.com/yansigit/agent-governance/contracts/rbac v0.0.0
 	github.com/yansigit/agent-governance/contracts/redact v0.0.0
@@ -25,6 +26,8 @@ require (
 replace github.com/yansigit/agent-governance/contracts/control => ../../contracts/control
 
 replace github.com/yansigit/agent-governance/contracts/harness => ../../contracts/harness
+
+replace github.com/yansigit/agent-governance/contracts/inventory => ../../contracts/inventory
 
 replace github.com/yansigit/agent-governance/contracts/redact => ../../contracts/redact
 

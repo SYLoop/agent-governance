@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/yansigit/agent-governance/contracts/inventory"
 	policyc "github.com/yansigit/agent-governance/contracts/policy"
 	"github.com/yansigit/agent-governance/contracts/registry"
 	"github.com/yansigit/agent-governance/services/audit"
@@ -49,6 +50,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/tenants/{tenantID}/policies/{policyID}/versions", s.addVersion)
 	mux.HandleFunc("GET /v1/tenants/{tenantID}/policies/{policyID}/versions/{version}", s.getVersion)
 	mux.HandleFunc("POST /v1/tenants/{tenantID}/policies/{policyID}/evaluate", s.evaluate)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/policies/{policyID}/decisions/mcp", s.decideMCP)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/policies/{policyID}/decisions/models", s.decideModels)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/decisions/mcp", s.decideEndpointMCP)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/decisions/models", s.decideEndpointModels)
 	mux.HandleFunc("POST /v1/tenants/{tenantID}/assignments", s.assign)
 	mux.HandleFunc("POST /v1/tenants/{tenantID}/assignments/{assignmentID}/push", s.push)
 	mux.HandleFunc("POST /v1/tenants/{tenantID}/policy-acks", s.ack)
@@ -308,6 +313,86 @@ func (s *Server) evaluate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	decision, err := s.DB.Evaluate(r.Context(), tenantID, r.PathValue("policyID"), body.Version, body.Action)
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, decision)
+}
+
+func (s *Server) decideMCP(w http.ResponseWriter, r *http.Request) {
+	tenantID, actor, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Version  int                   `json:"version"`
+		Servers  []inventory.MCPServer `json:"servers"`
+		Findings []inventory.Finding   `json:"findings"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	decision, err := s.DB.DecideMCP(r.Context(), tenantID, actor, r.PathValue("policyID"), body.Version, "", body.Servers, body.Findings, s.now())
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, decision)
+}
+
+func (s *Server) decideModels(w http.ResponseWriter, r *http.Request) {
+	tenantID, actor, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Version int                 `json:"version"`
+		Usages  []policy.ModelUsage `json:"usages"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	decision, err := s.DB.DecideModels(r.Context(), tenantID, actor, r.PathValue("policyID"), body.Version, "", body.Usages, s.now())
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, decision)
+}
+
+func (s *Server) decideEndpointMCP(w http.ResponseWriter, r *http.Request) {
+	tenantID, actor, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Servers  []inventory.MCPServer `json:"servers"`
+		Findings []inventory.Finding   `json:"findings"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	decision, err := s.DB.DecideMCPForEndpoint(r.Context(), tenantID, actor, r.PathValue("endpointID"), body.Servers, body.Findings, s.now())
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, decision)
+}
+
+func (s *Server) decideEndpointModels(w http.ResponseWriter, r *http.Request) {
+	tenantID, actor, ok := s.auth(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Usages []policy.ModelUsage `json:"usages"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	decision, err := s.DB.DecideModelsForEndpoint(r.Context(), tenantID, actor, r.PathValue("endpointID"), body.Usages, s.now())
 	if err != nil {
 		writeStoreErr(w, err)
 		return

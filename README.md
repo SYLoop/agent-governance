@@ -4,7 +4,7 @@ Self-hosted control plane for coding-agent fleets: inventory on the developer ma
 
 Product design: [`docs/design-agent-governance-product.md`](docs/design-agent-governance-product.md). Stack work packages: [`docs/design-unified-product-build.md`](docs/design-unified-product-build.md). Where those two disagree, the product design wins. This repository is `yansigit/agent-governance`. `platform-labs` is the lab repo for WP0 only.
 
-WP0.5 component 1 is the monorepo scaffold. Component 2 is the control plane in `services/`: registry, versioned policy, policy push, and the hash-chained audit log. Reports: `services/BUILD-REPORT.md`, `services/TEST-REPORT.md`, and `services/COMPLETION-REPORT.md`. Component 3 is endpoint inventory: `endpoint/agent/inventory` detects harnesses and MCP servers, and `contracts/inventory` is the report payload. Component 5 is the kill switch and redacted event stream: a tenant, endpoint, or harness-session kill propagates from the control plane to the endpoint agent, which stops the sessions it is tracking and blocks new ones at tenant and endpoint scope. Events are redacted on the endpoint before they are queued or sent. Reports: `services/gateway/BUILD-REPORT.md` and `services/gateway/TEST-REPORT.md`. Stopping a real harness process is component 10. The console and the install are not implemented.
+WP0.5 component 1 is the monorepo scaffold. Component 2 is the control plane in `services/`: registry, versioned policy, policy push, and the hash-chained audit log. Reports: `services/BUILD-REPORT.md`, `services/TEST-REPORT.md`, and `services/COMPLETION-REPORT.md`. Component 3 is endpoint inventory: `endpoint/agent/inventory` detects harnesses and MCP servers, and `contracts/inventory` is the report payload. Component 4 is pre-execution enforcement in `endpoint/agent/enforce`: each harness family's hook or plugin runs `governance-hook`, which evaluates the versioned policy before the tool call and records the decision on a hash chain. Reports: `endpoint/agent/enforce/BUILD-REPORT.md` and `endpoint/agent/enforce/TEST-REPORT.md`. Component 5 is the kill switch and redacted event stream: a tenant, endpoint, or harness-session kill propagates from the control plane to the endpoint agent, which stops the sessions it is tracking and blocks new ones at tenant and endpoint scope. Events are redacted on the endpoint before they are queued or sent. When `GOVERNANCE_KILL_FILE` points at the agent's `kill-block.json`, the hook denies a tool call that the kill covers, before policy. Reports: `services/gateway/BUILD-REPORT.md` and `services/gateway/TEST-REPORT.md`. Component 6 is spend tracking in `services/spend`. Reports: `services/spend/BUILD-REPORT.md` and `services/spend/TEST-REPORT.md`. The MCP allowlist and light model policy are in `services/policy`, with decision routes on `services/api`. Reports: `services/policy/BUILD-REPORT.md` and `services/policy/TEST-REPORT.md`. Component 8 is the console in `console/`: local sign-in and server-side RBAC over the control plane. Its kill-switch page is a separate in-memory control (tenant, user, or endpoint) and does not call the control-plane kill API. Reports: `console/BUILD-REPORT.md` and `console/TEST-REPORT.md`. Stopping a real harness process is component 10. The install is not implemented.
 
 ## Layout
 
@@ -12,14 +12,20 @@ Sibling directories match the product boundaries, so later work lands inside an 
 
 | Path | What lands here |
 |---|---|
+| `contracts/audit` | Audit writer the spend ledger and inventory call |
 | `contracts/harness` | Coding-agent family ids shared by inventory and the test rig |
 | `contracts/inventory` | Inventory report payload the control plane ingests |
+| `contracts/policy` | Policy document shared by the engine and the API |
 | `contracts/rbac` | Console roles: `admin`, `approver`, `viewer`, `auditor` |
+| `contracts/registry` | Tenant, user, endpoint, and harness inventory types |
+| `contracts/spend` | Usage events, cap status, and budget decisions |
 | `services/api` | Control-plane REST API (console, CLI, admin) |
+| `services/audit` | Hash-chained audit log |
 | `services/gateway` | Endpoint channel: enrolment, heartbeat, events, control |
-| `services/policy` | Policy engine worker |
-| `services/audit` | Append-only audit log worker |
-| `endpoint/agent` | Endpoint agent. `inventory` scans harnesses and MCP configs |
+| `services/policy` | Policy engine |
+| `services/spend` | Spend ledger, pricing table, budget caps, and the decision API |
+| `services/store` | PostgreSQL persistence for the control plane |
+| `endpoint/agent` | Endpoint agent. `inventory` scans harnesses and MCP configs. `enforce` is the pre-execution hook |
 | `console/` | Web UI. Not Backstage |
 | `deploy/helm/` | Helm chart for a self-hosted control plane |
 | `deploy/terragrunt/` | Terragrunt modules for the customer EKS install |
@@ -28,7 +34,9 @@ Sibling directories match the product boundaries, so later work lands inside an 
 
 PostgreSQL, Redis, and NATS are runtime dependencies of the control plane. They are not Go modules. The install package declares them.
 
-`contracts/` exists so later packages share one harness list and one role list. The design text still names an older harness enum; the contract below is the one to code against.
+`contracts/` exists so later packages share one harness list, one role list, and one spend decision vocabulary. The design text still names an older harness enum; the contract below is the one to code against.
+
+Spend tracking (WP0.5 component 6) is `services/spend`. It implements `contracts/spend.Recorder` and `Reader`, and it appends audit events through `contracts/audit.Writer` (`*store.DB` is that writer). It does not own the registry, the policy engine, or endpoint inventory. Enforcement calls `Decide`. Reports: `services/spend/BUILD-REPORT.md` and `services/spend/TEST-REPORT.md`.
 
 ## Harness families
 
@@ -48,9 +56,25 @@ Gemini CLI is not a family. Cursor CLI is not its own family; inventory records 
 
 `endpoint/agent/inventory` scans a home directory and project roots. It detects the five families above (Cursor CLI and Grok Build TUI as one `grok` installation) and parses each family's MCP config. `contracts/inventory` is the JSON report (`schema_version` 1) the control plane ingests: installations, MCP servers, toolset snapshots, and findings. A `toolset_change` finding is a rug pull against the first sighting of that server's tool list. Env values, headers, and URL userinfo or query strings are not part of the report.
 
+## Pre-execution enforcement
+
+`endpoint/agent/cmd/hook` is the `governance-hook` binary. Claude Code, Codex, the Grok Build TUI, legacy Cursor, and Antigravity run it as a command hook before a tool call. OpenCode loads `endpoint/agent/enforce/opencode/plugin.mjs`, which throws from `tool.execute.before` after the same binary decides. The hook classifies the call (destructive shell, terraform destroy, production DB, force-push, secret read, secret exfiltration, network egress, privileged ops), evaluates the versioned policy document, and returns allow or deny without running the command. A hold waits for `governance-hook decide` until `GOVERNANCE_HOLD_TIMEOUT` (default 2m) and then denies. Decisions are appended to a local hash chain with the same seal as `services/audit`.
+
+Budget state is not computed in this package. `GOVERNANCE_SPEND_URL` posts to component 6 `POST /v1/decisions` (`allow`, `warn`, or `hold`). `hold` pauses the call. `warn` is recorded and does not override a policy deny.
+
 ## Console roles
 
 `contracts/rbac`: `admin`, `approver`, `viewer`, `auditor`. Names are lowercase. `Parse` rejects any other string, including mixed case.
+
+## MCP allowlist and model policy
+
+A policy version may include `mcp` and `models`. Tool-call evaluation ignores both. A missing section is not an allow: the decision says `configured: false` and effect `unset`.
+
+`mcp` lists allowed servers by stdio command, http URL, or package token, and may pin the tool-list hash from inventory. `unknown_mode` and `rug_pull_mode` are `flag` or `deny` (empty means deny). `flag` yields `flagged`. `deny` and `block` yield `blocked`. A server that matches no entry is unknown. A pinned hash that differs from the observed hash, or a `toolset_change` finding on an allowlisted server that was not re-pinned to the current hash, is a rug pull. A pin with no observed hash yet is `flagged` with reason `hash_unobserved`, so the endpoint can still list tools. Globs are the same as path rules: `*` stays inside one `/` segment and `**` crosses segments. The most specific matching entry wins.
+
+`models` allows or denies model ids (globs) and providers per harness. Empty harness matches every harness. `cursor` and `grok` are one family. An empty default denies. Provider is the usage's provider when set, otherwise the segment before `/`, otherwise a prefix heuristic (`claude` → `anthropic`, `gpt` → `openai`, `gemini` → `google`, `grok` → `xai`). Inventory reports do not carry model ids; the caller passes usage.
+
+Enforcement calls `POST /v1/tenants/{tenantID}/policies/{policyID}/decisions/mcp` and `.../decisions/models` with a version (`0` is latest). `POST /v1/tenants/{tenantID}/endpoints/{endpointID}/decisions/mcp` and `.../decisions/models` use the assigned version. Precedence is endpoint, then user, then team, then tenant. Each call appends `policy.decide.mcp` or `policy.decide.model` to that tenant's audit chain. URL userinfo, query, and fragment are removed before the decision is returned or stored.
 
 ## Develop
 
@@ -71,6 +95,8 @@ GOVERNANCE_TEST_DATABASE_URL=postgres://governance:governance@127.0.0.1:5432/gov
 
 `make lint` requires [golangci-lint](https://github.com/golangci/golangci-lint) v2.15.0 (`golangci-lint` on `PATH`). `make test` runs `go test ./...` inside each module in `go.work`. The repository root is not a Go module, so `go test ./...` at the root fails, and so does a pattern such as `./services/...` that starts above several modules.
 
+`make e2e` runs the console browser tests. It needs Node, Playwright's Chromium, and `GOVERNANCE_TEST_DATABASE_URL`. The e2e seed wipes that database.
+
 ## CI
 
 | Workflow | File | When it runs |
@@ -78,7 +104,7 @@ GOVERNANCE_TEST_DATABASE_URL=postgres://governance:governance@127.0.0.1:5432/gov
 | `ci` | `.github/workflows/ci.yml` | Pull requests, and pushes to `main` |
 | `release` | `.github/workflows/release.yml` | Pushes to `main`, and tags `v*.*.*` |
 
-`ci` jobs: `format` (`gofmt`), `lint` (golangci-lint), `unit-tests` (`make test`), and `integration-tests` (Postgres 16, `make integration`). `ci-gate` depends on all four, runs even when one of them fails, and exits non-zero unless each one succeeded. That is the check to require on `main`.
+`ci` jobs: `format` (`gofmt`), `lint` (golangci-lint), `unit-tests` (`make test`), `integration-tests` (Postgres 16, `make integration`), and `e2e` (Playwright, `make e2e`). `ci-gate` depends on all five, runs even when one of them fails, and exits non-zero unless each one succeeded. That is the check to require on `main`.
 
 `release` jobs: `image-push` and `tag-bump`. They do not run on pull requests. In this scaffold both jobs are no-ops: they do not build images, push registries, or create tags, and the workflow token is `contents: read`. A later package replaces the no-op steps and widens permissions in that workflow only.
 

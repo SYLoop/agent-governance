@@ -16,7 +16,8 @@ Later components can rely on:
 - `GET .../endpoints/{endpointID}/control?wait_ms=` is the down channel. It returns immediately when an unacked command or an active block exists. Otherwise it waits, up to 20s, and wakes when a kill is engaged or released. `services/gateway.Hub` is the in-process wake. A notify that lands between the database read and the wait is not missed: the handler samples a generation counter first.
 - `POST .../kill-acks` marks sessions killed by the command's scope, not by the client's list. A repeat ack does not append a second `kill.ack` row. The audit payload records `latency_seconds` as `max(0, stopped_at - issued_at)` and the client-reported ids separately.
 - `POST .../events` stores a batch. Payloads are redacted again on ingest. A repeated event id stores nothing (`ON CONFLICT DO NOTHING`). `GET .../events` lists them.
-- `endpoint/agent/cmd/agent` polls that control URL, stops the sessions it opened, and refuses new ones while a tenant or endpoint block is in effect. `endpoint/agent/cmd/agentctl stop` stops local sessions immediately, blocks new ones, and queues an engage plus ack with reason `agentctl stop`.
+- `endpoint/agent/cmd/agent` polls that control URL, stops the sessions it opened, and refuses new ones while a tenant or endpoint block is in effect. It writes `state-dir/kill-block.json` (tenant, endpoint, and killed session ids). `endpoint/agent/cmd/agentctl stop` stops local sessions immediately, blocks new ones, and queues an engage plus ack with reason `agentctl stop`.
+- `governance-hook` reads that file when `GOVERNANCE_KILL_FILE` is set, before policy. A tenant or endpoint block denies every tool call. A listed session id denies that session. A missing or unreadable file denies the call. The decision is audited as `enforcement.decision` with `decided_by` `kill`. The hook does not consult the file unless the variable is set, so existing hook installs keep their previous behavior.
 - `contracts/redact` replaces matched secrets and PII with `[REDACTED]` before an event is written to `state-dir/outbox.jsonl` (mode `0600`) or sent. The control plane redacts again, including kill reasons.
 - The outbox is a FIFO that survives a process restart. Event ops cap at 1000 (configurable). At the cap, a tool-call event returns HTTP 429. Kill acks and local-stop reports can still queue, up to 64 past the event cap. Flush retries with backoff from 20ms to 1s.
 
@@ -48,8 +49,10 @@ Pass/fail counts came from the same tests with `-json` (`go test -count=1 -json 
 All four commands exited 0. `make lint` reported `0 issues` in every module. `make test` is 116 pass, 0 fail. `make integration` is 128 pass, 0 fail (that count includes the unit tests, because `-tags integration` does not exclude them). The latency run printed:
 
 ```text
-KILL_LATENCY n=50 p50_ms=11.503 p95_ms=12.296 max_ms=13.271
+KILL_LATENCY n=50 p50_ms=11.530 p95_ms=12.061 max_ms=12.809
 ```
+
+Measured again after merging `origin/main` `6869a1a` (spend tracking, MCP allowlist, enforcement, console).
 
 Detail, including the two failures that were fixed before this green run, is in `services/gateway/TEST-REPORT.md`.
 
@@ -69,7 +72,9 @@ Detail, including the two failures that were fixed before this green run, is in 
 
 This does not stop a real Claude Code, Cursor, Codex, OpenCode, or Antigravity process. The agent tracks sessions opened through its loopback API. Live kill of a real harness is component 10.
 
-The design's endpoint channel is a persistent mTLS stream. This package is HTTP long-poll down and HTTP POST up. NATS is not wired. There is no console button; the console component owns that. `X-Tenant-ID` plus `X-Actor` is the only authorization. There is no role check on who may kill.
+The design's endpoint channel is a persistent mTLS stream. This package is HTTP long-poll down and HTTP POST up. NATS is not wired. `X-Tenant-ID` plus `X-Actor` is the only authorization on the control-plane kill routes. There is no role check on who may kill.
+
+The console kill page on main is a different switch. It stores one in-memory state per tenant, with scopes `tenant`, `user`, and `endpoint`, and appends its own `kill.engage` / `kill.release` row. It does not call `POST /v1/tenants/{id}/kills`. Wiring it through would collapse that one-switch model onto the control plane's many active switches and would invent a `user` scope this API does not have. The page text now says it does not call the control-plane API. The phrase the console browser test looks for, "machines are not stopped yet", is still on the page.
 
 Events are the caller's JSON after redaction. This package does not extract command class, paths, model, token usage, or cost, and it does not strip prompt text or file contents as a class. A caller that puts a prompt in the payload will store that prompt, minus any substring that matches the secret and PII patterns. Hooks that would decide what is metadata are a later component.
 
@@ -83,4 +88,4 @@ The latency number is one agent and one control plane on localhost, N=50 after o
 
 ## Out of scope
 
-Enforcement hooks, MCP allowlist, console, installer, spend caps, approvals, and component 10's live harness kill. Shared contracts added here are `contracts/control` and `contracts/redact`. Existing contract modules were not edited. Schema changes are new tables and grants only.
+The installer and component 10's live harness kill. Spend tracking, the MCP allowlist, enforcement, and the console are on main and are merged into this branch. This package does not change their decision APIs. The hook consults a kill only through `GOVERNANCE_KILL_FILE`. Shared contracts added here are `contracts/control` and `contracts/redact`. Schema changes are the kill and session-event tables and their grants. `kill.engage`, `kill.release`, and `kill.ack` are rows on the same hash chain as the other control-plane mutations.

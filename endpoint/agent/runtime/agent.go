@@ -133,6 +133,7 @@ func Start(parent context.Context, cfg Config) (*Agent, error) {
 	a.wg.Add(2)
 	go func() { defer a.wg.Done(); a.pollLoop() }()
 	go func() { defer a.wg.Done(); a.flushLoop() }()
+	a.publishBlock()
 	return a, nil
 }
 
@@ -270,6 +271,7 @@ func (a *Agent) apply(view control.View) {
 		}
 		a.acked[cmd.ID] = struct{}{}
 	}
+	a.publishBlock()
 }
 
 func (a *Agent) emitStop(id string) {
@@ -348,6 +350,7 @@ func (a *Agent) stopLocal(scope, sessionID string) ([]string, error) {
 	for _, id := range stopped {
 		a.emitStop(id)
 	}
+	a.publishBlock()
 	raw, err := json.Marshal(localStop{
 		Scope: scope, ScopeID: scopeID, Reason: "agentctl stop",
 		StoppedSessionIDs: stopped, StoppedAt: now,

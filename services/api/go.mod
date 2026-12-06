@@ -4,6 +4,7 @@ go 1.27
 
 require (
 	github.com/yansigit/agent-governance/contracts/control v0.0.0
+	github.com/yansigit/agent-governance/contracts/inventory v0.0.0
 	github.com/yansigit/agent-governance/contracts/policy v0.0.0
 	github.com/yansigit/agent-governance/contracts/registry v0.0.0
 	github.com/yansigit/agent-governance/services/audit v0.0.0
@@ -34,6 +35,8 @@ require (
 )
 
 replace github.com/yansigit/agent-governance/contracts/control => ../../contracts/control
+
+replace github.com/yansigit/agent-governance/contracts/inventory => ../../contracts/inventory
 
 replace github.com/yansigit/agent-governance/contracts/redact => ../../contracts/redact
 

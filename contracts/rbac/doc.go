@@ -1,3 +1,3 @@
 // Package rbac is the shared vocabulary of console roles.
-// Authentication and authorization land in a later WP0.5 component.
+// The console authorizes these names. This package does not authenticate.
 package rbac
