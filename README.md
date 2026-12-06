@@ -4,7 +4,7 @@ Self-hosted control plane for coding-agent fleets: inventory on the developer ma
 
 Product design: [`docs/design-agent-governance-product.md`](docs/design-agent-governance-product.md). Stack work packages: [`docs/design-unified-product-build.md`](docs/design-unified-product-build.md). Where those two disagree, the product design wins. This repository is `yansigit/agent-governance`. `platform-labs` is the lab repo for WP0 only.
 
-WP0.5 component 1 is the monorepo scaffold. Component 2 is the control plane in `services/`: registry, versioned policy, policy push, and the hash-chained audit log. Reports: `services/BUILD-REPORT.md`, `services/TEST-REPORT.md`, and `services/COMPLETION-REPORT.md`. Component 3 is endpoint inventory: `endpoint/agent/inventory` detects harnesses and MCP servers, and `contracts/inventory` is the report payload. The console and the install are not implemented.
+WP0.5 component 1 is the monorepo scaffold. Component 2 is the control plane in `services/`: registry, versioned policy, policy push, and the hash-chained audit log. Reports: `services/BUILD-REPORT.md`, `services/TEST-REPORT.md`, and `services/COMPLETION-REPORT.md`. Component 3 is endpoint inventory: `endpoint/agent/inventory` detects harnesses and MCP servers, and `contracts/inventory` is the report payload. Component 4 is pre-execution enforcement in `endpoint/agent/enforce`: each harness family's hook or plugin runs `governance-hook`, which evaluates the versioned policy before the tool call and records the decision on a hash chain. Reports: `endpoint/agent/enforce/BUILD-REPORT.md` and `endpoint/agent/enforce/TEST-REPORT.md`. Spend caps are component 6. The console and the install are not implemented.
 
 ## Layout
 
@@ -19,7 +19,7 @@ Sibling directories match the product boundaries, so later work lands inside an 
 | `services/gateway` | Endpoint channel: enrolment, heartbeat, events, control |
 | `services/policy` | Policy engine worker |
 | `services/audit` | Append-only audit log worker |
-| `endpoint/agent` | Endpoint agent. `inventory` scans harnesses and MCP configs |
+| `endpoint/agent` | Endpoint agent. `inventory` scans harnesses and MCP configs. `enforce` is the pre-execution hook |
 | `console/` | Web UI. Not Backstage |
 | `deploy/helm/` | Helm chart for a self-hosted control plane |
 | `deploy/terragrunt/` | Terragrunt modules for the customer EKS install |
@@ -47,6 +47,12 @@ Gemini CLI is not a family. Cursor CLI is not its own family; inventory records 
 ## Inventory report
 
 `endpoint/agent/inventory` scans a home directory and project roots. It detects the five families above (Cursor CLI and Grok Build TUI as one `grok` installation) and parses each family's MCP config. `contracts/inventory` is the JSON report (`schema_version` 1) the control plane ingests: installations, MCP servers, toolset snapshots, and findings. A `toolset_change` finding is a rug pull against the first sighting of that server's tool list. Env values, headers, and URL userinfo or query strings are not part of the report.
+
+## Pre-execution enforcement
+
+`endpoint/agent/cmd/hook` is the `governance-hook` binary. Claude Code, Codex, the Grok Build TUI, legacy Cursor, and Antigravity run it as a command hook before a tool call. OpenCode loads `endpoint/agent/enforce/opencode/plugin.mjs`, which throws from `tool.execute.before` after the same binary decides. The hook classifies the call (destructive shell, terraform destroy, production DB, force-push, secret read, secret exfiltration, network egress, privileged ops), evaluates the versioned policy document, and returns allow or deny without running the command. A hold waits for `governance-hook decide` until `GOVERNANCE_HOLD_TIMEOUT` (default 2m) and then denies. Decisions are appended to a local hash chain with the same seal as `services/audit`.
+
+Budget state is not computed in this package. `GOVERNANCE_SPEND_URL` posts to component 6 `POST /v1/decisions` (`allow`, `warn`, or `hold`). `hold` pauses the call. `warn` is recorded and does not override a policy deny.
 
 ## Console roles
 
