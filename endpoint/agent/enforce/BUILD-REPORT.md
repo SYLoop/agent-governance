@@ -70,8 +70,14 @@ Detail is in `endpoint/agent/enforce/TEST-REPORT.md`.
 - OpenCode plugin: `endpoint/agent/enforce/opencode/plugin.mjs`
 - Example policy: `endpoint/agent/enforce/policy.example.json`
 - Local test log: `make test` and `go test ./enforce/ -count=1 -race` on 2026-12-06, Go 1.27.0
-
-CI links are added when the pull-request run finishes.
+- GitHub Actions run `47619759370` on pull request #6, event `pull_request`, head `0209fe6a4e7898c7f046d49c3c7e79a43d542e3c`: conclusion `success`. https://github.com/yansigit/agent-governance/actions/runs/47619759370
+  - `format` success, https://github.com/yansigit/agent-governance/actions/runs/47619759370/job/145987949096
+  - `lint` success, https://github.com/yansigit/agent-governance/actions/runs/47619759370/job/145987949000
+  - `unit-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47619759370/job/145987948836
+  - `integration-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47619759370/job/145987948993
+  - `ci-gate` success, https://github.com/yansigit/agent-governance/actions/runs/47619759370/job/145988344892
+- GitGuardian Security Checks on the same commit succeeded and reported no secrets: https://github.com/yansigit/agent-governance/runs/145987945573
+- The `release` workflow was not triggered. This run is CI for the report commit that sits on the implementation commit `0dd490b`. The docs commit that records these URLs does not, by itself, re-prove the Go tests.
 
 ## Honest negatives
 

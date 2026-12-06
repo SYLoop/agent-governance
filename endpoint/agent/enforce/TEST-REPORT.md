@@ -50,7 +50,7 @@ What they assert:
 
 `rm -rf /var/data` is denied under policy `pol-9` version 4. `curl https://example.com` is held, then approved by `ada`. The chain loads and verifies: three entries, tenant `tenant-a`, one blocked destructive-shell decision, one pending hold, one approver release. 1 pass, 0 fail.
 
-`make integration` was not run here. It needs `GOVERNANCE_TEST_DATABASE_URL` and creates a `governance_app` role. This package's integration test does not use that database. CI's `integration-tests` job will still execute it because `go test -tags integration` includes tests that have no build tag.
+`make integration` was not run here. It needs `GOVERNANCE_TEST_DATABASE_URL` and creates a `governance_app` role. This package's integration test does not use that database. CI's `integration-tests` job still executed it, because `go test -tags integration` includes tests that have no build tag, and that job succeeded.
 
 ## End-to-end tests
 
@@ -111,3 +111,13 @@ Not tested:
 ## Evidence
 
 Race-run package line quoted above. `go test -json` totals: pass 74, fail 0, skip 0. Lint: `0 issues` per module. Formatter: `make fmt-check` exit 0.
+
+GitHub Actions run `47619759370` on pull request #6 (`pull_request`, head `0209fe6a4e7898c7f046d49c3c7e79a43d542e3c`) concluded `success` for `format`, `lint`, `unit-tests`, `integration-tests`, and `ci-gate`. https://github.com/yansigit/agent-governance/actions/runs/47619759370
+
+- `format` success, https://github.com/yansigit/agent-governance/actions/runs/47619759370/job/145987949096
+- `lint` success, https://github.com/yansigit/agent-governance/actions/runs/47619759370/job/145987949000
+- `unit-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47619759370/job/145987948836
+- `integration-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47619759370/job/145987948993
+- `ci-gate` success, https://github.com/yansigit/agent-governance/actions/runs/47619759370/job/145988344892
+
+GitGuardian succeeded with no secrets found: https://github.com/yansigit/agent-governance/runs/145987945573. `release` was not in the run. That Actions run is CI for the report commit on top of implementation commit `0dd490b`. The commit that records these URLs is a docs follow-up and does not, by itself, re-prove the Go tests.
