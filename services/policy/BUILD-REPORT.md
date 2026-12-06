@@ -3,7 +3,7 @@
 Package: services/policy (evaluation), services/store (versioned persistence and audit), services/api (decision HTTP)
 Component: WP0.5 component 7 — MCP allowlist and light model policy
 Date: 2026-12-06
-Commit: implementation `704d70d3e2e14e955532d569b7660dec387c5530` on `wp05-mcp-allowlist`. CI links are filled after the pull-request run.
+Commit: implementation `704d70d3e2e14e955532d569b7660dec387c5530` on `wp05-mcp-allowlist`. The CI links below were added in a later docs commit.
 
 ## What was built
 
@@ -58,7 +58,14 @@ Pass/fail counts came from `go test -json -count=1 ./...` per module in `go.work
 - Versioning, team precedence, audit, cross-tenant: `services/store/decide.go`, `services/store/decision_integration_test.go`
 - HTTP: `services/api/server.go`, `services/api/decision_integration_test.go`
 - Local integration run printed `ok` for `services/store` (0.116s) and `services/api` (0.243s) under `make integration`
-- CI job links: not yet. This file is updated after the pull-request `ci` run.
+- GitHub Actions run `47619442875` on pull request #5, event `pull_request`, head `9c89aca032fec3c62cac6fec2d1b7cf40fab8bc1`: conclusion `success`. https://github.com/yansigit/agent-governance/actions/runs/47619442875
+  - `format` success, https://github.com/yansigit/agent-governance/actions/runs/47619442875/job/145986965373
+  - `lint` success, https://github.com/yansigit/agent-governance/actions/runs/47619442875/job/145986965316
+  - `unit-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47619442875/job/145986965061
+  - `integration-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47619442875/job/145986965279
+  - `ci-gate` success, https://github.com/yansigit/agent-governance/actions/runs/47619442875/job/145987388595
+- GitGuardian Security Checks on the same commit succeeded and reported no secrets: https://github.com/yansigit/agent-governance/runs/145986961634
+- The docs commit that records these URLs does not, by itself, re-prove the Go tests.
 
 ## Honest negatives
 

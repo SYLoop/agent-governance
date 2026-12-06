@@ -96,4 +96,14 @@ No failed test in the commands above. Coverage that is still missing:
 
 ## Evidence
 
-Local `go test -json -count=1` totals: unit 132 passed / 0 failed; `-tags integration` 140 passed / 0 failed. `make fmt-check` and `make lint` exited 0, lint reporting `0 issues` per module. CI run links are added to `BUILD-REPORT.md` after the pull-request workflow finishes.
+Local `go test -json -count=1` totals: unit 132 passed / 0 failed; `-tags integration` 140 passed / 0 failed. `make fmt-check` and `make lint` exited 0, lint reporting `0 issues` per module.
+
+GitHub Actions run `47619442875` on pull request #5, head `9c89aca032fec3c62cac6fec2d1b7cf40fab8bc1`, conclusion `success`: https://github.com/yansigit/agent-governance/actions/runs/47619442875
+
+- `format` success, https://github.com/yansigit/agent-governance/actions/runs/47619442875/job/145986965373
+- `lint` success, https://github.com/yansigit/agent-governance/actions/runs/47619442875/job/145986965316
+- `unit-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47619442875/job/145986965061
+- `integration-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47619442875/job/145986965279
+- `ci-gate` success, https://github.com/yansigit/agent-governance/actions/runs/47619442875/job/145987388595
+
+GitGuardian on that commit reported no secrets: https://github.com/yansigit/agent-governance/runs/145986961634. The docs commit that records these URLs does not re-run the tests by itself; CI on that commit is a separate run.
