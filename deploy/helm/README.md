@@ -1,5 +1,9 @@
 # Helm
 
-Reserved for the control-plane Helm chart.
+Chart: `agent-governance/`.
 
-There is no `Chart.yaml` yet. An empty chart would look installable. The install package adds the chart, service templates, and values for the API, gateway, policy worker, audit worker, PostgreSQL, and Redis.
+It installs the API, the enrolment gateway, the console, PostgreSQL, Redis, and NATS. Policy and audit run inside the API process. Set `workers.policy.enabled` and `workers.audit.enabled` when those become separate binaries; the chart then schedules a health slot under that service name.
+
+`postgres.password`, `postgres.appPassword`, and `redis.password` have no defaults. `helm template` and `helm install` fail until they are set. Do not commit those values.
+
+The laptop install is `deploy/install.sh`. This chart is the cluster path. It does not mint an enrolment token; `templates/NOTES.txt` has the port-forward steps.

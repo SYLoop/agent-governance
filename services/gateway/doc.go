@@ -1,7 +1,6 @@
-// Package gateway is the endpoint-facing edge of policy push and the
-// in-process wake path for kill-switch long-polls. The persistent mTLS
-// enrolment channel is a later component. This package records push and
-// ack through a Controller and updates propagation metrics.
+// Package gateway is the endpoint channel: one-time enrolment, then mTLS
+// for heartbeat and certificate rotation. It also wakes kill-switch
+// long-polls on the control-plane API. Policy push metrics stay in this package.
 package gateway
 
 // Name is the stable service id for later image and deploy names.

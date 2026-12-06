@@ -78,8 +78,8 @@ One warmup kill, then 50 measured kills. The clock starts when the test calls `P
 Final measurement, 2026-12-06, localhost:
 
 ```text
-KILL_LATENCY n=50 p50_ms=11.530 p95_ms=12.061 max_ms=12.809
---- PASS: TestE2EKillPropagationLatencyAndAgentctl (3.91s)
+KILL_LATENCY n=50 p50_ms=11.703 p95_ms=12.623 max_ms=12.901
+--- PASS: TestE2EKillPropagationLatencyAndAgentctl (5.94s)
 ```
 
 The same test then engages an endpoint kill, observes every local session stopped and a new session rejected with 409, releases it, and opens a session again. `agentctl stop` stops the local sessions, and the control plane's audit log contains `kill.engage` with reason `agentctl stop`. After that kill is released, a new session opens.
@@ -102,7 +102,7 @@ An operator with the HTTP API can engage a kill at each scope, see it on the end
 
 ## Performance
 
-The only performance claim is the kill latency above: p50 11.530 ms, p95 12.061 ms, max 12.809 ms, N=50, one warmup, one agent, one control plane, localhost, PostgreSQL on the same machine, after merging `origin/main` `6869a1a`. The test's own ceiling is p95 under 2 seconds. This is not a multi-agent or multi-host number.
+The only performance claim is the kill latency above: p50 11.703 ms, p95 12.623 ms, max 12.901 ms, N=50, one warmup, one agent, one control plane, localhost, PostgreSQL on the same machine, after merging `origin/main` `ccd6bf9`. The test's own ceiling is p95 under 2 seconds. This is not a multi-agent or multi-host number.
 
 ## Failures and negatives
 
@@ -124,6 +124,7 @@ Not covered, and still true after the green run:
 - Authorization is the tenant header and a free-form actor string. No RBAC role is checked.
 - The console kill page is not the control-plane kill API. It still stores one in-memory switch (scopes `tenant`, `user`, `endpoint`) and writes its own audit row. Connecting them is not a small change: the console has a `user` scope this API does not, and one switch per tenant rather than many active switches.
 - `governance-hook` denies a tool call before policy when `GOVERNANCE_KILL_FILE` points at `kill-block.json`. `TestEnforceKillDeniesBeforePolicy` covers a listed session, a different session that policy allows, and a missing file (fail closed). The agent test checks the file after a session kill, an endpoint block, and a release. The hook does not read the file unless the variable is set.
+- The compose and Helm install run `controlplane`, which serves the kill routes and migrates the kill tables. `install-endpoint.sh` does not start the kill poller. This machine has no Docker, so `make install-e2e` was not run here. CI runs that job.
 
 ## Evidence
 
@@ -131,11 +132,11 @@ Final latency stdout:
 
 ```text
 === RUN   TestE2EKillPropagationLatencyAndAgentctl
-KILL_LATENCY n=50 p50_ms=11.530 p95_ms=12.061 max_ms=12.809
-    e2e_kill_test.go:62: KILL_LATENCY n=50 p50_ms=11.530 p95_ms=12.061 max_ms=12.809
---- PASS: TestE2EKillPropagationLatencyAndAgentctl (3.91s)
+KILL_LATENCY n=50 p50_ms=11.703 p95_ms=12.623 max_ms=12.901
+    e2e_kill_test.go:62: KILL_LATENCY n=50 p50_ms=11.703 p95_ms=12.623 max_ms=12.901
+--- PASS: TestE2EKillPropagationLatencyAndAgentctl (5.94s)
 PASS
-ok  	github.com/yansigit/agent-governance/services/api	3.934s
+ok  	github.com/yansigit/agent-governance/services/api	5.966s
 ```
 
 Final suite: `make fmt-check` exit 0, `make lint` exit 0 with `0 issues` per module, `make test` exit 0, `make integration` exit 0. JSON totals: unit 116 pass / 0 fail; `-tags integration` 128 pass / 0 fail.

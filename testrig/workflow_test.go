@@ -102,7 +102,7 @@ func TestCIWorkflow(t *testing.T) {
 	jobs := mapValue(t, root, "jobs")
 	gotJobs := mapKeys(t, jobs)
 	slices.Sort(gotJobs)
-	wantJobs := []string{"ci-gate", "e2e", "format", "integration-tests", "lint", "unit-tests"}
+	wantJobs := []string{"ci-gate", "e2e", "format", "install-e2e", "integration-tests", "lint", "unit-tests"}
 	if !slices.Equal(gotJobs, wantJobs) {
 		t.Fatalf("ci jobs = %v, want %v", gotJobs, wantJobs)
 	}
@@ -113,7 +113,7 @@ func TestCIWorkflow(t *testing.T) {
 	}
 	needs := seqValues(t, mapValue(t, gate, "needs"))
 	slices.Sort(needs)
-	if !slices.Equal(needs, []string{"e2e", "format", "integration-tests", "lint", "unit-tests"}) {
+	if !slices.Equal(needs, []string{"e2e", "format", "install-e2e", "integration-tests", "lint", "unit-tests"}) {
 		t.Fatalf("ci-gate needs = %v", needs)
 	}
 
@@ -167,21 +167,22 @@ func TestReleaseWorkflowIsMainOnly(t *testing.T) {
 		t.Fatalf("tag-bump if = %q", scalar(t, mapValue(t, tag, "if")))
 	}
 
-	for _, name := range []string{"image-push", "tag-bump"} {
-		job := mapValue(t, jobs, name)
-		steps := mapValue(t, job, "steps")
-		if steps == nil || steps.Kind != yaml.SequenceNode || len(steps.Content) == 0 {
-			t.Fatalf("%s has no steps", name)
+	raw := readRepoFile(t, ".github/workflows/release.yml")
+	if strings.Contains(raw, "pull_request") {
+		t.Fatal("release must not run on pull requests")
+	}
+	if !strings.Contains(raw, "docker build") || !strings.Contains(raw, "docker push") {
+		t.Fatal("image-push must build and push container images")
+	}
+	tagSteps := mapValue(t, tag, "steps")
+	for _, step := range tagSteps.Content {
+		if mapValue(t, step, "uses") != nil {
+			t.Fatal("tag-bump must not use an action")
 		}
-		for _, step := range steps.Content {
-			if mapValue(t, step, "uses") != nil {
-				t.Fatalf("%s step uses an action; scaffold release jobs must not", name)
-			}
-			run := scalar(t, mapValue(t, step, "run"))
-			for _, banned := range []string{"docker push", "docker build", "git push", "git tag", "gh release", "gh api"} {
-				if strings.Contains(run, banned) {
-					t.Errorf("%s run contains %q", name, banned)
-				}
+		run := scalar(t, mapValue(t, step, "run"))
+		for _, banned := range []string{"docker push", "docker build", "git push", "git tag", "gh release", "gh api"} {
+			if strings.Contains(run, banned) {
+				t.Errorf("tag-bump run contains %q", banned)
 			}
 		}
 	}

@@ -21,11 +21,13 @@ import (
 // Server is the control-plane HTTP API.
 // X-Tenant-ID must match the tenant in the path. POST /v1/tenants is the
 // bootstrap and does not take a tenant header.
+// CAFile, when set, is the gateway CA certificate served at GET /v1/ca.
 type Server struct {
 	DB      *store.DB
 	Metrics *metrics.Metrics
 	Now     func() time.Time
 	Hub     *gateway.Hub
+	CAFile  string
 }
 
 // NewServer returns a server. metrics may be nil; push metrics are then skipped.
@@ -72,6 +74,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/tenants/{tenantID}/endpoints/{endpointID}/sessions", s.listSessions)
 	mux.HandleFunc("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/events", s.ingestEvents)
 	mux.HandleFunc("GET /v1/tenants/{tenantID}/endpoints/{endpointID}/events", s.listEvents)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/enrolment-tokens", s.createEnrolmentToken)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/certificates/{serial}/revoke", s.revokeCertificate)
+	mux.HandleFunc("GET /healthz", s.health)
+	mux.HandleFunc("GET /v1/ca", s.caCert)
 	if s.Metrics != nil {
 		mux.Handle("GET /metrics", s.Metrics.Handler())
 	}
@@ -627,6 +633,14 @@ func writeStoreErr(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusConflict, "blocked")
 	case errors.Is(err, audit.ErrTampered):
 		writeError(w, http.StatusConflict, "audit chain tampered")
+	case errors.Is(err, store.ErrTokenUsed):
+		writeError(w, http.StatusConflict, "token used")
+	case errors.Is(err, store.ErrTokenExpired):
+		writeError(w, http.StatusUnauthorized, "token expired")
+	case errors.Is(err, store.ErrTokenInvalid):
+		writeError(w, http.StatusUnauthorized, "token invalid")
+	case errors.Is(err, store.ErrCertRevoked):
+		writeError(w, http.StatusConflict, "cert revoked")
 	default:
 		writeError(w, http.StatusInternalServerError, "internal")
 	}

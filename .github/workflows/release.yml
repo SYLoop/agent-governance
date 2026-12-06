@@ -1,7 +1,9 @@
 name: release
 
-# Image push and version-tag bumps run from pushes to main, and image push
-# also runs from version tags. Pull requests do not trigger this workflow.
+# Image push runs on pushes to main and on version tags. Pull requests do
+# not trigger this workflow, so pull requests build images in ci and do not
+# publish them. Version tags are cut by a person; this workflow does not
+# create them. Image tags are the git SHA and latest.
 on:
   push:
     branches:
@@ -16,19 +18,41 @@ jobs:
   image-push:
     name: image-push
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     if: "github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))"
     steps:
-      - name: No image publish in the scaffold
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build and push images
         run: |
-          echo "WP0.5 scaffold does not build or publish container images."
-          echo "event=${{ github.event_name }} ref=${{ github.ref }}"
+          set -eu
+          owner=$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          registry="ghcr.io/${owner}"
+          publish() {
+            name="$1"
+            file="$2"
+            docker build -f "$file" -t "${registry}/${name}:${GITHUB_SHA}" -t "${registry}/${name}:latest" .
+            docker push "${registry}/${name}:${GITHUB_SHA}"
+            docker push "${registry}/${name}:latest"
+          }
+          publish api deploy/images/api/Dockerfile
+          publish gateway deploy/images/gateway/Dockerfile
+          publish console deploy/images/console/Dockerfile
+          publish slot deploy/images/slot/Dockerfile
 
   tag-bump:
     name: tag-bump
     runs-on: ubuntu-latest
     if: "github.event_name == 'push' && github.ref == 'refs/heads/main'"
     steps:
-      - name: No version tag in the scaffold
+      - name: Version tags are cut by a person
         run: |
-          echo "WP0.5 scaffold does not create or move version tags."
+          echo "This workflow does not create or move version tags."
+          echo "Image tags published above are the git SHA and latest."
           echo "event=${{ github.event_name }} ref=${{ github.ref }}"

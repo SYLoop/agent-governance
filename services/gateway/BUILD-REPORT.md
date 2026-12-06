@@ -49,10 +49,10 @@ Pass/fail counts came from the same tests with `-json` (`go test -count=1 -json 
 All four commands exited 0. `make lint` reported `0 issues` in every module. `make test` is 116 pass, 0 fail. `make integration` is 128 pass, 0 fail (that count includes the unit tests, because `-tags integration` does not exclude them). The latency run printed:
 
 ```text
-KILL_LATENCY n=50 p50_ms=11.530 p95_ms=12.061 max_ms=12.809
+KILL_LATENCY n=50 p50_ms=11.703 p95_ms=12.623 max_ms=12.901
 ```
 
-Measured again after merging `origin/main` `6869a1a` (spend tracking, MCP allowlist, enforcement, console).
+Measured again after merging `origin/main` `ccd6bf9` (self-host install and endpoint enrolment) on top of `6869a1a`.
 
 Detail, including the two failures that were fixed before this green run, is in `services/gateway/TEST-REPORT.md`.
 
@@ -90,4 +90,4 @@ The latency number is one agent and one control plane on localhost, N=50 after o
 
 ## Out of scope
 
-The installer and component 10's live harness kill. Spend tracking, the MCP allowlist, enforcement, and the console are on main and are merged into this branch. This package does not change their decision APIs. The hook consults a kill only through `GOVERNANCE_KILL_FILE`. Shared contracts added here are `contracts/control` and `contracts/redact`. Schema changes are the kill and session-event tables and their grants. `kill.engage`, `kill.release`, and `kill.ack` are rows on the same hash chain as the other control-plane mutations.
+Component 10's live harness kill. Spend tracking, the MCP allowlist, enforcement, the console, and the self-host install are on main and are merged into this branch. The compose and Helm `api` container is `controlplane`, so the kill-switch routes and the session-event tables ship with that process. There is no separate kill-switch service. `deploy/install-endpoint.sh` enrols and heartbeats. It does not start `endpoint/agent/cmd/agent`, because that poller calls the API with `X-Tenant-ID` and is not the mTLS enrolment channel. The hook consults a kill only through `GOVERNANCE_KILL_FILE`. Shared contracts added here are `contracts/control` and `contracts/redact`. Schema changes are the kill and session-event tables and their grants. `kill.engage`, `kill.release`, and `kill.ack` are rows on the same hash chain as the other control-plane mutations.

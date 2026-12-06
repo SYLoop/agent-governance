@@ -141,6 +141,7 @@ func wipe(ctx context.Context, adminDSN string) error {
 	// Session and kill tables reference tenants, so they go first.
 	_, err = conn.Exec(ctx, `
 		TRUNCATE session_events, kill_deliveries, kill_switches, harness_sessions,
+		         endpoint_certs, enrolment_tokens,
 		         audit_log, policy_pushes, policy_assignments, policy_versions,
 		         policies, harness_instances, endpoints, users, tenants`)
 	return err
