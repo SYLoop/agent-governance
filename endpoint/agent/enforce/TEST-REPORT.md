@@ -3,7 +3,7 @@
 Package: `endpoint/agent/enforce` and `endpoint/agent/cmd/hook`
 Component: WP0.5 component 4 — pre-execution enforcement
 Date: 2026-12-06
-Commit: filled in after the implementation commit on `wp05-enforcement`.
+Commit: `0dd490b86e90243aac246f196091d56dd3a57883` on `wp05-enforcement`.
 
 ## Scope
 
