@@ -306,17 +306,18 @@ func TestAgentStopsSessionAndBlocksUntilRelease(t *testing.T) {
 	}
 	f.addSessionKill(sess.ID)
 	waitUntil(t, 3*time.Second, func() bool {
+		killed := false
 		for _, s := range getStatus(t, a.Addr()).Sessions {
 			if s.ID == sess.ID && s.State == control.StateKilled {
-				return true
+				killed = true
 			}
 		}
-		return false
+		if !killed {
+			return false
+		}
+		block := readBlock(t, dir)
+		return !block.Endpoint && !block.Tenant && slices.Contains(block.Sessions, sess.ID)
 	})
-	block := readBlock(t, dir)
-	if block.Endpoint || block.Tenant || !slices.Contains(block.Sessions, sess.ID) {
-		t.Fatalf("block after session kill = %+v", block)
-	}
 	status, raw = postJSON(t, a.Addr()+"/v1/sessions", map[string]string{"family": "codex"})
 	if status != http.StatusCreated {
 		t.Fatalf("second start %d %s", status, raw)
@@ -342,19 +343,18 @@ func TestAgentStopsSessionAndBlocksUntilRelease(t *testing.T) {
 	if status != http.StatusConflict {
 		t.Fatalf("blocked start = %d", status)
 	}
-	block = readBlock(t, dir)
-	if !block.Endpoint {
-		t.Fatalf("block file = %+v", block)
-	}
+	waitUntil(t, 3*time.Second, func() bool {
+		return readBlock(t, dir).Endpoint
+	})
 	f.release()
 	waitUntil(t, 3*time.Second, func() bool {
 		st := getStatus(t, a.Addr())
-		return !st.BlockedEndpoint && !st.BlockedTenant
+		if st.BlockedEndpoint || st.BlockedTenant {
+			return false
+		}
+		block := readBlock(t, dir)
+		return !block.Endpoint && !block.Tenant
 	})
-	block = readBlock(t, dir)
-	if block.Endpoint || block.Tenant {
-		t.Fatalf("block after release = %+v", block)
-	}
 	status, raw = postJSON(t, a.Addr()+"/v1/sessions", map[string]string{"family": "agy"})
 	if status != http.StatusCreated {
 		t.Fatalf("after release %d %s", status, raw)

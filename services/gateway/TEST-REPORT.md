@@ -115,6 +115,8 @@ Two failures happened before the green run. They are fixed in this tree. The com
 
 3. GitHub Actions run `47660406572` on the merge commit failed `e2e` and `ci-gate`. `format`, `lint`, `unit-tests`, and `integration-tests` passed. The console seed runs `TRUNCATE` on `tenants` while `harness_sessions`, `kill_switches`, `kill_deliveries`, and `session_events` reference that table, so Postgres returned `cannot truncate a table referenced in a foreign key constraint`. `console/cmd/console` now truncates those four tables first, the same order as `store.Truncate`. The local Playwright rerun passed 3 tests.
 
+4. Run `47689401876` on the install merge failed `unit-tests` and `ci-gate`. `format`, `lint`, `integration-tests`, `e2e`, and `install-e2e` passed. `TestAgentStopsSessionAndBlocksUntilRelease` read `kill-block.json` in the gap after the in-memory block cleared and before `publishBlock` replaced the file, and reported `Endpoint:true`. The test now waits until the file matches the status. Thirty local repeats passed.
+
 Not covered, and still true after the green run:
 
 - No real harness process is killed. Component 10.
