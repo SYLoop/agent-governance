@@ -24,11 +24,12 @@ type Server struct {
 	DB      *store.DB
 	Metrics *metrics.Metrics
 	Now     func() time.Time
+	Hub     *gateway.Hub
 }
 
 // NewServer returns a server. metrics may be nil; push metrics are then skipped.
 func NewServer(db *store.DB, m *metrics.Metrics) *Server {
-	return &Server{DB: db, Metrics: m}
+	return &Server{DB: db, Metrics: m, Hub: gateway.NewHub()}
 }
 
 // Handler routes the registry, policy, and audit APIs plus /metrics.
@@ -57,6 +58,15 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/tenants/{tenantID}/audit/verify", s.verifyAudit)
 	mux.HandleFunc("GET /v1/tenants/{tenantID}/audit/export", s.exportAudit)
 	mux.HandleFunc("POST /v1/tenants/{tenantID}/audit", s.appendAudit)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/kills", s.engageKill)
+	mux.HandleFunc("GET /v1/tenants/{tenantID}/kills", s.listKills)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/kills/{killID}/release", s.releaseKill)
+	mux.HandleFunc("GET /v1/tenants/{tenantID}/endpoints/{endpointID}/control", s.control)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/kill-acks", s.ackKill)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/sessions", s.openSession)
+	mux.HandleFunc("GET /v1/tenants/{tenantID}/endpoints/{endpointID}/sessions", s.listSessions)
+	mux.HandleFunc("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/events", s.ingestEvents)
+	mux.HandleFunc("GET /v1/tenants/{tenantID}/endpoints/{endpointID}/events", s.listEvents)
 	if s.Metrics != nil {
 		mux.Handle("GET /metrics", s.Metrics.Handler())
 	}
@@ -528,6 +538,8 @@ func writeStoreErr(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusConflict, "conflict")
 	case errors.Is(err, store.ErrInvalid):
 		writeError(w, http.StatusBadRequest, "invalid")
+	case errors.Is(err, store.ErrBlocked):
+		writeError(w, http.StatusConflict, "blocked")
 	case errors.Is(err, audit.ErrTampered):
 		writeError(w, http.StatusConflict, "audit chain tampered")
 	default:

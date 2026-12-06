@@ -56,7 +56,8 @@ func Truncate(ctx context.Context, adminDSN string) error {
 	}
 	defer func() { _ = conn.Close(ctx) }()
 	_, err = conn.Exec(ctx, `
-		TRUNCATE audit_log, policy_pushes, policy_assignments, policy_versions,
+		TRUNCATE session_events, kill_deliveries, kill_switches, harness_sessions,
+		         audit_log, policy_pushes, policy_assignments, policy_versions,
 		         policies, harness_instances, endpoints, users, tenants`)
 	return err
 }

@@ -2,5 +2,6 @@
 // Every tenant-scoped query runs inside a transaction that sets app.tenant_id.
 // Row level security is forced on the tables, so a query without a predicate
 // still cannot read another tenant. The audit log and policy versions are
-// append-only: triggers reject UPDATE and DELETE.
+// append-only: triggers reject UPDATE and DELETE. Harness sessions, kill
+// switches, and redacted session events live in the same database.
 package store

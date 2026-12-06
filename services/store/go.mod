@@ -4,9 +4,11 @@ go 1.27
 
 require (
 	github.com/jackc/pgx/v5 v5.13.0
+	github.com/yansigit/agent-governance/contracts/control v0.0.0
 	github.com/yansigit/agent-governance/contracts/harness v0.0.0
 	github.com/yansigit/agent-governance/contracts/policy v0.0.0
 	github.com/yansigit/agent-governance/contracts/rbac v0.0.0
+	github.com/yansigit/agent-governance/contracts/redact v0.0.0
 	github.com/yansigit/agent-governance/contracts/registry v0.0.0
 	github.com/yansigit/agent-governance/services/audit v0.0.0
 	github.com/yansigit/agent-governance/services/policy v0.0.0
@@ -20,7 +22,11 @@ require (
 	golang.org/x/text v0.41.0 // indirect
 )
 
+replace github.com/yansigit/agent-governance/contracts/control => ../../contracts/control
+
 replace github.com/yansigit/agent-governance/contracts/harness => ../../contracts/harness
+
+replace github.com/yansigit/agent-governance/contracts/redact => ../../contracts/redact
 
 replace github.com/yansigit/agent-governance/contracts/policy => ../../contracts/policy
 

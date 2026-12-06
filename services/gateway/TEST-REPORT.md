@@ -1,0 +1,133 @@
+# TEST-REPORT
+
+Package: kill switch and redacted event stream (`contracts/control`, `contracts/redact`, `services/store`, `services/api`, `services/gateway`, `endpoint/agent`)
+Component: WP0.5 component 5 — kill switch and redacted event streaming
+Date: 2026-12-06
+Commit: implementation commit on `wp05-kill-switch`. The hash is filled in the docs commit that follows this file.
+
+## Scope
+
+Unit, integration, and process-level end-to-end tests for kill propagation, offline buffering, and redaction. Live kill of a real harness process is component 10 and was not run. CI job status is not in this commit; it is added after the pull request run.
+
+## Commands
+
+Working directory: repository root unless noted. Toolchain: `go1.27.4 linux/amd64`. golangci-lint `v2.15.0`. PostgreSQL 16.15, database `governance`, role `governance` for admin and `governance_app` created by `store.PrepareAppRole`.
+
+```sh
+make fmt-check
+make lint
+make test
+GOVERNANCE_TEST_DATABASE_URL=postgres://governance:governance@127.0.0.1:5432/governance?sslmode=disable make integration
+```
+
+Counts below are from `go test -count=1 -json ./...` in each `go.work` module, and the same command with `-tags integration`. `make integration` itself prints package `ok` lines and hides passing test stdout, so the latency line is from:
+
+```sh
+cd services/api
+GOVERNANCE_TEST_DATABASE_URL=postgres://governance:governance@127.0.0.1:5432/governance?sslmode=disable \
+  go test -tags integration -count=1 -timeout 180s -run TestE2EKillPropagationLatencyAndAgentctl -v .
+```
+
+`make fmt-check`, `make lint`, `make test`, and `make integration` all exited 0 on the final run. `make lint` printed `0 issues` for every module.
+
+The golangci-lint v2.15.0 install script rejected the release tarball: it compared the tarball sha256 to the `.tar.gz.sbom.json` checksum (`e93bc05e...`) instead of the tarball checksum. The tarball downloaded from the v2.15.0 release matches the published checksum `9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea`. That binary is what `make lint` ran.
+
+## Unit tests
+
+`go test -count=1 -json ./...` across every module: 116 pass, 0 fail, 0 skip.
+
+New tests in that set:
+
+| Test | What it asserts |
+|---|---|
+| `contracts/control` `TestParseScope`, `TestValidKind` | Only `tenant`, `endpoint`, and `session`, and the three event kinds, are accepted. |
+| `contracts/redact` `TestTextLeavesBenign` | "token count is 4096", "the password policy requires 12 characters", "api_key is not set", a bare `Bearer`, `AKIA1234`, `sk-short`, a path, a model name, an https URL with no userinfo, `user@localhost`, `2026-12-06`, port `8080`, a sha256 fragment, and Luhn-failing `4242424242424241` are unchanged. |
+| `contracts/redact` `TestTextRedactsSecretsAndPII` | AWS access key and secret, `ghp_` / `github_pat_` / `glpat-` / `xoxb-`, `sk-` and `sk-ant-`, a JWT, a PEM private key, `password=` / `api_key:` / `token=` assignments, an email, an SSN, Visa `4111111111111111` and the spaced form, US phones, and URL userinfo. The host of the URL is kept. |
+| `contracts/redact` `TestJSONRedactsValuesAndKeepsBenign` | Sensitive JSON keys are replaced. A numeric `token` that is not secret-shaped, and `token_count`, stay. |
+| `endpoint/agent/stream` `TestBackpressureKeepsOrderAndAllowsControl` | The event cap returns `ErrBackpressure` and still accepts an ack. Order is FIFO. |
+| `endpoint/agent/stream` `TestReopenKeepsRedactedBytes` | The outbox file reloads after `Open`. |
+| `endpoint/agent/runtime` `TestPendingBlockIgnoresStaleClear` | A snapshot from before a local stop does not clear it. A stale snapshot does not drop a block the server already confirmed. A later empty snapshot does. |
+| `endpoint/agent/runtime` `TestPendingBlockClearsOnceControlPlaneMovesOn` | A snapshot newer than the local stop, with no block, clears a pending block the server never echoed. |
+| `endpoint/agent/runtime` `TestAgentStopsSessionAndBlocksUntilRelease` | A fake control plane's endpoint kill stops the local session and blocks a new one until release. |
+| `endpoint/agent/runtime` `TestAgentRedactsBeforeSendAndBuffersOffline` | Bodies the fake control plane receives do not contain the secret. While the fake plane returns errors, the event stays queued and the on-disk outbox does not contain the secret. Benign text is still present. |
+| `endpoint/agent/runtime` `TestEventBackpressureLeavesKillQueueable` | Filling the event cap rejects another event and still accepts a kill ack. |
+| `services/gateway` `TestHubWakesWaiter`, `TestHubWaitSeesNotifyThatAlreadyHappened` | `Wait` returns on `Notify`, and a notify that happened before `Wait` is visible via the generation counter. |
+
+## Integration tests
+
+`go test -tags integration -count=1 -json ./...`: 128 pass, 0 fail, 0 skip. Those 128 include the 116 unit tests. The 12 build-tagged tests are the 6 that already existed (registry, policy, audit, cross-tenant) plus:
+
+| Test | What it asserts |
+|---|---|
+| `services/store` `TestKillAndEventsStayInsideTenant` | Tenant B's `CountVisible` is 0 for `kill_switches`, `kill_deliveries`, `harness_sessions`, and `session_events` that belong to tenant A. Opening a session on A's endpoint as B is not found. A's audit chain verifies. |
+| `services/api` `TestKillSwitchBlocksAndAudits` | Session kill stops one session and leaves another running, and does not block a new session. Endpoint kill blocks that machine only. A duplicate engage does not add a second `kill.engage`. Tenant kill fans out to both endpoints and blocks a new session. Release is idempotent in the audit log. `audit/verify` succeeds. |
+| `services/api` `TestKillLongPollWakes` | A control poll waiting up to 4s returns in under 1s after engage, with the endpoint command. |
+| `services/api` `TestEventIngestRedactsAndKeepsBenign` | A direct post of an AWS-shaped key and `password` is stored redacted. "token count is 4096", "password policy", a path, and `4242424242424241` remain. Replaying the same event id stores 0. Another tenant gets 404 for the events and an empty kill list. |
+
+## End-to-end tests
+
+Both are real OS processes: `controlplane`, `endpoint-agent`, and `agentctl`. They use the same Postgres as the integration tests. Both passed in the final `make integration` (the api package took about 7s) and in the focused `-v` runs.
+
+`TestE2EKillPropagationLatencyAndAgentctl`
+
+One warmup kill, then 50 measured kills. The clock starts when the test calls `POST /v1/tenants/{id}/kills` and stops when the agent's `GET /v1/status` shows that session `killed`. The ack round-trip is not included. Percentile is nearest-rank: rank `ceil(p/100*n)`. The test fails if p95 is over 2s.
+
+Final measurement, 2026-12-06, localhost:
+
+```text
+KILL_LATENCY n=50 p50_ms=11.503 p95_ms=12.296 max_ms=13.271
+--- PASS: TestE2EKillPropagationLatencyAndAgentctl (5.84s)
+```
+
+The same test then engages an endpoint kill, observes every local session stopped and a new session rejected with 409, releases it, and opens a session again. `agentctl stop` stops the local sessions, and the control plane's audit log contains `kill.engage` with reason `agentctl stop`. After that kill is released, a new session opens.
+
+`TestE2EOfflineBufferRedactionAndDelayedKill`
+
+The agent talks to the control plane through a reverse proxy. The test records request bodies. An event whose payload contains an AWS-shaped key, `password`, "token count is 4096", and "the password policy requires 12 characters" is stored on the control plane without the key or the password, and the proxy capture does not contain them either. The benign sentences are on the wire.
+
+The proxy then closes in-flight connections and refuses new ones. A second event is accepted locally. `state-dir/outbox.jsonl` contains the benign marker and does not contain the key. The control plane does not have that event while the proxy is down. The session opened before the cut stays `running` after an endpoint kill is engaged on the control plane. When the proxy allows traffic again, the session is `killed`, the endpoint reports blocked, and the buffered event arrives redacted.
+
+## Live tests
+
+None. Component 10 is the live check that a kill stops a real harness process. This package never starts Claude Code, Cursor, Codex, OpenCode, or Antigravity.
+
+## User-perspective tests
+
+An operator with the HTTP API can engage a kill at each scope, see it on the endpoint's control poll, and see `kill.engage`, `kill.release`, and `kill.ack` in the audit log. A person on the machine can run `agentctl stop` and see local sessions stop without waiting for the control plane; the control plane records the stop once the outbox flushes. A disconnected machine keeps events on disk, redacted, and applies the kill after reconnect. There is no browser console in this package, so there is no click-through.
+
+## Performance
+
+The only performance claim is the kill latency above: p50 11.503 ms, p95 12.296 ms, max 13.271 ms, N=50, one warmup, one agent, one control plane, localhost, PostgreSQL on the same machine. The test's own ceiling is p95 under 2 seconds. This is not a multi-agent or multi-host number.
+
+## Failures and negatives
+
+Two failures happened before the green run. They are fixed in this tree. The commands in this report were re-run after the fixes.
+
+1. `make integration` failed to compile `services/api`. `e2e_kill_test.go` declared `percentile`, which `integration_test.go` already uses for policy-push samples, and it still referenced a removed variable `left`. Renamed the helper to `durationPercentile` and removed the reference. The next compile succeeded.
+2. `TestE2EKillPropagationLatencyAndAgentctl` failed after the latency section, at the `agentctl stop` release, with `timeout` (3s). The kill latency had already printed `n=50 p50_ms=11.620 p95_ms=12.200 max_ms=12.311`. Cause: `agentctl stop` sets a local pending block, and a control snapshot that had never shown that block left it pending forever. The test released the server switch before the agent polled, so the agent never observed the block and never cleared it. `Table.applyOne` now clears a pending block when the snapshot is newer than the local stop and the server has no block. A snapshot from before the stop still does not clear it (`TestPendingBlockIgnoresStaleClear` still passes). The rerun passed, including `agentctl stop`.
+
+`TestE2EOfflineBufferRedactionAndDelayedKill` passed on the first run that compiled. The reverse proxy logged `http: proxy error: context canceled` when the test closed its connections. The agent's `ErrorLog` is now discarded so a passing run stays quiet. That log was not a test failure.
+
+Not covered, and still true after the green run:
+
+- No real harness process is killed. Component 10.
+- No fleet, no remote host, no TLS, no mTLS. The latency number is localhost only.
+- Prompt text and file contents are not classified. Only the secret and PII patterns are removed. A prompt that contains none of those patterns would be stored.
+- A full event buffer drops `session.start` and `session.stop`. The kill ack is still queued.
+- Authorization is the tenant header and a free-form actor string. No RBAC role is checked.
+- The console is not part of this package.
+
+## Evidence
+
+Final latency stdout:
+
+```text
+=== RUN   TestE2EKillPropagationLatencyAndAgentctl
+KILL_LATENCY n=50 p50_ms=11.503 p95_ms=12.296 max_ms=13.271
+    e2e_kill_test.go:62: KILL_LATENCY n=50 p50_ms=11.503 p95_ms=12.296 max_ms=13.271
+--- PASS: TestE2EKillPropagationLatencyAndAgentctl (5.84s)
+PASS
+ok  	github.com/yansigit/agent-governance/services/api	5.866s
+```
+
+Final suite: `make fmt-check` exit 0, `make lint` exit 0 with `0 issues` per module, `make test` exit 0, `make integration` exit 0. JSON totals: unit 116 pass / 0 fail; `-tags integration` 128 pass / 0 fail.

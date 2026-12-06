@@ -25,6 +25,7 @@ import (
 
 var (
 	adminDSN string
+	appDSN   string
 	db       *store.DB
 )
 
@@ -34,7 +35,8 @@ func TestMain(m *testing.M) {
 		panic("GOVERNANCE_TEST_DATABASE_URL is required")
 	}
 	ctx := context.Background()
-	appDSN, err := store.PrepareAppRole(ctx, adminDSN)
+	var err error
+	appDSN, err = store.PrepareAppRole(ctx, adminDSN)
 	if err != nil {
 		panic(err)
 	}
