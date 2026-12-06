@@ -135,4 +135,6 @@ services/spend/integration_test.go:232:22: Error return value of `res.Body.Close
 * errcheck: 4
 ```
 
-`make ci` after the rebase exited 0. golangci-lint reported `0 issues` in every module, including the new control-plane modules. `services/spend` unit tests were `ok` in 0.026s. `make integration` was `ok` for every module. The earlier Actions run `47580530757` is the pre-rebase head and is not the run for this commit.
+`make ci` after the rebase exited 0. golangci-lint reported `0 issues` in every module, including the new control-plane modules. `services/spend` unit tests were `ok` in 0.026s. `make integration` was `ok` for every module.
+
+GitHub Actions run `47618735527` (pull request #2, head `2ab47ee43ce70bf756f8195aa6515c546c79fad5`) concluded `success`: `format` 7s, `lint` 1m43s, `unit-tests` 1m11s, `integration-tests` 1m35s, `ci-gate` 5s. https://github.com/yansigit/agent-governance/actions/runs/47618735527 `release` was not triggered. That run is the parent of the commit that records this URL. The earlier run `47580530757` is the pre-rebase head.

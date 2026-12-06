@@ -60,7 +60,8 @@ After the rebase onto main (endpoint inventory and control-plane core), `make ci
 - `go.work` lists `./contracts/spend`, `./services/spend`, and the control-plane modules from main (`./services/store`, `./contracts/audit`, `./contracts/registry`, and the rest).
 - Local `make ci` exit 0 after the rebase. `services/spend` unit tests `ok` in 0.026s. golangci-lint `0 issues` in every module.
 - Local `make integration` exit 0. `services/spend` `ok` in 0.076s, including `TestRecordAppendsHashChainedAudit`.
-- The pre-rebase Actions run `47580530757` (head `df78adc6aeec7cb733477d975514d49d3e1409a0`) is not evidence for this head. The pull-request run for the rebased head is the one that counts.
+- GitHub Actions run `47618735527` on pull request #2, head `2ab47ee43ce70bf756f8195aa6515c546c79fad5`: conclusion `success`. Jobs `format` (7s), `lint` (1m43s), `unit-tests` (1m11s), `integration-tests` (1m35s), and `ci-gate` (5s) all succeeded. https://github.com/yansigit/agent-governance/actions/runs/47618735527
+- The pre-rebase run `47580530757` (head `df78adc6aeec7cb733477d975514d49d3e1409a0`) does not cover this head. This note is a follow-up commit; the run above is the parent that executed the tests.
 
 ## Honest negatives
 
