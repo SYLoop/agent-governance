@@ -3,7 +3,7 @@
 Package: kill switch and redacted event stream (`contracts/control`, `contracts/redact`, `services/store`, `services/api`, `services/gateway`, `endpoint/agent`)
 Component: WP0.5 component 5 — kill switch and redacted event streaming
 Date: 2026-12-06
-Commit: `23070c57d20286f5c15806b82bc64f39d2857b8a` on `wp05-kill-switch`, which merges `origin/main` `6869a1a` and fixes the console seed wipe. The implementation of the kill switch itself is `d85b7f951e574ae5e677af1e510e875e92075102`.
+Commit: `5289347b143b28ee6bedf7cfc374c536939ecf30` on `wp05-kill-switch`, which merges `origin/main` `ccd6bf9` and waits for the kill-block file to match status. The implementation of the kill switch itself is `d85b7f951e574ae5e677af1e510e875e92075102`.
 
 ## What was built
 
@@ -60,14 +60,15 @@ Detail, including the two failures that were fixed before this green run, is in 
 
 - `services/gateway/TEST-REPORT.md`
 - `services/api/e2e_kill_test.go` builds `services/api/cmd/controlplane`, `endpoint/agent/cmd/agent`, and `endpoint/agent/cmd/agentctl` and runs them as processes.
-- GitHub Actions run `47660876974` on pull request #8, event `pull_request`, head `23070c57d20286f5c15806b82bc64f39d2857b8a`: conclusion `success`. https://github.com/yansigit/agent-governance/actions/runs/47660876974
-  - `format` success, https://github.com/yansigit/agent-governance/actions/runs/47660876974/job/146117867443
-  - `lint` success, https://github.com/yansigit/agent-governance/actions/runs/47660876974/job/146117867245
-  - `unit-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47660876974/job/146117867597
-  - `integration-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47660876974/job/146117867484
-  - `e2e` success, https://github.com/yansigit/agent-governance/actions/runs/47660876974/job/146117867497
-  - `ci-gate` success, https://github.com/yansigit/agent-governance/actions/runs/47660876974/job/146118605554
-  - GitGuardian Security Checks success, no secrets detected. https://github.com/yansigit/agent-governance/runs/146117855376
+- GitHub Actions run `47689830028` on pull request #8, event `pull_request`, head `5289347b143b28ee6bedf7cfc374c536939ecf30`: conclusion `success`. https://github.com/yansigit/agent-governance/actions/runs/47689830028
+  - `format` success, https://github.com/yansigit/agent-governance/actions/runs/47689830028/job/146209518122
+  - `lint` success, https://github.com/yansigit/agent-governance/actions/runs/47689830028/job/146209518219
+  - `unit-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47689830028/job/146209518134
+  - `integration-tests` success, https://github.com/yansigit/agent-governance/actions/runs/47689830028/job/146209518025
+  - `e2e` success, https://github.com/yansigit/agent-governance/actions/runs/47689830028/job/146209518069
+  - `install-e2e` success, https://github.com/yansigit/agent-governance/actions/runs/47689830028/job/146209517825
+  - `ci-gate` success, https://github.com/yansigit/agent-governance/actions/runs/47689830028/job/146210650651
+  - GitGuardian Security Checks success, no secrets detected. https://github.com/yansigit/agent-governance/runs/146209521613
 - The merge commit before the seed fix, run `47660406572` on head `131e53f2e51b7889c2a9e3ccbc1e5df1b1797226`, failed `e2e` and `ci-gate`. `format`, `lint`, `unit-tests`, and `integration-tests` passed. The console seed could not truncate `tenants` while the kill tables referenced it. https://github.com/yansigit/agent-governance/actions/runs/47660406572
 
 ## Honest negatives

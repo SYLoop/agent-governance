@@ -3,11 +3,11 @@
 Package: kill switch and redacted event stream (`contracts/control`, `contracts/redact`, `services/store`, `services/api`, `services/gateway`, `endpoint/agent`)
 Component: WP0.5 component 5 — kill switch and redacted event streaming
 Date: 2026-12-06
-Commit: `23070c57d20286f5c15806b82bc64f39d2857b8a` on `wp05-kill-switch`, which merges `origin/main` `6869a1a` and fixes the console seed wipe. The kill-switch implementation is `d85b7f951e574ae5e677af1e510e875e92075102`.
+Commit: `5289347b143b28ee6bedf7cfc374c536939ecf30` on `wp05-kill-switch`, which merges `origin/main` `ccd6bf9` and waits for the kill-block file to match status. The kill-switch implementation is `d85b7f951e574ae5e677af1e510e875e92075102`.
 
 ## Scope
 
-Unit, integration, and process-level end-to-end tests for kill propagation, offline buffering, and redaction. Live kill of a real harness process is component 10 and was not run. GitHub Actions on pull request #8 is recorded below for head `23070c57d20286f5c15806b82bc64f39d2857b8a`. A later docs commit that only records those URLs does not, by itself, re-prove the Go tests.
+Unit, integration, and process-level end-to-end tests for kill propagation, offline buffering, and redaction. Live kill of a real harness process is component 10 and was not run. GitHub Actions on pull request #8 is recorded below for head `5289347b143b28ee6bedf7cfc374c536939ecf30`. A later docs commit that only records those URLs does not, by itself, re-prove the Go tests.
 
 ## Commands
 
@@ -94,7 +94,7 @@ The proxy then closes in-flight connections and refuses new ones. A second event
 
 No test talked to a cloud account, a model API, or a real harness process. Component 10 is the live check that a kill stops Claude Code, Cursor, Codex, OpenCode, or Antigravity. This package never starts those processes. PostgreSQL for the local integration run was on this machine.
 
-GitHub Actions executed `.github/workflows/ci.yml` on pull request #8. Run `47660876974` (event `pull_request`, head `23070c57d20286f5c15806b82bc64f39d2857b8a`) concluded `success`: `format` https://github.com/yansigit/agent-governance/actions/runs/47660876974/job/146117867443, `lint` https://github.com/yansigit/agent-governance/actions/runs/47660876974/job/146117867245, `unit-tests` https://github.com/yansigit/agent-governance/actions/runs/47660876974/job/146117867597, `integration-tests` https://github.com/yansigit/agent-governance/actions/runs/47660876974/job/146117867484, `e2e` https://github.com/yansigit/agent-governance/actions/runs/47660876974/job/146117867497, `ci-gate` https://github.com/yansigit/agent-governance/actions/runs/47660876974/job/146118605554. Run page: https://github.com/yansigit/agent-governance/actions/runs/47660876974. GitGuardian Security Checks succeeded and reported no secrets: https://github.com/yansigit/agent-governance/runs/146117855376. The merge commit before the seed fix failed `e2e` (run `47660406572`). The `release` workflow was not triggered.
+GitHub Actions executed `.github/workflows/ci.yml` on pull request #8. Run `47689830028` (event `pull_request`, head `5289347b143b28ee6bedf7cfc374c536939ecf30`) concluded `success`: `format` https://github.com/yansigit/agent-governance/actions/runs/47689830028/job/146209518122, `lint` https://github.com/yansigit/agent-governance/actions/runs/47689830028/job/146209518219, `unit-tests` https://github.com/yansigit/agent-governance/actions/runs/47689830028/job/146209518134, `integration-tests` https://github.com/yansigit/agent-governance/actions/runs/47689830028/job/146209518025, `e2e` https://github.com/yansigit/agent-governance/actions/runs/47689830028/job/146209518069, `install-e2e` https://github.com/yansigit/agent-governance/actions/runs/47689830028/job/146209517825, `ci-gate` https://github.com/yansigit/agent-governance/actions/runs/47689830028/job/146210650651. Run page: https://github.com/yansigit/agent-governance/actions/runs/47689830028. GitGuardian Security Checks succeeded and reported no secrets: https://github.com/yansigit/agent-governance/runs/146209521613. The install merge before the file wait failed `unit-tests` (run `47689401876`). The `release` workflow was not triggered.
 
 ## User-perspective tests
 
