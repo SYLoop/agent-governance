@@ -13,10 +13,26 @@ postgres:
   appUser: governance_app
   appPassword: ""
   storage: 10Gi
+  # external.enabled points the chart at RDS and skips the in-cluster
+  # Postgres Deployment. sslmode is require in that mode. The laptop
+  # install leaves external.enabled false, and that DSN uses sslmode=disable.
+  external:
+    enabled: false
+    host: ""
+    port: 5432
+    sslmode: require
+  # existingSecret skips this chart's Secret. WP1b creates that Secret
+  # from Secrets Manager. The keys stay admin-dsn, app-dsn,
+  # postgres-password, app-password, and redis-password.
+  existingSecret: ""
 
 redis:
   image: redis:7-alpine
   password: ""
+  external:
+    enabled: false
+    host: ""
+    port: 6379
 
 nats:
   image: nats:2.11-alpine

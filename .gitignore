@@ -39,6 +39,21 @@ testrig/out/
 # Supply-chain SBOM written by scripts/supply-chain.sh
 .supply-chain/
 
+# OpenTofu and Terragrunt. Lock files stay in git. State and caches do not.
+.terraform/
+.terragrunt-cache/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+deploy/terragrunt/live/**/backend.tf
+deploy/terragrunt/live/**/provider.tf
+deploy/terragrunt/bootstrap/backend.tf
+deploy/terragrunt/bootstrap/provider.tf
+deploy/terragrunt/bootstrap/terraform.tfstate
+deploy/terragrunt/iac-out/
+
 # Editors and OS
 .idea/
 .vscode/

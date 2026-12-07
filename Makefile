@@ -1,4 +1,4 @@
-.PHONY: fmt fmt-check lint test integration e2e install-e2e live-rig live-full perf-smoke journeys ci
+.PHONY: fmt fmt-check lint test integration e2e install-e2e live-rig live-full perf-smoke journeys ci iac
 
 GO_FILES := $(shell find . -name '*.go' -not -path './.git/*')
 
@@ -81,3 +81,8 @@ perf-smoke:
 
 journeys:
 	bash acceptance/journeys/operator.sh
+
+# Offline Terragrunt checks. Needs tofu, terragrunt, tflint, trivy, and helm
+# on PATH (deploy/terragrunt/scripts/install-tools.sh). Does not call AWS.
+iac:
+	bash deploy/terragrunt/scripts/install.sh

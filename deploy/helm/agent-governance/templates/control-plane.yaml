@@ -31,7 +31,7 @@ spec:
           command:
             - sh
             - -c
-            - until pg_isready -h {{ include "ag.fullname" . }}-postgres -p 5432; do sleep 2; done
+            - until pg_isready -h {{ include "ag.pgHost" . }} -p {{ include "ag.pgPort" . }}; do sleep 2; done
       containers:
         # Same binary as compose: kill-switch routes are on this process.
         - name: api
@@ -43,12 +43,12 @@ spec:
             - name: GOVERNANCE_ADMIN_DATABASE_URL
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "ag.fullname" . }}-db
+                  name: {{ include "ag.dbSecret" . }}
                   key: admin-dsn
             - name: GOVERNANCE_APP_DATABASE_URL
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "ag.fullname" . }}-db
+                  name: {{ include "ag.dbSecret" . }}
                   key: app-dsn
             - name: GATEWAY_CA_FILE
               value: /var/lib/agent-governance/ca.crt
@@ -126,7 +126,7 @@ spec:
           command:
             - sh
             - -c
-            - until pg_isready -h {{ include "ag.fullname" . }}-postgres -p 5432; do sleep 2; done
+            - until pg_isready -h {{ include "ag.pgHost" . }} -p {{ include "ag.pgPort" . }}; do sleep 2; done
       containers:
         - name: console
           image: {{ .Values.image.registry }}/console:{{ .Values.image.tag }}
@@ -137,12 +137,12 @@ spec:
             - name: GOVERNANCE_ADMIN_DATABASE_URL
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "ag.fullname" $ }}-db
+                  name: {{ include "ag.dbSecret" $ }}
                   key: admin-dsn
             - name: GOVERNANCE_APP_DATABASE_URL
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "ag.fullname" $ }}-db
+                  name: {{ include "ag.dbSecret" $ }}
                   key: app-dsn
             - name: CONSOLE_BOOTSTRAP_EMAIL
               value: {{ .Values.console.bootstrapEmail | quote }}
