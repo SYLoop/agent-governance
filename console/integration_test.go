@@ -23,6 +23,7 @@ import (
 	"github.com/yansigit/agent-governance/contracts/registry"
 	"github.com/yansigit/agent-governance/services/api"
 	"github.com/yansigit/agent-governance/services/policy"
+	spendapi "github.com/yansigit/agent-governance/services/spend"
 	"github.com/yansigit/agent-governance/services/store"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -151,16 +152,17 @@ func seedWorld(t *testing.T, control bool) *pgWorld {
 	if err := cat.Ingest(beta.ID, epB.ID, sampleReport("beta-secret-mcp")); err != nil {
 		t.Fatal(err)
 	}
-	ledger := startSpend(t)
-	var controlURL string
+	var spendURL, controlURL string
 	if control {
-		apiSrv := httptest.NewServer(api.NewServer(db, nil).Handler())
-		t.Cleanup(apiSrv.Close)
-		controlURL = apiSrv.URL
+		// The console calls the ledger mounted on the control plane, the same
+		// path Compose uses.
+		spendURL, controlURL = startControlWithSpend(t, db)
+	} else {
+		spendURL = startSpend(t).URL
 	}
 	srv, err := console.New(console.Deps{
 		Accounts: accDB, Plane: plane.NewPostgres(db), Catalog: cat,
-		SpendURL: ledger.URL, ControlURL: controlURL,
+		SpendURL: spendURL, ControlURL: controlURL,
 		Now: func() time.Time { return now },
 	})
 	if err != nil {
@@ -171,8 +173,25 @@ func seedWorld(t *testing.T, control bool) *pgWorld {
 	return &pgWorld{
 		base: ts.URL, alpha: alpha.ID, beta: beta.ID, endpointA: epA.ID, endpointB: epB.ID,
 		policyID: pol.ID, approval: hold.ID, emails: emails, cat: cat,
-		spendURL: ledger.URL, controlURL: controlURL,
+		spendURL: spendURL, controlURL: controlURL,
 	}
+}
+
+func startControlWithSpend(t *testing.T, db *store.DB) (string, string) {
+	t.Helper()
+	table, err := spendapi.ParsePricing([]byte(examplePricing))
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc, err := spendapi.New(table, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	apiSrv := api.NewServer(db, nil)
+	apiSrv.Spend = spendapi.Handler(svc)
+	ts := httptest.NewServer(apiSrv.Handler())
+	t.Cleanup(ts.Close)
+	return ts.URL, ts.URL
 }
 
 func TestIntegrationRoleMatrix(t *testing.T) {

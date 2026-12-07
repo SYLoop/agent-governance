@@ -76,6 +76,55 @@ func TestSpendRoutesAreMountedWhenConfigured(t *testing.T) {
 	}
 }
 
+func TestMountedSpendUpdatesBudget(t *testing.T) {
+	table, err := spend.ParsePricing([]byte(`{"models":[{"model":"example-fast","input_usd_per_mtok":"1.00","output_usd_per_mtok":"2.00","cache_usd_per_mtok":"0.10"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc, err := spend.New(table, spend.NopEmitter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := NewServer(nil, nil)
+	srv.Spend = spend.Handler(svc)
+	ts := httptest.NewServer(srv.Handler())
+	t.Cleanup(ts.Close)
+
+	res, err := http.Post(ts.URL+"/v1/budgets", "application/json", bytes.NewBufferString(`{"tenant_id":"tenant-a","scope":"tenant","period":"month","cap_usd":"1.00","warn_percent":"80"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("create status %d", res.StatusCode)
+	}
+	var created spend.Budget
+	if err := json.NewDecoder(res.Body).Decode(&created); err != nil {
+		t.Fatal(err)
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, ts.URL+"/v1/budgets/"+created.ID, bytes.NewBufferString(`{"tenant_id":"tenant-a","cap_usd":"2.50","warn_percent":"70"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	res, err = http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("patch status %d", res.StatusCode)
+	}
+	var patched spend.Budget
+	if err := json.NewDecoder(res.Body).Decode(&patched); err != nil {
+		t.Fatal(err)
+	}
+	if patched.CapUSD != "2.500000" || patched.WarnPercent != "70" || patched.Scope != "tenant" {
+		t.Fatalf("patched %+v", patched)
+	}
+}
+
 func TestSpendForwardsBudgetPatch(t *testing.T) {
 	var method, id string
 	stub := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

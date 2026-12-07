@@ -62,7 +62,7 @@ The first integration run of `services/api` failed `TestTeamKillIsScopedToTheTea
 
 ## End-to-end tests
 
-`make e2e` starts `console/cmd/console` with `CONSOLE_E2E_SEED=1` on `127.0.0.1:8765`. That process also starts the spend handler and the control-plane handler. Playwright runs one worker. `console-wiring.spec.ts` is alphabetical before `walkthrough.spec.ts`, so the wiring finishes before the auditor tampers the chain.
+`make e2e` starts `console/cmd/console` with `CONSOLE_E2E_SEED=1` on `127.0.0.1:8765`. That process mounts the spend handler on the control-plane handler at `127.0.0.1:8767` and points both console URLs there. Playwright runs one worker. `console-wiring.spec.ts` is alphabetical before `walkthrough.spec.ts`, so the wiring finishes before the auditor tampers the chain.
 
 First run: 2 failed, 6 did not run. `getByLabel('Budget scope')` inside `#spend-new-cap` never resolved, and the walkthrough version heading matched both Version 1 and Version 2. The spend assertion now uses the combobox and textbox roles. The walkthrough asserts the version card that contains `force-push`.
 
@@ -115,7 +115,7 @@ No performance claim. The browser file finished in 6.1s after the server was up.
 - The first browser run failed, as quoted above. The rerun passed. Both failures were locators. The pages under them were already rendering the data.
 - The first control-view integration run failed until the uuid cast. The rerun passed.
 - Viewer has no browser walkthrough of the new pages.
-- Helm does not start spend, so that path was not exercised.
+- Helm was not installed. The chart sets `CONSOLE_SPEND_URL` to the API service, the same URL as `CONSOLE_CONTROL_URL`.
 - The in-memory spend ledger was not restarted to prove data loss.
 - Tool-call `Evaluate` still has no audit row to show.
 - OIDC was not tested against an issuer.

@@ -29,8 +29,11 @@ test('installed console shows inventory and a verified audit chain', async ({ pa
   await expect(page.getByText('Chain verified')).toBeVisible();
 
   await page.goto('/spend');
-  await expect(page.getByText('amounts are not metered')).toBeVisible();
+  await expect(page.getByText('Spend service connected.')).toBeVisible();
+  await expect(page.locator('#spend-agents').getByRole('cell', { name: 'claude-code', exact: true })).toBeVisible();
+  await expect(page.locator('#spend-agents').getByRole('cell', { name: '0.005000', exact: true })).toBeVisible();
+  await expect(page.locator('#spend-budgets').getByRole('cell', { name: '0.001000', exact: true })).toBeVisible();
 
   await page.goto('/kill-switch');
-  await expect(page.getByText('machines are not stopped yet')).toBeVisible();
+  await expect(page.getByText('A kill switch is engaged.')).toBeVisible();
 });

@@ -78,7 +78,7 @@ After the rebase onto main (endpoint inventory and control-plane core), `make ci
 - `CreateBudget`'s audit timestamp uses `time.Now`. Accounting periods use the caller-supplied timestamp, not that clock.
 - The race detector was run before this rebase and was not re-run afterwards. CI does not pass `-race`.
 - `go test ./...` at the repository root still fails, as the scaffold report already says. Use `make test`.
-- Enforcement (blocking a harness action), the approvals queue, and endpoint telemetry ingestion are not built here. `Decide` and `GrantOverride` are the hooks those pieces call. The console on `wp05-console-wiring` calls this HTTP API for rollups and caps. The ledger is still the in-memory map inside the spend process.
+- Enforcement (blocking a harness action), the approvals queue, and endpoint telemetry ingestion are not built here. `Decide` and `GrantOverride` are the hooks those pieces call. The console calls this HTTP API for rollups and caps. On the installed control plane that handler is mounted in the API process, which is the ledger the console and the journeys share. `cmd/spend` serves the same handler when the ledger runs as its own process. The map is still in memory.
 
 ## Out of scope
 

@@ -16,15 +16,7 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
 		os.Exit(runHealthcheck())
 	}
-	raw := []byte(`{"models":[]}`)
-	if path := os.Getenv("SPEND_PRICING_FILE"); path != "" {
-		var err error
-		raw, err = os.ReadFile(path)
-		if err != nil {
-			log.Fatal(err)
-		}
-	}
-	table, err := spend.ParsePricing(raw)
+	table, err := loadPricing()
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -45,6 +37,18 @@ func main() {
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}
+}
+
+func loadPricing() (spend.Table, error) {
+	path := os.Getenv("SPEND_PRICING_FILE")
+	if path == "" {
+		return spend.ExamplePricing()
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return spend.Table{}, err
+	}
+	return spend.ParsePricing(raw)
 }
 
 func runHealthcheck() int {

@@ -306,7 +306,7 @@ fi
 		EXPECT_HOSTNAME="$hostname" \
 		npx playwright test
 )
-record console pass "inventory and audit chain visible; spend ledger and console kill are still local gaps"
+record console pass "inventory, audit chain, the journey spend ledger, and the engaged kill switch"
 
 echo
 echo "journey summary"

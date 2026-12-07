@@ -9,7 +9,7 @@ Branch: `wp05-console-wiring`. The earlier console MVP CI run is pull request #7
 
 The console is still a Go HTTP server with server-rendered HTML, a session cookie (`ag_session`), CSRF, and the four `contracts/rbac` roles enforced on the server. This branch points that server at the real spend service and the real control plane.
 
-`CONSOLE_SPEND_URL` and `CONSOLE_CONTROL_URL` are read by `console/cmd/console`. Compose sets both (`http://spend:8080` and `http://api:8080`). The Helm chart sets `CONSOLE_CONTROL_URL` to the API service. It does not run a spend pod, so a chart install leaves spend unwired. When `CONSOLE_E2E_SEED=1` and those URLs are empty, the process starts the spend handler on `127.0.0.1:8766` and the control-plane handler on `127.0.0.1:8767`, using the same database, and writes both URLs into `e2e/seed.json`.
+`CONSOLE_SPEND_URL` and `CONSOLE_CONTROL_URL` are read by `console/cmd/console`. Compose and the Helm chart set both to the API service. That process mounts `spend.Handler`, including `PATCH /v1/budgets/{id}`, so the console reads the same ledger the journeys post to. `services/spend/cmd/spend` serves that same handler on its own port, with the example price table when `SPEND_PRICING_FILE` is unset. Compose does not start a second ledger. When `CONSOLE_E2E_SEED=1` and both URLs are empty, the process mounts the ledger on the control-plane handler at `127.0.0.1:8767` and points both URLs there.
 
 What an operator can do, with the permission checked before the upstream call:
 
@@ -38,7 +38,7 @@ APIs added because the console had no way to express them:
 
 - `PATCH /v1/budgets/{id}` on the spend service. It changes `cap_usd` and, when sent, `warn_percent`. Scope, period, and scope id stay put. The next decision uses the new cap.
 - Kill scope `team` on the control plane. `contracts/control.ParseScope` accepts it. The schema check allows it, including databases created before this branch. `ControlView` returns the block only to endpoints whose `team_id` matches. The endpoint agent treats that block like an endpoint block. An empty team still stores the switch.
-- `GET /healthz` on the spend handler, and `services/spend/cmd/spend`, so Compose can run the ledger. That route is not a console feature.
+- `GET /healthz` on the spend handler, and `services/spend/cmd/spend`. The control plane does not forward `/healthz` to the ledger. That route is not a console feature.
 
 ## Commands
 
@@ -81,7 +81,7 @@ Detail: `console/TEST-REPORT.md`.
 
 ## Honest negatives
 
-- The spend ledger is in memory inside the spend process. A restart drops usage and caps. Helm does not start that process, so a chart install has no spend URL.
+- The spend ledger is in memory inside the API process. A restart drops usage and caps. Helm points the console at that API; it does not run a second spend pod.
 - The kill switch reaches the control plane, which delivers it to endpoint agents. This console does not itself stop a process. Confirmation is a console step. The control-plane body has no confirm field.
 - When `CONSOLE_CONTROL_URL` is empty, the kill page is still the in-memory catalog and does not ask for confirmation. Compose and the e2e seed set the URL.
 - MCP inventory is still the catalog. The allowlist is the policy document, edited on the policy page.

@@ -66,11 +66,21 @@ func main() {
 	spendURL := os.Getenv("CONSOLE_SPEND_URL")
 	controlURL := os.Getenv("CONSOLE_CONTROL_URL")
 	var ledger *spend.Service
-	if e2e && spendURL == "" {
-		ledger, spendURL = startE2ESpend()
-	}
-	if e2e && controlURL == "" {
-		controlURL = startE2EAPI(db)
+	if e2e && spendURL == "" && controlURL == "" {
+		// One ledger, mounted on the control plane, which is what Compose and
+		// Helm point CONSOLE_SPEND_URL at.
+		ledger = e2eLedger()
+		srv := api.NewServer(db, nil)
+		srv.Spend = spend.Handler(ledger)
+		controlURL = listenHTTP("127.0.0.1:8767", srv.Handler())
+		spendURL = controlURL
+	} else {
+		if e2e && spendURL == "" {
+			ledger, spendURL = startE2ESpend()
+		}
+		if e2e && controlURL == "" {
+			controlURL = startE2EAPI(db)
+		}
 	}
 	if e2e {
 		log.Print("CONSOLE_E2E_SEED is wiping tenant and account rows")
@@ -131,7 +141,7 @@ func main() {
 	}
 }
 
-func startE2ESpend() (*spend.Service, string) {
+func e2eLedger() *spend.Service {
 	raw, err := os.ReadFile("../services/spend/pricing.example.json")
 	if err != nil {
 		raw, err = os.ReadFile("services/spend/pricing.example.json")
@@ -147,6 +157,11 @@ func startE2ESpend() (*spend.Service, string) {
 	if err != nil {
 		log.Fatal(err)
 	}
+	return svc
+}
+
+func startE2ESpend() (*spend.Service, string) {
+	svc := e2eLedger()
 	return svc, listenHTTP("127.0.0.1:8766", spend.Handler(svc))
 }
 
