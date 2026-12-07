@@ -122,6 +122,10 @@ enrolment checks passed
 
 The 15.961 second rerun is the same script with images already built.
 
+## WP3 — OpenTelemetry stack
+
+Date: 2026-12-07. `helm lint deploy/helm/agent-governance` with generated passwords exited 0: `1 chart(s) linted, 0 chart(s) failed`. `helm template` with `otel.enabled=false` contained no `OTEL_` settings. Collector `validate`, Loki `-verify-config`, and Tempo `-config.verify=true` exited 0 on the committed files. Those commands and the exported series are in `observability/TEST-REPORT.md`. `deploy/e2e/install_and_enrol.sh` was not re-run here after the new services were added. `testrig/install_test.go` now expects the collector, Tempo, Prometheus, Loki, and Grafana service names, and `go test` in `testrig` passed.
+
 CI run of `4fcf742`, all success: https://github.com/yansigit/agent-governance/actions/runs/47624508009
 
 | Job | Result | Link |
