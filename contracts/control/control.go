@@ -53,14 +53,15 @@ func ValidKind(k string) bool {
 
 // Command is one kill switch. Created is true only on the call that inserted it.
 type Command struct {
-	ID         string     `json:"id"`
-	Scope      string     `json:"scope"`
-	ScopeID    string     `json:"scope_id"`
-	Reason     string     `json:"reason,omitempty"`
-	Actor      string     `json:"actor,omitempty"`
-	IssuedAt   time.Time  `json:"issued_at"`
-	ReleasedAt *time.Time `json:"released_at,omitempty"`
-	Created    bool       `json:"created,omitempty"`
+	ID          string     `json:"id"`
+	Scope       string     `json:"scope"`
+	ScopeID     string     `json:"scope_id"`
+	Reason      string     `json:"reason,omitempty"`
+	Actor       string     `json:"actor,omitempty"`
+	IssuedAt    time.Time  `json:"issued_at"`
+	ReleasedAt  *time.Time `json:"released_at,omitempty"`
+	Created     bool       `json:"created,omitempty"`
+	TraceParent string     `json:"traceparent,omitempty"`
 }
 
 // Block is an active tenant or endpoint switch the agent must enforce.

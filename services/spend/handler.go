@@ -7,6 +7,7 @@ import (
 	"time"
 
 	contract "github.com/yansigit/agent-governance/contracts/spend"
+	"github.com/yansigit/agent-governance/observability"
 )
 
 // Handler is the JSON API a later control-plane gateway can mount.
@@ -26,7 +27,7 @@ func Handler(svc *Service) http.Handler {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok\n"))
 	})
-	return mux
+	return observability.Wrap("spend", mux)
 }
 
 type httpHandler struct {

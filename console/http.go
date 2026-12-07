@@ -13,6 +13,7 @@ import (
 	"github.com/yansigit/agent-governance/console/catalog"
 	"github.com/yansigit/agent-governance/console/plane"
 	"github.com/yansigit/agent-governance/contracts/spend"
+	"github.com/yansigit/agent-governance/observability"
 	"github.com/yansigit/agent-governance/services/audit"
 )
 
@@ -141,12 +142,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/kill-switch", s.protected(access.KillRead, true, s.apiKill))
 	mux.HandleFunc("POST /api/kill-switch", s.protected(access.KillWrite, true, s.apiKillPost))
 
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return observability.Wrap("console", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("X-Frame-Options", "DENY")
 		mux.ServeHTTP(w, r)
-	})
+	}))
 }
 
 type handler func(http.ResponseWriter, *http.Request, session)

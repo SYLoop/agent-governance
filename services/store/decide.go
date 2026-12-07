@@ -36,7 +36,7 @@ type ModelDecisionRecord struct {
 func (db *DB) DecideMCP(ctx context.Context, tenantID, actor, policyID string, version int, endpointID string, servers []inventory.MCPServer, findings []inventory.Finding, at time.Time) (MCPDecisionRecord, error) {
 	var rec MCPDecisionRecord
 	err := db.decide(ctx, tenantID, actor, policyID, version, endpointID, at, func(ver VersionRecord) (any, error) {
-		ev, err := policy.EvaluateMCP(ver.Document, servers, findings)
+		ev, err := policy.EvaluateMCPContext(ctx, ver.Document, servers, findings)
 		if err != nil {
 			return nil, fmt.Errorf("%w: document", ErrInvalid)
 		}
@@ -59,7 +59,7 @@ func (db *DB) DecideMCP(ctx context.Context, tenantID, actor, policyID string, v
 func (db *DB) DecideModels(ctx context.Context, tenantID, actor, policyID string, version int, endpointID string, usages []policy.ModelUsage, at time.Time) (ModelDecisionRecord, error) {
 	var rec ModelDecisionRecord
 	err := db.decide(ctx, tenantID, actor, policyID, version, endpointID, at, func(ver VersionRecord) (any, error) {
-		ev, err := policy.EvaluateModels(ver.Document, usages)
+		ev, err := policy.EvaluateModelsContext(ctx, ver.Document, usages)
 		if err != nil {
 			return nil, fmt.Errorf("%w: document", ErrInvalid)
 		}

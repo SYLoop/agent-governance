@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/yansigit/agent-governance/contracts/control"
+	"github.com/yansigit/agent-governance/observability"
 )
 
 func (s *Server) engageKill(w http.ResponseWriter, r *http.Request) {
@@ -27,7 +28,10 @@ func (s *Server) engageKill(w http.ResponseWriter, r *http.Request) {
 		writeStoreErr(w, err)
 		return
 	}
+	s.stampKill(r.Context(), &cmd)
 	s.Hub.Notify(eps...)
+	observability.RecordKillEvent(r.Context(), "engage")
+	observability.Info(r.Context(), "kill switch engaged", "scope", cmd.Scope, "command_id", cmd.ID)
 	writeJSON(w, http.StatusOK, cmd)
 }
 
@@ -55,6 +59,8 @@ func (s *Server) releaseKill(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.Hub.Notify(eps...)
+	observability.RecordKillEvent(r.Context(), "release")
+	observability.Info(r.Context(), "kill switch released", "command_id", cmd.ID)
 	writeJSON(w, http.StatusOK, cmd)
 }
 
@@ -87,6 +93,7 @@ func (s *Server) control(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	s.attachTraces(&view)
 	writeJSON(w, http.StatusOK, view)
 }
 
@@ -104,6 +111,11 @@ func (s *Server) ackKill(w http.ResponseWriter, r *http.Request) {
 		writeStoreErr(w, err)
 		return
 	}
+	if ack.First {
+		observability.RecordKillPropagation(r.Context(), ack.Seconds)
+	}
+	observability.RecordKillEvent(r.Context(), "ack")
+	observability.Info(r.Context(), "kill switch acked", "command_id", ack.CommandID, "endpoint_id", ack.EndpointID)
 	writeJSON(w, http.StatusOK, ack)
 }
 

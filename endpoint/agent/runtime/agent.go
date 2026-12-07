@@ -17,6 +17,8 @@ import (
 	"github.com/yansigit/agent-governance/contracts/control"
 	"github.com/yansigit/agent-governance/contracts/redact"
 	"github.com/yansigit/agent-governance/endpoint/agent/stream"
+	"github.com/yansigit/agent-governance/observability"
+	"go.opentelemetry.io/otel/attribute"
 )
 
 const (
@@ -103,7 +105,7 @@ func Start(parent context.Context, cfg Config) (*Agent, error) {
 		acked:   map[string]struct{}{},
 	}
 	wait := time.Duration(cfg.WaitMS) * time.Millisecond
-	a.client = &http.Client{Timeout: wait + 5*time.Second}
+	a.client = &http.Client{Timeout: wait + 5*time.Second, Transport: observability.Transport("endpoint", nil)}
 	ln, err := net.Listen("tcp", cfg.ListenAddr)
 	if err != nil {
 		cancel()
@@ -116,7 +118,7 @@ func Start(parent context.Context, cfg Config) (*Agent, error) {
 	mux.HandleFunc("GET /v1/status", a.handleStatus)
 	mux.HandleFunc("POST /v1/events", a.handleEvent)
 	mux.HandleFunc("POST /v1/stop", a.handleStop)
-	a.srv = &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+	a.srv = &http.Server{Handler: observability.Wrap("endpoint", mux), ReadHeaderTimeout: 5 * time.Second}
 	if cfg.AddrFile != "" {
 		if err := os.WriteFile(cfg.AddrFile, []byte(a.addr+"\n"), 0o600); err != nil {
 			cancel()
@@ -247,32 +249,47 @@ func (a *Agent) apply(view control.View) {
 		if _, done := a.acked[cmd.ID]; done {
 			continue
 		}
-		var ids []string
-		if cmd.Scope == control.ScopeSession {
-			a.table.Stop(cmd.ScopeID, now)
-			a.emitStop(cmd.ScopeID)
-			ids = []string{cmd.ScopeID}
-		} else if len(stoppedAll) > 0 {
-			ids = append([]string(nil), stoppedAll...)
-		} else {
-			ids = a.table.StopAll(now)
-			for _, id := range ids {
-				a.emitStop(id)
-			}
-			stoppedAll = ids
-		}
-		raw, err := json.Marshal(control.AckRequest{
-			CommandID: cmd.ID, StoppedSessionIDs: ids, StoppedAt: now,
-		})
-		if err != nil {
-			continue
-		}
-		if err := a.buf.Push(stream.Item{Op: stream.OpAck, Body: raw}); err != nil {
-			continue
-		}
-		a.acked[cmd.ID] = struct{}{}
+		stoppedAll = a.applyCommand(cmd, now, stoppedAll)
 	}
 	a.publishBlock()
+}
+
+func (a *Agent) applyCommand(cmd control.Command, now time.Time, stoppedAll []string) []string {
+	ctx := observability.ContextFromTraceParent(a.ctx, cmd.TraceParent)
+	ctx, span := observability.Start(ctx, "endpoint.kill.apply",
+		attribute.String("governance.component", "endpoint"),
+		attribute.String("kill.scope", cmd.Scope),
+		attribute.String("kill.command_id", cmd.ID),
+	)
+	defer span.End()
+	var ids []string
+	if cmd.Scope == control.ScopeSession {
+		a.table.Stop(cmd.ScopeID, now)
+		a.emitStop(cmd.ScopeID)
+		ids = []string{cmd.ScopeID}
+	} else if len(stoppedAll) > 0 {
+		ids = append([]string(nil), stoppedAll...)
+	} else {
+		ids = a.table.StopAll(now)
+		for _, id := range ids {
+			a.emitStop(id)
+		}
+		stoppedAll = ids
+	}
+	raw, err := json.Marshal(control.AckRequest{
+		CommandID: cmd.ID, StoppedSessionIDs: ids, StoppedAt: now,
+	})
+	if err != nil {
+		span.RecordError(err)
+		return stoppedAll
+	}
+	if err := a.buf.Push(stream.Item{Op: stream.OpAck, Body: raw}); err != nil {
+		span.RecordError(err)
+		return stoppedAll
+	}
+	a.acked[cmd.ID] = struct{}{}
+	observability.Info(ctx, "endpoint applied kill", "scope", cmd.Scope, "command_id", cmd.ID)
+	return stoppedAll
 }
 
 func (a *Agent) emitStop(id string) {
