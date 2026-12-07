@@ -3,3 +3,5 @@ deploy/.local
 bin
 *.md
 **/*_test.go
+**/node_modules
+acceptance/perf/out

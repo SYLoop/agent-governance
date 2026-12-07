@@ -16,6 +16,6 @@ Images are built by the install and by CI. They are pushed to GHCR only from the
 
 `deploy/.local/` holds generated passwords, the CA, and enrolment tokens. It is gitignored. Do not commit it.
 
-The `api` container is `services/api/cmd/controlplane`. Kill-switch and redacted-event routes are part of that process, and startup migration creates `kill_switches`, `kill_deliveries`, `harness_sessions`, and `session_events`. There is no separate kill-switch container. `install-endpoint.sh` builds `endpoint/agent/cmd/endpoint-agent`, which enrols and heartbeats. It does not start `endpoint/agent/cmd/agent`, the process that long-polls the kill API. That poller authenticates with `X-Tenant-ID` on the API, not with the enrolment client certificate.
+The `api` container is `services/api/cmd/controlplane`. Kill-switch, redacted-event, and spend routes are part of that process. Startup migration creates `kill_switches`, `kill_deliveries`, `harness_sessions`, and `session_events`. The spend ledger mounted in this process is in memory. There is no separate kill-switch container. A spend process can serve the same handler; this compose file does not start one. `install-endpoint.sh` builds `endpoint/agent/cmd/endpoint-agent`, which enrols and heartbeats. It does not start `endpoint/agent/cmd/agent`, the process that long-polls the kill API. That poller authenticates with `X-Tenant-ID` on the API, not with the enrolment client certificate.
 
 Quick-start: [`docs/quick-start.md`](../docs/quick-start.md).

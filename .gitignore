@@ -17,6 +17,10 @@ console/e2e/seed.json
 console/e2e/test-results/
 console/e2e/playwright-report/
 console/e2e/blob-report/
+acceptance/console/node_modules/
+acceptance/console/test-results/
+acceptance/console/playwright-report/
+acceptance/perf/out/
 
 # Helm packages
 *.tgz

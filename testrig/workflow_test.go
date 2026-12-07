@@ -102,7 +102,7 @@ func TestCIWorkflow(t *testing.T) {
 	jobs := mapValue(t, root, "jobs")
 	gotJobs := mapKeys(t, jobs)
 	slices.Sort(gotJobs)
-	wantJobs := []string{"ci-gate", "e2e", "format", "install-e2e", "integration-tests", "lint", "live-rig", "unit-tests"}
+	wantJobs := []string{"ci-gate", "e2e", "format", "install-e2e", "integration-tests", "lint", "live-rig", "perf-smoke", "unit-tests", "user-journeys"}
 	if !slices.Equal(gotJobs, wantJobs) {
 		t.Fatalf("ci jobs = %v, want %v", gotJobs, wantJobs)
 	}
@@ -113,7 +113,7 @@ func TestCIWorkflow(t *testing.T) {
 	}
 	needs := seqValues(t, mapValue(t, gate, "needs"))
 	slices.Sort(needs)
-	if !slices.Equal(needs, []string{"e2e", "format", "install-e2e", "integration-tests", "lint", "live-rig", "unit-tests"}) {
+	if !slices.Equal(needs, []string{"e2e", "format", "install-e2e", "integration-tests", "lint", "live-rig", "perf-smoke", "unit-tests", "user-journeys"}) {
 		t.Fatalf("ci-gate needs = %v", needs)
 	}
 
@@ -123,9 +123,33 @@ func TestCIWorkflow(t *testing.T) {
 			t.Errorf("ci.yml contains %q", banned)
 		}
 	}
-	for _, required := range []string{"make fmt-check", "make lint", "make test", "make integration", "make e2e", "make live-rig"} {
+	for _, required := range []string{"make fmt-check", "make lint", "make test", "make integration", "make e2e", "make live-rig", "acceptance/perf/smoke.sh", "acceptance/journeys/operator.sh"} {
 		if !strings.Contains(raw, required) {
 			t.Errorf("ci.yml missing %q", required)
+		}
+	}
+}
+
+func TestPerfWorkflowIsManual(t *testing.T) {
+	root := loadWorkflow(t, ".github/workflows/perf.yml")
+	on := mapValue(t, root, "on")
+	if keys := mapKeys(t, on); !slices.Equal(keys, []string{"workflow_dispatch"}) {
+		t.Fatalf("perf on = %v, want only workflow_dispatch", keys)
+	}
+	perms := mapValue(t, root, "permissions")
+	if keys := mapKeys(t, perms); !slices.Equal(keys, []string{"contents"}) || scalar(t, mapValue(t, perms, "contents")) != "read" {
+		t.Fatalf("perf permissions = %#v, want contents: read only", keys)
+	}
+	raw := readRepoFile(t, ".github/workflows/perf.yml")
+	if strings.Contains(raw, "pull_request") || strings.Contains(raw, "push:") {
+		t.Fatal("perf must not run on pull requests or pushes")
+	}
+	if !strings.Contains(raw, "acceptance/perf/run.sh") {
+		t.Fatal("perf workflow must run the load generator")
+	}
+	for _, banned := range []string{"PASSWORD=", "agtok_", "postgres://", "BEGIN PRIVATE"} {
+		if strings.Contains(raw, banned) {
+			t.Errorf("perf.yml contains %q", banned)
 		}
 	}
 }
