@@ -6,6 +6,6 @@ It installs the API, the enrolment gateway, the console, PostgreSQL, Redis, and 
 
 `postgres.password`, `postgres.appPassword`, and `redis.password` have no defaults. `helm template` and `helm install` fail until they are set, unless `postgres.existingSecret` names a Secret that already holds `admin-dsn`, `app-dsn`, `postgres-password`, `app-password`, and `redis-password`. Do not commit those values.
 
-`postgres.external.enabled` and `redis.external.enabled` skip the in-cluster database and cache and point the pods at `host` and `port`. External Postgres uses `sslmode=require`. The laptop path leaves both disabled and keeps `sslmode=disable`. NATS stays in the cluster.
+`postgres.external.enabled` and `redis.external.enabled` skip the in-cluster database and cache and point the pods at `host` and `port`. External Postgres uses `sslmode=require`. The laptop path leaves both disabled and keeps `sslmode=disable`. NATS stays in the cluster. The NATS pod runs JetStream with a file store. A Job creates the `AGENT_EVENTS` stream, the `control-plane` consumer (`max_deliver` 5), and the `AGENT_EVENTS_DLQ` stream on `agent-governance.dlq.>`. The API pod receives `GOVERNANCE_NATS_URL` and does not connect until `GOVERNANCE_MESSAGING_BACKEND` is set.
 
 The laptop install is `deploy/install.sh`. This chart is the cluster path. It does not mint an enrolment token; `templates/NOTES.txt` has the port-forward steps.

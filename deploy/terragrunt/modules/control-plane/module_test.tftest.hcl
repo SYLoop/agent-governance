@@ -25,11 +25,15 @@ run "not_ready" {
       secret_arn = "arn:aws:secretsmanager:us-east-1:aws:secret:redis"
     }
     messaging = {
-      implemented     = false
-      audit_topic_arn = ""
-      alert_topic_arn = ""
-      audit_queue_url = ""
-      audit_dlq_arn   = ""
+      implemented        = true
+      audit_topic_arn    = "arn:aws:sns:us-east-1:aws:ag-test-audit.fifo"
+      alert_topic_arn    = "arn:aws:sns:us-east-1:aws:ag-test-alert.fifo"
+      audit_queue_url    = "https://sqs.us-east-1.amazonaws.com/aws/ag-test-audit.fifo"
+      audit_dlq_arn      = "arn:aws:sqs:us-east-1:aws:ag-test-audit-dlq.fifo"
+      alert_queue_url    = "https://sqs.us-east-1.amazonaws.com/aws/ag-test-alert.fifo"
+      alert_dlq_arn      = "arn:aws:sqs:us-east-1:aws:ag-test-alert-dlq.fifo"
+      publish_policy_arn = "arn:aws:iam::aws:policy/ag-test-messaging-publish"
+      consume_policy_arn = "arn:aws:iam::aws:policy/ag-test-messaging-consume"
       nats_subjects = {
         kill     = "agent-governance.kill"
         approval = "agent-governance.approval"
@@ -92,11 +96,15 @@ run "rejects_a_dsn" {
       secret_arn = "arn:aws:secretsmanager:us-east-1:aws:secret:redis"
     }
     messaging = {
-      implemented     = false
-      audit_topic_arn = ""
-      alert_topic_arn = ""
-      audit_queue_url = ""
-      audit_dlq_arn   = ""
+      implemented        = false
+      audit_topic_arn    = ""
+      alert_topic_arn    = ""
+      audit_queue_url    = ""
+      audit_dlq_arn      = ""
+      alert_queue_url    = ""
+      alert_dlq_arn      = ""
+      publish_policy_arn = ""
+      consume_policy_arn = ""
       nats_subjects = {
         kill     = "agent-governance.kill"
         approval = "agent-governance.approval"

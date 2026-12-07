@@ -52,6 +52,10 @@ spec:
                   key: app-dsn
             - name: GATEWAY_CA_FILE
               value: /var/lib/agent-governance/ca.crt
+            {{- if .Values.nats.enabled }}
+            - name: GOVERNANCE_NATS_URL
+              value: {{ printf "nats://%s-nats:4222" (include "ag.fullname" .) | quote }}
+            {{- end }}
             {{- include "ag.otelEnv" (dict "root" . "service" "api") | nindent 12 }}
           ports:
             - containerPort: 8080

@@ -41,12 +41,19 @@ if grep -R -n -E '(^|[^0-9])[0-9]{12}([^0-9]|$)' \
   exit 1
 fi
 
-echo "== stub modules create no cluster or queue"
-if grep -R -n -E 'resource[[:space:]]+"aws_(eks_|sns_|sqs_)' \
-  "$tg/modules/eks" "$tg/modules/messaging"; then
-  echo "EKS resources belong to WP1b and SNS/SQS resources belong to WP1c" >&2
+echo "== eks stays a stub"
+if grep -R -n -E 'resource[[:space:]]+"aws_eks_' "$tg/modules/eks"; then
+  echo "EKS resources belong to WP1b" >&2
   exit 1
 fi
+
+echo "== messaging creates the fan-out"
+for kind in aws_sns_topic aws_sqs_queue aws_sqs_queue_redrive_policy aws_iam_policy; do
+  if ! grep -R -q -E "resource[[:space:]]+\"${kind}\"" "$tg/modules/messaging"; then
+    echo "modules/messaging is missing ${kind}" >&2
+    exit 1
+  fi
+done
 
 echo "== dev and prod units match"
 diff -rq "$tg/live/dev" "$tg/live/prod" --exclude env.hcl
@@ -126,6 +133,13 @@ if grep -q 'name: agent-governance-redis' "$work/external.yaml"; then
   exit 1
 fi
 grep -q 'name: agent-governance-nats' "$work/external.yaml"
+grep -q 'store_dir: /data/jetstream' "$work/external.yaml"
+grep -q 'AGENT_EVENTS' "$work/external.yaml"
+grep -q 'AGENT_EVENTS_DLQ' "$work/external.yaml"
+grep -q 'max_deliver' "$work/external.yaml"
+grep -q 'name: agent-governance-otel' "$work/external.yaml"
+grep -q 'store_dir: /data/jetstream' "$work/in-cluster.yaml"
+grep -q 'name: agent-governance-otel' "$work/in-cluster.yaml"
 
 helm template agent-governance "$root/deploy/helm/agent-governance" \
   --set postgres.existingSecret=ag-test-db \

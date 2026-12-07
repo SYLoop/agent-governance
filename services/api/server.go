@@ -35,7 +35,10 @@ type Server struct {
 	Hub     *gateway.Hub
 	CAFile  string
 	Spend   http.Handler
-	traces  traceLinks
+	// Events, when set, receives agent events after a successful mutation.
+	// Publish errors are logged. They do not fail the HTTP request.
+	Events eventPublisher
+	traces traceLinks
 }
 
 // NewServer returns a server. metrics may be nil; push metrics are then skipped.
@@ -602,6 +605,7 @@ func (s *Server) appendAudit(w http.ResponseWriter, r *http.Request) {
 		writeStoreErr(w, err)
 		return
 	}
+	s.emitAudit(r.Context(), tenantID, body.Action, body.Target, body.Payload)
 	writeJSON(w, http.StatusCreated, map[string]bool{"ok": true})
 }
 

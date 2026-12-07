@@ -11,7 +11,7 @@ Customer self-host path for the control plane on AWS. This tree is OpenTofu modu
 | `root.hcl` | Remote state (S3 + DynamoDB lock) and the AWS provider. Live units include this file |
 | `bootstrap/` | `modules/state-backend` with a local backend. This unit creates the state bucket and the lock table. It is not included from `root.hcl` |
 | `live/dev/`, `live/prod/` | Environments. They differ only in `env.hcl`. The unit files are the same |
-| `modules/kms` | Customer managed key, rotation on, 30-day deletion window |
+| `modules/kms` | Customer managed key, rotation on, 30-day deletion window. The key policy lets this account's IAM grant use of the key, and lets SNS and SQS encrypt in this account |
 | `modules/network` | VPC, public and private subnets, gateway and interface endpoints, flow logs. NAT is off unless the environment turns it on |
 | `modules/security-groups` | Postgres, Redis, control plane, and ALB groups. No `0.0.0.0/0` |
 | `modules/rds-postgres` | Private Postgres 16, encrypted, deletion protection on, master password in Secrets Manager |
@@ -20,7 +20,7 @@ Customer self-host path for the control plane on AWS. This tree is OpenTofu modu
 | `modules/state-backend` | Versioned, encrypted state bucket, access logs, public access block, and the `LockID` table |
 | `modules/control-plane` | Helm values for `deploy/helm/agent-governance`. No passwords |
 | `modules/eks` | Stub. Outputs the names WP1b will use and creates no cluster |
-| `modules/messaging` | Stub. Publishes SNS/SQS names and NATS subjects. Creates no topics or queues |
+| `modules/messaging` | SNS FIFO topics and SQS FIFO queues for audit and alert fan-out, dead-letter queues, redrive policies, and least-privilege IAM policies. Encrypted with the kms module key. NATS subjects are outputs; the broker stays in the Helm chart |
 
 `TG_STATE_BUCKET`, `TG_STATE_LOCK_TABLE`, and `TG_STATE_REGION` name the backend. The defaults are placeholders (`agent-governance-tfstate-placeholder`, `agent-governance-tfstate-lock`, `us-east-1`). Do not commit an account id. The image registry in `env.hcl` is `ecr-placeholder.dkr.ecr.us-east-1.amazonaws.com/agent-governance`.
 
@@ -48,8 +48,9 @@ Trivy config fails the job on **HIGH** or **CRITICAL** (`--severity HIGH,CRITICA
 1. Set `TG_STATE_BUCKET`, `TG_STATE_LOCK_TABLE`, and `TG_STATE_REGION`.
 2. Apply `bootstrap/` with its local state file, and keep that file out of git.
 3. From `live/dev` or `live/prod`, run `terragrunt plan`. Do not pass `--backend-bootstrap`.
-4. The `eks` unit still creates nothing. WP1b fills in the cluster, the node group, IRSA's OIDC provider, the VPC CNI, the EBS CSI driver, and the AWS Load Balancer Controller. That package stops at plan and a runbook until the same login.
-5. The Postgres app role is not created here. WP1b applies the same SQL as `deploy/helm/agent-governance/files/init.sh`.
-6. Replace the image registry placeholder with the account's registry. Do not commit the account id.
+4. The `messaging` unit is part of that plan. This tree does not apply it. SNS, SQS, and the dead-letter queues stay uncreated until that login.
+5. The `eks` unit still creates nothing. WP1b fills in the cluster, the node group, IRSA's OIDC provider, the VPC CNI, the EBS CSI driver, and the AWS Load Balancer Controller. That package stops at plan and a runbook until the same login.
+6. The Postgres app role is not created here. WP1b applies the same SQL as `deploy/helm/agent-governance/files/init.sh`.
+7. Replace the image registry placeholder with the account's registry. Do not commit the account id.
 
 Passwords stay in Secrets Manager. They are not Terraform outputs and they are not Helm values. The chart's `postgres.existingSecret` is how WP1b will point the pods at a Secret created from those values.

@@ -18,6 +18,7 @@ use (
 	./services/api
 	./services/audit
 	./services/gateway
+	./services/messaging
 	./services/policy
 	./services/spend
 	./services/store
