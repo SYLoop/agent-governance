@@ -30,6 +30,7 @@ func (s *Server) engageKill(w http.ResponseWriter, r *http.Request) {
 	}
 	s.stampKill(r.Context(), &cmd)
 	s.Hub.Notify(eps...)
+	s.emitKill(r.Context(), tenantID, "engage", cmd.ID, cmd.Scope, cmd.ScopeID)
 	observability.RecordKillEvent(r.Context(), "engage")
 	observability.Info(r.Context(), "kill switch engaged", "scope", cmd.Scope, "command_id", cmd.ID)
 	writeJSON(w, http.StatusOK, cmd)
@@ -59,6 +60,7 @@ func (s *Server) releaseKill(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.Hub.Notify(eps...)
+	s.emitKill(r.Context(), tenantID, "release", cmd.ID, cmd.Scope, cmd.ScopeID)
 	observability.RecordKillEvent(r.Context(), "release")
 	observability.Info(r.Context(), "kill switch released", "command_id", cmd.ID)
 	writeJSON(w, http.StatusOK, cmd)

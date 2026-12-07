@@ -13,6 +13,7 @@ import (
 
 	"github.com/yansigit/agent-governance/observability"
 	"github.com/yansigit/agent-governance/services/api"
+	"github.com/yansigit/agent-governance/services/messaging"
 	"github.com/yansigit/agent-governance/services/policy/metrics"
 	"github.com/yansigit/agent-governance/services/spend"
 	"github.com/yansigit/agent-governance/services/store"
@@ -60,6 +61,23 @@ func main() {
 	apiSrv := api.NewServer(db, metrics.New())
 	apiSrv.CAFile = os.Getenv("GATEWAY_CA_FILE")
 	apiSrv.Spend = spend.Handler(ledger)
+	if backend := strings.TrimSpace(os.Getenv("GOVERNANCE_MESSAGING_BACKEND")); backend != "" {
+		bus, err := messaging.Open(ctx, messaging.Config{
+			Backend: backend,
+			NATS:    messaging.NATSConfig{URL: os.Getenv("GOVERNANCE_NATS_URL")},
+			AWS: messaging.AWSConfig{
+				AuditTopicARN: os.Getenv("GOVERNANCE_SNS_AUDIT_TOPIC_ARN"),
+				AlertTopicARN: os.Getenv("GOVERNANCE_SNS_ALERT_TOPIC_ARN"),
+				AuditQueueURL: os.Getenv("GOVERNANCE_SQS_AUDIT_QUEUE_URL"),
+				AlertQueueURL: os.Getenv("GOVERNANCE_SQS_ALERT_QUEUE_URL"),
+			},
+		})
+		if err != nil {
+			log.Fatal(err)
+		}
+		defer func() { _ = bus.Close() }()
+		apiSrv.Events = bus
+	}
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           apiSrv.Handler(),
