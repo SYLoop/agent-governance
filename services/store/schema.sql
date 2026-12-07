@@ -120,7 +120,7 @@ CREATE TABLE IF NOT EXISTS harness_sessions (
 CREATE TABLE IF NOT EXISTS kill_switches (
     id UUID PRIMARY KEY,
     tenant_id UUID NOT NULL REFERENCES tenants (id),
-    scope TEXT NOT NULL CHECK (scope IN ('tenant', 'endpoint', 'session')),
+    scope TEXT NOT NULL CHECK (scope IN ('tenant', 'team', 'endpoint', 'session')),
     scope_id TEXT NOT NULL,
     reason TEXT NOT NULL DEFAULT '',
     actor TEXT NOT NULL,
@@ -132,6 +132,11 @@ CREATE TABLE IF NOT EXISTS kill_switches (
 CREATE UNIQUE INDEX IF NOT EXISTS kill_switches_one_active
     ON kill_switches (tenant_id, scope, scope_id)
     WHERE released_at IS NULL;
+
+-- Existing databases keep the original check until it is replaced.
+ALTER TABLE kill_switches DROP CONSTRAINT IF EXISTS kill_switches_scope_check;
+ALTER TABLE kill_switches ADD CONSTRAINT kill_switches_scope_check
+    CHECK (scope IN ('tenant', 'team', 'endpoint', 'session'));
 
 CREATE TABLE IF NOT EXISTS kill_deliveries (
     id UUID PRIMARY KEY,

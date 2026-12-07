@@ -228,7 +228,8 @@ func (a *Agent) apply(view control.View) {
 		switch b.Scope {
 		case control.ScopeTenant:
 			serverTenant = true
-		case control.ScopeEndpoint:
+		case control.ScopeEndpoint, control.ScopeTeam:
+			// A team block is delivered only to endpoints in that team.
 			serverEndpoint = true
 		}
 	}
