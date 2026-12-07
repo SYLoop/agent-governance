@@ -3,7 +3,7 @@
 Package: acceptance
 Component: WP0.5 component 11 — user-perspective testing and performance
 Date: 2026-12-07
-Commit: `461d70b` (journeys), `94cdcb4` (load generator and CI). This report is the following commit. Spend routes the journeys call are `c7bbda7`.
+Commit: rebased onto `6877e88`. Journeys `a6918eb`, load generator `b96026d`, spend routes `82a558d`. The report commit that first recorded the numbers is `39ac45a` on this branch. Conflicts in CI, the Makefile, the README, and `testrig/workflow_test.go` kept the live-rig job and the journey and perf-smoke jobs.
 
 ## What was built
 
@@ -11,7 +11,7 @@ Commit: `461d70b` (journeys), `94cdcb4` (load generator and CI). This report is 
 
 `acceptance/perf` is a Go HTTP load generator (`smoke` and `full`). `acceptance/perf/run.sh` starts Postgres with passwords from `openssl rand`, builds `services/api/cmd/controlplane`, and records host facts next to the JSON result. `acceptance/perf/smoke.sh` is the CI entry. `.github/workflows/perf.yml` is `workflow_dispatch` only and runs `run.sh` with the chosen mode. `.github/workflows/ci.yml` adds `perf-smoke` and `user-journeys`, and `ci-gate` requires both.
 
-The control plane process mounts the spend HTTP handler (`POST /v1/budgets`, `/v1/usage`, `/v1/decisions`, and the other routes on that mux) with `spend.ExamplePricing` unless `GOVERNANCE_PRICING_FILE` is set. The ledger stays in process memory. There is no spend container.
+The control plane process mounts the spend HTTP handler (`POST /v1/budgets`, `GET` and `PATCH /v1/budgets/{id}`, `/v1/usage`, `/v1/decisions`, and the other routes on that mux) with `spend.ExamplePricing` unless `GOVERNANCE_PRICING_FILE` is set. The ledger in this process stays in memory. `GET /healthz` on the API stays the control-plane check. The same handler can run as its own process; `deploy/compose.yaml` does not start one, so a spend service added beside the `api` service does not fight this comment.
 
 ## Commands
 

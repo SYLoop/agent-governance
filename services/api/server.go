@@ -23,8 +23,10 @@ import (
 // bootstrap and does not take a tenant header.
 // CAFile, when set, is the gateway CA certificate served at GET /v1/ca.
 // Spend, when set, is the component 6 JSON API (budgets, usage, decisions).
-// It is in-memory in the control-plane process. A nil Spend leaves those
-// routes unregistered.
+// The handler is in-memory in this process. The same handler is what a
+// spend process serves on its own port, including PATCH /v1/budgets/{id}.
+// GET /healthz stays the control-plane check; the spend process serves its
+// own. A nil Spend leaves these routes unregistered.
 type Server struct {
 	DB      *store.DB
 	Metrics *metrics.Metrics
@@ -91,6 +93,7 @@ func (s *Server) Handler() http.Handler {
 			"POST /v1/budgets",
 			"GET /v1/budgets",
 			"GET /v1/budgets/{id}",
+			"PATCH /v1/budgets/{id}",
 			"POST /v1/decisions",
 			"GET /v1/rollups",
 			"POST /v1/overrides",

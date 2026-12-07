@@ -76,7 +76,7 @@ A first-time admin starts here: [`docs/quick-start.md`](docs/quick-start.md).
 ./deploy/install-endpoint.sh --url https://127.0.0.1:8443 --token <token> --ca-file deploy/.local/ca.crt
 ```
 
-`deploy/install.sh` builds the images and does not push them. Image publication is the `release` workflow, which runs on `main` and on version tags, not on pull requests. The API image includes the MCP and model decision routes, the kill-switch and session-event routes, and the in-memory spend routes; the control plane migrates those tables on startup. Spend tracking is a library in `services/spend`; it is not a separate container. The endpoint install does not start the kill poller. That process is `endpoint/agent/cmd/agent`, and it calls the API with `X-Tenant-ID` rather than the enrolment mTLS channel.
+`deploy/install.sh` builds the images and does not push them. Image publication is the `release` workflow, which runs on `main` and on version tags, not on pull requests. The API image includes the MCP and model decision routes, the kill-switch and session-event routes, and the in-memory spend routes; the control plane migrates those tables on startup. Spend tracking is a library in `services/spend`. This API process mounts that handler in memory. The same handler can run as its own process; this compose file does not start one. The endpoint install does not start the kill poller. That process is `endpoint/agent/cmd/agent`, and it calls the API with `X-Tenant-ID` rather than the enrolment mTLS channel.
 
 ## MCP allowlist and model policy
 

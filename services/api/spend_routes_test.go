@@ -58,6 +58,57 @@ func TestSpendRoutesAreMountedWhenConfigured(t *testing.T) {
 	if decision.Action != contract.DecisionAllow {
 		t.Fatalf("action %s", decision.Action)
 	}
+
+	res, err = http.Get(ts.URL + "/v1/budgets/" + created.ID + "?tenant_id=tenant-a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("get budget status %d", res.StatusCode)
+	}
+	var got spend.Budget
+	if err := json.NewDecoder(res.Body).Decode(&got); err != nil {
+		t.Fatal(err)
+	}
+	if got.ID != created.ID {
+		t.Fatalf("id %s", got.ID)
+	}
+}
+
+func TestSpendForwardsBudgetPatch(t *testing.T) {
+	var method, id string
+	stub := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		method = r.Method
+		id = r.PathValue("id")
+		w.WriteHeader(http.StatusNoContent)
+	})
+	srv := NewServer(nil, nil)
+	srv.Spend = stub
+	ts := httptest.NewServer(srv.Handler())
+	t.Cleanup(ts.Close)
+
+	req, err := http.NewRequest(http.MethodPatch, ts.URL+"/v1/budgets/bud-1", bytes.NewBufferString(`{"cap_usd":"2.00"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusNoContent || method != http.MethodPatch || id != "bud-1" {
+		t.Fatalf("status %d method %s id %s", res.StatusCode, method, id)
+	}
+
+	health, err := http.Get(ts.URL + "/healthz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = health.Body.Close() }()
+	if health.StatusCode != http.StatusOK || method != http.MethodPatch {
+		t.Fatalf("health status %d reached spend method %s", health.StatusCode, method)
+	}
 }
 
 func TestSpendRoutesAreAbsentUntilMounted(t *testing.T) {

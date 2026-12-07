@@ -3,7 +3,7 @@
 Package: acceptance
 Component: WP0.5 component 11 — user-perspective testing and performance
 Date: 2026-12-07
-Commit: journeys `461d70b`, load generator `94cdcb4` (parent of this report). The timed runs below were taken on that tree. `94cdcb4` also deletes a dead `killID = ""` that lint found after the timings; that assignment was not on the measured path.
+Commit: rebased onto `6877e88`. Journeys `a6918eb`, load generator `b96026d`. The timed runs below were taken before that rebase. The rebase did not change the journey script or the load generator. Conflicts in `.github/workflows/ci.yml`, `Makefile`, `README.md`, and `testrig/workflow_test.go` kept `live-rig` from main and `perf-smoke` plus `user-journeys` from this branch.
 
 ## Scope
 
@@ -125,7 +125,7 @@ These numbers are one machine, one API process, loopback. They are not the desig
 - An earlier full load run, before `run.sh` was changed to `go build` a binary, left the `go run` child listening on 127.0.0.1:18080 after the wrapper was killed. The next start logged `bind: address already in use`, and `POST /v1/tenants` returned 500 against a database that had already been removed. The numbers in Performance are from the later runs, after the script records the binary’s pid. Both of those later runs exited 0.
 - On this VM, before the journey recorded above, a compose install left the API unhealthy: dial to Postgres timed out while `iptables-legacy` FORWARD was DROP. `sudo iptables-legacy -P FORWARD ACCEPT` is a host change, not a repository change. `deploy/TEST-REPORT.md` already records the same host issue. The journey in this report was run after that change and passed. The product scripts do not set iptables.
 - `make integration` was not re-run.
-- No GitHub Actions run id exists yet for this branch.
+- GitHub Actions run `47755561981` is the pre-rebase head `6df4051`, not this rebased head.
 - Console spend does not show the ledger. Console kill does not call the control-plane kill API. `install-endpoint.sh` does not install `governance-hook` or start the kill poller; the journey builds and starts those binaries itself. The endpoint agent does not pull policy; the journey writes the version JSON and points the hook at that file. The spend ledger is process memory and is empty after a restart. N=50 HTTP receipts are not 1,000 concurrent gateway connections. No live coding-agent process was killed.
 
 ## Evidence
