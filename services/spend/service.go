@@ -254,6 +254,81 @@ func (s *Service) CreateBudget(ctx context.Context, in NewBudget) (Budget, error
 	return budgetView(stored), nil
 }
 
+// BudgetPatch changes the cap on an existing budget. Scope, scope id, and
+// period stay as they were. An empty WarnPercent keeps the stored warning line.
+type BudgetPatch struct {
+	TenantID    string `json:"tenant_id"`
+	CapUSD      string `json:"cap_usd"`
+	WarnPercent string `json:"warn_percent,omitempty"`
+}
+
+// UpdateBudget replaces the cap (and, when set, the warning percent) of one
+// budget. Decisions use the new cap on the next check. A tenant that does
+// not own the id is reported as not found.
+func (s *Service) UpdateBudget(ctx context.Context, id string, in BudgetPatch) (Budget, error) {
+	if err := ctx.Err(); err != nil {
+		return Budget{}, err
+	}
+	if strings.TrimSpace(in.TenantID) == "" {
+		return Budget{}, fmt.Errorf("%w: tenant_id is required", ErrValidation)
+	}
+	if strings.TrimSpace(id) == "" {
+		return Budget{}, fmt.Errorf("%w: budget id is required", ErrValidation)
+	}
+	capMicros, err := ParseUSDToMicros(in.CapUSD)
+	if err != nil {
+		return Budget{}, err
+	}
+	if capMicros <= 0 {
+		return Budget{}, fmt.Errorf("%w: cap_usd must be positive", ErrValidation)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	b, ok := s.budgets[id]
+	if !ok || b.tenant != in.TenantID {
+		return Budget{}, ErrNotFound
+	}
+	warnText := strings.TrimSpace(in.WarnPercent)
+	warnBPS := b.warnBPS
+	if warnText == "" {
+		warnText = b.warnText
+	} else {
+		warnBPS, err = parsePercentToBPS(warnText)
+		if err != nil {
+			return Budget{}, err
+		}
+		if warnBPS <= 0 || warnBPS >= 10000 {
+			return Budget{}, fmt.Errorf("%w: warn_percent must be between 0 and 100", ErrValidation)
+		}
+		warnText = formatPercent(warnBPS)
+	}
+	snap := s.clone()
+	b.cap = capMicros
+	b.warnBPS = warnBPS
+	b.warnText = warnText
+	s.budgets[id] = b
+	event := AuditEvent{
+		TenantID: b.tenant,
+		At:       time.Now().UTC(),
+		Actor:    auditActor,
+		Action:   ActionBudgetUpdated,
+		Target:   b.id,
+		Payload: map[string]string{
+			"budget_id":    b.id,
+			"scope":        b.scope,
+			"scope_id":     b.scopeID,
+			"period":       b.period,
+			"cap_usd":      FormatUSD(b.cap),
+			"warn_percent": b.warnText,
+		},
+	}
+	if err := s.emit.Emit(ctx, []AuditEvent{event}); err != nil {
+		s.restore(snap)
+		return Budget{}, err
+	}
+	return budgetView(b), nil
+}
+
 // GetBudget returns one budget. A non-empty tenantID that does not own it
 // is reported as not found.
 func (s *Service) GetBudget(_ context.Context, tenantID, id string) (Budget, error) {

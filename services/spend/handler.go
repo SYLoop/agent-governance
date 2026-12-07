@@ -18,6 +18,7 @@ func Handler(svc *Service) http.Handler {
 	mux.HandleFunc("POST /v1/budgets", h.createBudget)
 	mux.HandleFunc("GET /v1/budgets", h.listBudgets)
 	mux.HandleFunc("GET /v1/budgets/{id}", h.getBudget)
+	mux.HandleFunc("PATCH /v1/budgets/{id}", h.updateBudget)
 	mux.HandleFunc("POST /v1/decisions", h.decide)
 	mux.HandleFunc("GET /v1/rollups", h.rollups)
 	mux.HandleFunc("POST /v1/overrides", h.override)
@@ -67,6 +68,20 @@ func (h *httpHandler) listBudgets(w http.ResponseWriter, r *http.Request) {
 
 func (h *httpHandler) getBudget(w http.ResponseWriter, r *http.Request) {
 	got, err := h.svc.GetBudget(r.Context(), r.URL.Query().Get("tenant_id"), r.PathValue("id"))
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, got)
+}
+
+func (h *httpHandler) updateBudget(w http.ResponseWriter, r *http.Request) {
+	var in BudgetPatch
+	if err := decode(r, &in); err != nil {
+		writeErr(w, err)
+		return
+	}
+	got, err := h.svc.UpdateBudget(r.Context(), r.PathValue("id"), in)
 	if err != nil {
 		writeErr(w, err)
 		return

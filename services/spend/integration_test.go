@@ -254,6 +254,68 @@ func getOK(t *testing.T, client *http.Client, url string) []byte {
 	return b
 }
 
+func TestHTTPUpdateBudget(t *testing.T) {
+	svc, err := spend.New(testTable(t), spend.NopEmitter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(spend.Handler(svc))
+	t.Cleanup(srv.Close)
+	client := srv.Client()
+	body := postJSON(t, client, srv.URL+"/v1/budgets", map[string]string{
+		"tenant_id": "tenant-a",
+		"scope":     "team",
+		"scope_id":  "platform",
+		"period":    "month",
+		"cap_usd":   "5.00",
+	}, http.StatusCreated)
+	var created spend.Budget
+	decode(t, body, &created)
+	raw := patchJSON(t, client, srv.URL+"/v1/budgets/"+created.ID, map[string]string{
+		"tenant_id":    "tenant-a",
+		"cap_usd":      "12.50",
+		"warn_percent": "70",
+	}, http.StatusOK)
+	var updated spend.Budget
+	decode(t, raw, &updated)
+	if updated.ID != created.ID || updated.CapUSD != "12.500000" || updated.WarnPercent != "70" || updated.ScopeID != "platform" {
+		t.Fatalf("updated %+v", updated)
+	}
+	missing := patchJSON(t, client, srv.URL+"/v1/budgets/"+created.ID, map[string]string{
+		"tenant_id": "tenant-b",
+		"cap_usd":   "1.00",
+	}, http.StatusNotFound)
+	if !bytes.Contains(missing, []byte("not found")) && !bytes.Contains(missing, []byte("budget")) {
+		t.Fatalf("other tenant body %s", missing)
+	}
+}
+
+func patchJSON(t *testing.T, client *http.Client, url string, payload any, want int) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(payload); err != nil {
+		t.Fatal(err)
+	}
+	req, err := http.NewRequest(http.MethodPatch, url, &buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	res, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	b, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.StatusCode != want {
+		t.Fatalf("PATCH %s status %d body %s", url, res.StatusCode, b)
+	}
+	return b
+}
+
 func decode(t *testing.T, b []byte, dest any) {
 	t.Helper()
 	if err := json.Unmarshal(b, dest); err != nil {
