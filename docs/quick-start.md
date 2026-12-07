@@ -108,7 +108,7 @@ Use a secret store you already run for those values. The chart's notes describe 
 - The console signs in with a local password. OIDC is advertised and does not create a session.
 - Redis and NATS start so later services can use them. This package does not read either one.
 - PostgreSQL on the compose network is not TLS. The gateway, which faces endpoints, is HTTPS, and enrolment after the token is mTLS.
-- Terragrunt for an EKS account is not this package.
+- The AWS install is `deploy/terragrunt`. `bash deploy/terragrunt/scripts/install.sh` checks the modules offline and stops. Apply waits for an AWS login. The EKS unit is a stub and creates no cluster.
 - Policy and audit are not separate containers. They run in the API, including the MCP allowlist and model decision routes. `docker compose --profile split-workers` starts health slots only, and those slots are not the policy engine.
 - Spend tracking is a library (`services/spend`). The API process mounts its HTTP routes, including `PATCH /v1/budgets/{id}`, and leaves `GET /healthz` as the control-plane check. The ledger in this process is memory, so a restart clears it. `cmd/spend` can serve the same handler on its own port. Compose and Helm set `CONSOLE_SPEND_URL` to the API, so the console reads this ledger.
 - `deploy/install-endpoint.sh` enrols the machine and can leave a heartbeat running. It does not install `governance-hook` into a harness. That hook is `endpoint/agent/cmd/hook`.
