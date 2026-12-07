@@ -110,5 +110,5 @@ Use a secret store you already run for those values. The chart's notes describe 
 - PostgreSQL on the compose network is not TLS. The gateway, which faces endpoints, is HTTPS, and enrolment after the token is mTLS.
 - Terragrunt for an EKS account is not this package.
 - Policy and audit are not separate containers. They run in the API, including the MCP allowlist and model decision routes. `docker compose --profile split-workers` starts health slots only, and those slots are not the policy engine.
-- Spend tracking is a library (`services/spend`). The install does not start a spend container, and the API process does not mount that handler.
+- Spend tracking is a library (`services/spend`). The API process mounts its HTTP routes. The ledger lives in that process's memory, so a restart clears it, and the console spend page still says amounts are not metered.
 - `deploy/install-endpoint.sh` enrols the machine and can leave a heartbeat running. It does not install `governance-hook` into a harness. That hook is `endpoint/agent/cmd/hook`.

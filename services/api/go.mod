@@ -8,9 +8,11 @@ require (
 	github.com/yansigit/agent-governance/contracts/inventory v0.0.0
 	github.com/yansigit/agent-governance/contracts/policy v0.0.0
 	github.com/yansigit/agent-governance/contracts/registry v0.0.0
+	github.com/yansigit/agent-governance/contracts/spend v0.0.0
 	github.com/yansigit/agent-governance/services/audit v0.0.0
 	github.com/yansigit/agent-governance/services/gateway v0.0.0
 	github.com/yansigit/agent-governance/services/policy v0.0.0
+	github.com/yansigit/agent-governance/services/spend v0.0.0
 	github.com/yansigit/agent-governance/services/store v0.0.0
 )
 
@@ -26,6 +28,7 @@ require (
 	github.com/prometheus/client_model v0.6.3 // indirect
 	github.com/prometheus/common v0.72.0 // indirect
 	github.com/prometheus/procfs v0.22.0 // indirect
+	github.com/yansigit/agent-governance/contracts/audit v0.0.0 // indirect
 	github.com/yansigit/agent-governance/contracts/harness v0.0.0 // indirect
 	github.com/yansigit/agent-governance/contracts/rbac v0.0.0 // indirect
 	github.com/yansigit/agent-governance/contracts/redact v0.0.0 // indirect
@@ -35,7 +38,11 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 )
 
+replace github.com/yansigit/agent-governance/contracts/audit => ../../contracts/audit
+
 replace github.com/yansigit/agent-governance/contracts/control => ../../contracts/control
+
+replace github.com/yansigit/agent-governance/contracts/spend => ../../contracts/spend
 
 replace github.com/yansigit/agent-governance/contracts/enrolment => ../../contracts/enrolment
 
@@ -52,6 +59,8 @@ replace github.com/yansigit/agent-governance/services/audit => ../audit
 replace github.com/yansigit/agent-governance/services/gateway => ../gateway
 
 replace github.com/yansigit/agent-governance/services/policy => ../policy
+
+replace github.com/yansigit/agent-governance/services/spend => ../spend
 
 replace github.com/yansigit/agent-governance/services/store => ../store
 

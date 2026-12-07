@@ -13,6 +13,7 @@ import (
 
 	"github.com/yansigit/agent-governance/services/api"
 	"github.com/yansigit/agent-governance/services/policy/metrics"
+	"github.com/yansigit/agent-governance/services/spend"
 	"github.com/yansigit/agent-governance/services/store"
 )
 
@@ -42,8 +43,17 @@ func main() {
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
+	table, err := loadPricing()
+	if err != nil {
+		log.Fatal(err)
+	}
+	ledger, err := spend.New(table, spend.WriterEmitter{Writer: db})
+	if err != nil {
+		log.Fatal(err)
+	}
 	apiSrv := api.NewServer(db, metrics.New())
 	apiSrv.CAFile = os.Getenv("GATEWAY_CA_FILE")
+	apiSrv.Spend = spend.Handler(ledger)
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           apiSrv.Handler(),
@@ -53,6 +63,18 @@ func main() {
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}
+}
+
+func loadPricing() (spend.Table, error) {
+	path := strings.TrimSpace(os.Getenv("GOVERNANCE_PRICING_FILE"))
+	if path == "" {
+		return spend.ExamplePricing()
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return spend.Table{}, err
+	}
+	return spend.ParsePricing(raw)
 }
 
 func runHealthcheck() int {

@@ -22,12 +22,16 @@ import (
 // X-Tenant-ID must match the tenant in the path. POST /v1/tenants is the
 // bootstrap and does not take a tenant header.
 // CAFile, when set, is the gateway CA certificate served at GET /v1/ca.
+// Spend, when set, is the component 6 JSON API (budgets, usage, decisions).
+// It is in-memory in the control-plane process. A nil Spend leaves those
+// routes unregistered.
 type Server struct {
 	DB      *store.DB
 	Metrics *metrics.Metrics
 	Now     func() time.Time
 	Hub     *gateway.Hub
 	CAFile  string
+	Spend   http.Handler
 }
 
 // NewServer returns a server. metrics may be nil; push metrics are then skipped.
@@ -80,6 +84,19 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/ca", s.caCert)
 	if s.Metrics != nil {
 		mux.Handle("GET /metrics", s.Metrics.Handler())
+	}
+	if s.Spend != nil {
+		for _, pattern := range []string{
+			"POST /v1/usage",
+			"POST /v1/budgets",
+			"GET /v1/budgets",
+			"GET /v1/budgets/{id}",
+			"POST /v1/decisions",
+			"GET /v1/rollups",
+			"POST /v1/overrides",
+		} {
+			mux.Handle(pattern, s.Spend)
+		}
 	}
 	return mux
 }
