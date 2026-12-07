@@ -1,4 +1,4 @@
-.PHONY: fmt fmt-check lint test integration e2e install-e2e ci
+.PHONY: fmt fmt-check lint test integration e2e install-e2e live-rig live-full ci
 
 GO_FILES := $(shell find . -name '*.go' -not -path './.git/*')
 
@@ -54,3 +54,24 @@ e2e:
 
 install-e2e:
 	bash deploy/e2e/install_and_enrol.sh
+
+# Credential-free harness rig. Installs or detects each harness, enrols an
+# endpoint, and skips model calls. Needs PostgreSQL, Go, Node, and network
+# for the harness installers. Does not read API keys.
+live-rig:
+	@set -eu; \
+	if [ -z "$${GOVERNANCE_TEST_DATABASE_URL:-}" ]; then \
+		echo "GOVERNANCE_TEST_DATABASE_URL is required" >&2; \
+		exit 1; \
+	fi; \
+	go run ./testrig/cmd/live-rig --level credential-free --install --out testrig/out
+
+# Full live level. Credentials come from the environment or
+# GOVERNANCE_LIVE_CREDENTIALS (mode 0600). A skipped model check fails this target.
+live-full:
+	@set -eu; \
+	if [ -z "$${GOVERNANCE_TEST_DATABASE_URL:-}" ]; then \
+		echo "GOVERNANCE_TEST_DATABASE_URL is required" >&2; \
+		exit 1; \
+	fi; \
+	go run ./testrig/cmd/live-rig --level live --install --out testrig/out
