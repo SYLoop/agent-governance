@@ -13,7 +13,7 @@ IAM is three policies, each with named ARNs and no wildcard resource: publish (`
 
 `live/dev` and `live/prod` unit files stay identical. Receive count, visibility, and retention come from `env.hcl`. Dev uses 3 receives, 30 second visibility, and 4 day source retention. Prod uses 5 receives, 60 second visibility, and 14 day source retention. Both keep dead letters for 14 days. Names keep the WP1a prefixes and add the `.fifo` suffix FIFO requires.
 
-The Helm chart still uses `nats:2.11-alpine`. The pod now runs JetStream with a file store on a PVC. A Job renders stream `AGENT_EVENTS` (subjects `agent-governance.kill.>`, `approval.>`, `audit.>`, `alert.>`), durable consumer `control-plane` with `max_deliver` 5, and stream `AGENT_EVENTS_DLQ` on `agent-governance.dlq.>`. External Postgres, external Redis, `existingSecret`, and the OpenTelemetry stack are unchanged. The API receives `GOVERNANCE_NATS_URL` and connects only when `GOVERNANCE_MESSAGING_BACKEND` is set.
+The Helm chart and Compose pin `nats:2.12.15-alpine`. The Go tests embed `github.com/nats-io/nats-server/v2` v2.12.15, the latest 2.12 patch. v2.11.10 was the version Grype flagged (nine high advisories, including ones fixed in 2.12.9 and 2.12.12). The pod runs JetStream with a file store on a PVC. A Job renders stream `AGENT_EVENTS` (subjects `agent-governance.kill.>`, `approval.>`, `audit.>`, `alert.>`), durable consumer `control-plane` with `max_deliver` 5, and stream `AGENT_EVENTS_DLQ` on `agent-governance.dlq.>`. External Postgres, external Redis, `existingSecret`, and the OpenTelemetry stack are unchanged. The API receives `GOVERNANCE_NATS_URL` and connects only when `GOVERNANCE_MESSAGING_BACKEND` is set.
 
 `services/messaging` is the publisher/consumer. `Open` selects `nats` or `sns`. The control plane calls it after a successful kill engage, kill release, or audit append when a backend is configured. Publish errors are logged and do not fail the HTTP request.
 
@@ -33,13 +33,13 @@ cd services/messaging && golangci-lint run --build-tags integration ./...
 cd services/api && golangci-lint run --build-tags integration ./...
 ```
 
-The rendered stream, consumer, and DLQ JSON were unmarshaled into `jetstream.StreamConfig` / `ConsumerConfig` and created on an embedded NATS server 2.11.10. The server accepted `AGENT_EVENTS`, consumer `control-plane`, and `AGENT_EVENTS_DLQ`.
+The rendered stream, consumer, and DLQ JSON were unmarshaled into `jetstream.StreamConfig` / `ConsumerConfig` and created on an embedded NATS server 2.12.15. The server accepted `AGENT_EVENTS`, consumer `control-plane`, and `AGENT_EVENTS_DLQ`.
 
 ## Test results
 
 `check.sh` exited 0. Ten modules validated. Messaging `tofu test`: 2 passed (`encrypts_and_redrives`, `rejects_a_missing_key`). KMS and control-plane tests passed. TFLint reported no issues. Trivy HIGH/CRITICAL and LOW/MEDIUM reported 0 misconfigurations on all 10 modules. Helm templates rendered JetStream, the DLQ stream, external Postgres/Redis behavior, and the OpenTelemetry collector.
 
-`go test` in `services/messaging` passed, including the load test. `go test -race` passed. `go test` in `services/api` passed. golangci-lint 2.15.0 reported 0 issues in both modules. Detail and the measured numbers are in `TEST-REPORT.md`.
+`go test` in `services/messaging` passed, including the load test, after the bump to nats-server v2.12.15. `go build` of `services/messaging` and `services/api` passed. `bash scripts/supply-chain.sh` (Syft 1.57.2, Grype 0.122.1 `--fail-on high`, govulncheck v1.10.0, npm audit) exited 0. Grype printed `No vulnerabilities found`. govulncheck printed `No vulnerabilities found` for every module, including `services/messaging`. Detail and the measured numbers are in `TEST-REPORT.md`.
 
 ## Evidence
 
