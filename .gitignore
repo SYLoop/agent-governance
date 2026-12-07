@@ -39,6 +39,9 @@ testrig/out/
 # Supply-chain SBOM written by scripts/supply-chain.sh
 .supply-chain/
 
+# gitlab-ci-local writes an expanded pipeline here. It is not the pipeline.
+.gitlab-ci-local/
+
 # OpenTofu and Terragrunt. Lock files stay in git. State and caches do not.
 .terraform/
 .terragrunt-cache/

@@ -127,6 +127,8 @@ GOVERNANCE_TEST_DATABASE_URL=postgres://governance:governance@127.0.0.1:5432/gov
 
 `release` jobs: `image-push` and `tag-bump`. They do not run on pull requests. `image-push` builds the api, gateway, console, and slot images and pushes the git SHA and `latest` to GHCR. That job's token is `contents: read` and `packages: write`. `tag-bump` does not create or move a version tag.
 
+`.gitlab-ci.yml` is the same pipeline for GitLab CI: the same jobs and commands, including `iac` and `ci-gate`, plus image publish on the default branch and version tags. The job map is [`deploy/gitlab/PARITY-REPORT.md`](deploy/gitlab/PARITY-REPORT.md). GitLab.com does not run it until the repository is pushed to a GitLab project. That push is [`deploy/gitlab/MIRROR-RUNBOOK.md`](deploy/gitlab/MIRROR-RUNBOOK.md). This repository's GitHub Actions files are unchanged.
+
 ## Reports
 
 Templates and the placement rule: [`docs/templates/README.md`](docs/templates/README.md).
