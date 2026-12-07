@@ -37,6 +37,18 @@ redis:
 nats:
   image: nats:2.11-alpine
   enabled: true
+  # JetStream file store. The box image creates AGENT_EVENTS and the DLQ
+  # stream. The Go client creates the same streams if it connects first.
+  storage: 1Gi
+  maxMemoryStore: 67108864
+  maxFileStore: 805306368
+  boxImage: natsio/nats-box:0.20.2
+  stream: AGENT_EVENTS
+  dlqStream: AGENT_EVENTS_DLQ
+  durable: control-plane
+  maxDeliver: 5
+  # Subjects are agent-governance.<kind>.<group>. The DLQ subject is
+  # agent-governance.dlq.> so it does not overlap the four kind subjects.
 
 api:
   # The API and the gateway share one pod and one CA volume. A second

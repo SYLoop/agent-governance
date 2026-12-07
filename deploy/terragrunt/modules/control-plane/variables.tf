@@ -90,13 +90,17 @@ variable "redis" {
 }
 
 variable "messaging" {
-  description = "WP1c queue contract. ARNs are empty until that package creates the topics and queues."
+  description = "SNS/SQS contract from the messaging unit, plus the NATS subject map. Passwords are not part of this object."
   type = object({
-    implemented     = bool
-    audit_topic_arn = string
-    alert_topic_arn = string
-    audit_queue_url = string
-    audit_dlq_arn   = string
+    implemented        = bool
+    audit_topic_arn    = string
+    alert_topic_arn    = string
+    audit_queue_url    = string
+    audit_dlq_arn      = string
+    alert_queue_url    = string
+    alert_dlq_arn      = string
+    publish_policy_arn = string
+    consume_policy_arn = string
     nats_subjects = object({
       kill     = string
       approval = string

@@ -60,11 +60,15 @@ dependency "messaging" {
   config_path = "../messaging"
 
   mock_outputs = {
-    implemented     = false
-    audit_topic_arn = ""
-    alert_topic_arn = ""
-    audit_queue_url = ""
-    audit_dlq_arn   = ""
+    implemented        = false
+    audit_topic_arn    = ""
+    alert_topic_arn    = ""
+    audit_queue_url    = ""
+    audit_dlq_arn      = ""
+    alert_queue_url    = ""
+    alert_dlq_arn      = ""
+    publish_policy_arn = ""
+    consume_policy_arn = ""
     nats_subjects = {
       kill     = "agent-governance.kill"
       approval = "agent-governance.approval"
@@ -100,11 +104,15 @@ inputs = {
     secret_arn = dependency.redis.outputs.secret_arn
   }
   messaging = {
-    implemented     = dependency.messaging.outputs.implemented
-    audit_topic_arn = dependency.messaging.outputs.audit_topic_arn
-    alert_topic_arn = dependency.messaging.outputs.alert_topic_arn
-    audit_queue_url = dependency.messaging.outputs.audit_queue_url
-    audit_dlq_arn   = dependency.messaging.outputs.audit_dlq_arn
-    nats_subjects   = dependency.messaging.outputs.nats_subjects
+    implemented        = dependency.messaging.outputs.implemented
+    audit_topic_arn    = dependency.messaging.outputs.audit_topic_arn
+    alert_topic_arn    = dependency.messaging.outputs.alert_topic_arn
+    audit_queue_url    = dependency.messaging.outputs.audit_queue_url
+    audit_dlq_arn      = dependency.messaging.outputs.audit_dlq_arn
+    alert_queue_url    = dependency.messaging.outputs.alert_queue_url
+    alert_dlq_arn      = dependency.messaging.outputs.alert_dlq_arn
+    publish_policy_arn = dependency.messaging.outputs.publish_policy_arn
+    consume_policy_arn = dependency.messaging.outputs.consume_policy_arn
+    nats_subjects      = dependency.messaging.outputs.nats_subjects
   }
 }

@@ -1,0 +1,165 @@
+{{- if .Values.nats.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "ag.fullname" . }}-nats
+data:
+  nats.conf: |
+    port: 4222
+    http_port: 8222
+    server_name: {{ include "ag.fullname" . }}-nats
+    jetstream {
+      store_dir: /data/jetstream
+      max_memory_store: {{ .Values.nats.maxMemoryStore }}
+      max_file_store: {{ .Values.nats.maxFileStore }}
+    }
+  stream.json: |
+    {
+      "name": {{ .Values.nats.stream | quote }},
+      "subjects": [
+        "agent-governance.kill.>",
+        "agent-governance.approval.>",
+        "agent-governance.audit.>",
+        "agent-governance.alert.>"
+      ],
+      "retention": "limits",
+      "storage": "file",
+      "discard": "old",
+      "num_replicas": 1,
+      "max_age": 604800000000000,
+      "duplicate_window": 120000000000
+    }
+  consumer.json: |
+    {
+      "durable_name": {{ .Values.nats.durable | quote }},
+      "ack_policy": "explicit",
+      "max_deliver": {{ .Values.nats.maxDeliver }},
+      "ack_wait": 30000000000,
+      "max_ack_pending": 1000
+    }
+  dlq.json: |
+    {
+      "name": {{ .Values.nats.dlqStream | quote }},
+      "subjects": ["agent-governance.dlq.>"],
+      "retention": "limits",
+      "storage": "file",
+      "discard": "old",
+      "num_replicas": 1,
+      "max_age": 1209600000000000
+    }
+  streams.sh: |
+    set -eu
+    url="nats://{{ include "ag.fullname" . }}-nats:4222"
+    i=0
+    until nats --server "$url" server check connection >/dev/null 2>&1; do
+      i=$((i + 1))
+      if [ "$i" -gt 60 ]; then
+        echo "nats is not accepting connections" >&2
+        exit 1
+      fi
+      sleep 2
+    done
+    if ! nats --server "$url" stream info {{ .Values.nats.stream }} >/dev/null 2>&1; then
+      nats --server "$url" stream add --config /etc/nats/stream.json
+    fi
+    if ! nats --server "$url" consumer info {{ .Values.nats.stream }} {{ .Values.nats.durable }} >/dev/null 2>&1; then
+      nats --server "$url" consumer add {{ .Values.nats.stream }} --config /etc/nats/consumer.json
+    fi
+    if ! nats --server "$url" stream info {{ .Values.nats.dlqStream }} >/dev/null 2>&1; then
+      nats --server "$url" stream add --config /etc/nats/dlq.json
+    fi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "ag.fullname" . }}-nats
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: {{ .Values.nats.storage }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ag.fullname" . }}-nats
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ include "ag.fullname" . }}-nats
+  template:
+    metadata:
+      labels:
+        app: {{ include "ag.fullname" . }}-nats
+    spec:
+      containers:
+        - name: nats
+          image: {{ .Values.nats.image }}
+          args: ["-c", "/etc/nats/nats.conf"]
+          ports:
+            - name: client
+              containerPort: 4222
+            - name: monitor
+              containerPort: 8222
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: monitor
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: monitor
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nats/nats.conf
+              subPath: nats.conf
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "ag.fullname" . }}-nats
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "ag.fullname" . }}-nats
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ag.fullname" . }}-nats
+spec:
+  selector:
+    app: {{ include "ag.fullname" . }}-nats
+  ports:
+    - name: client
+      port: 4222
+      targetPort: client
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "ag.fullname" . }}-nats-streams
+spec:
+  backoffLimit: 8
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: streams
+          image: {{ .Values.nats.boxImage }}
+          command: ["/bin/sh", "/etc/nats/streams.sh"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nats
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "ag.fullname" . }}-nats
+            defaultMode: 0555
+{{- end }}
