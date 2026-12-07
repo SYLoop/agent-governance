@@ -1,0 +1,11 @@
+title = "agent-governance"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Synthetic strings in tests that prove redaction and command classification. They are fixtures, not credentials."
+paths = [
+  '''contracts/redact/redact_test.go''',
+  '''endpoint/agent/enforce/class_test.go''',
+]

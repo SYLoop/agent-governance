@@ -115,6 +115,9 @@ func main() {
 }
 
 func failed(results []testrig.HarnessResult, level string) bool {
+	if len(testrig.ModelSkipCountedAsPass(results)) > 0 {
+		return true
+	}
 	for _, result := range results {
 		for _, check := range result.Checks {
 			if check.Status == testrig.StatusPass {

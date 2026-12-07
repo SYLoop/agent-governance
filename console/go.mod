@@ -17,7 +17,7 @@ require (
 	github.com/yansigit/agent-governance/services/spend v0.0.0
 	github.com/yansigit/agent-governance/services/store v0.0.0
 	go.opentelemetry.io/otel/sdk v1.48.0
-	golang.org/x/crypto v0.59.0
+	golang.org/x/crypto v0.60.0
 )
 
 require (
