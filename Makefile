@@ -1,4 +1,4 @@
-.PHONY: fmt fmt-check lint test integration e2e install-e2e live-rig live-full ci
+.PHONY: fmt fmt-check lint test integration e2e install-e2e live-rig live-full perf-smoke journeys ci
 
 GO_FILES := $(shell find . -name '*.go' -not -path './.git/*')
 
@@ -75,3 +75,9 @@ live-full:
 		exit 1; \
 	fi; \
 	go run ./testrig/cmd/live-rig --level live --install --out testrig/out
+
+perf-smoke:
+	bash acceptance/perf/smoke.sh
+
+journeys:
+	bash acceptance/journeys/operator.sh

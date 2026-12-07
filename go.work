@@ -20,4 +20,5 @@ use (
 	./services/spend
 	./services/store
 	./testrig
+	./acceptance/perf
 )
