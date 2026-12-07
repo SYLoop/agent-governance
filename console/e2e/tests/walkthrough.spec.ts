@@ -72,8 +72,7 @@ test('admin inventory, policy, kill switch, and spend', async ({ page }) => {
   const versionForm = page.locator('form[action*="/versions"]');
   await versionForm.getByLabel('Command class').fill('force-push');
   await versionForm.getByRole('button', { name: 'Save version' }).click();
-  await expect(page.getByRole('heading', { name: /Version 2/ })).toBeVisible();
-  await expect(page.getByText('force-push')).toBeVisible();
+  await expect(page.locator('.version', { hasText: 'force-push' })).toBeVisible();
   await page.screenshot({ path: path.join(shots, 'admin-policy.png'), fullPage: true });
 
   await page.goto('/approvals');
@@ -81,13 +80,16 @@ test('admin inventory, policy, kill switch, and spend', async ({ page }) => {
   await expect(page.getByText('terraform destroy in prod')).toBeVisible();
 
   await page.goto('/kill-switch');
-  await page.getByRole('button', { name: 'Engage kill switch' }).click();
-  await expect(page.getByText('Kill switch is engaged.')).toBeVisible();
-  await expect(page.getByText('machines are not stopped yet')).toBeVisible();
+  await expect(page.locator('#kill-state')).toHaveText('No kill switch is engaged.');
+  await page.locator('#kill-engage').getByRole('button', { name: 'Review' }).click();
+  await expect(page.locator('#kill-confirm')).toContainText('Confirm engage of the fleet kill switch');
+  await page.getByRole('button', { name: 'Confirm engage' }).click();
+  await expect(page.locator('#kill-state')).toHaveText('A kill switch is engaged.');
   await page.screenshot({ path: path.join(shots, 'admin-kill.png'), fullPage: true });
 
   await page.goto('/spend');
-  await expect(page.getByText('This process has no ledger wired in, so amounts are not metered.')).toBeVisible();
+  await expect(page.getByText('Spend service connected.')).toBeVisible();
+  await expect(page.locator('#spend-teams')).toContainText('platform');
   await page.screenshot({ path: path.join(shots, 'admin-spend.png'), fullPage: true });
 });
 

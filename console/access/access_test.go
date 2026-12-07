@@ -43,6 +43,9 @@ var matrix = map[access.Permission]map[rbac.Role]bool{
 	access.SpendRead: {
 		rbac.Admin: true, rbac.Approver: true, rbac.Viewer: true, rbac.Auditor: true,
 	},
+	access.SpendWrite: {
+		rbac.Admin: true, rbac.Approver: false, rbac.Viewer: false, rbac.Auditor: false,
+	},
 	access.KillRead: {
 		rbac.Admin: true, rbac.Approver: true, rbac.Viewer: true, rbac.Auditor: true,
 	},

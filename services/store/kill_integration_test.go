@@ -70,3 +70,81 @@ func TestKillAndEventsStayInsideTenant(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestTeamKillStopsOnlyThatTeam(t *testing.T) {
+	reset(t)
+	ctx := context.Background()
+	at := time.Unix(1_700_000_100, 0).UTC()
+	a, err := db.CreateTenant(ctx, "ada", "Alpha", "team", 30, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	platform, err := db.EnrollEndpoint(ctx, a.ID, "ada", registry.NewEndpoint{
+		Hostname: "platform-1", OS: "linux", EndpointVersion: "0.5.0", TeamID: "platform",
+	}, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	research, err := db.EnrollEndpoint(ctx, a.ID, "ada", registry.NewEndpoint{
+		Hostname: "research-1", OS: "linux", EndpointVersion: "0.5.0", TeamID: "research",
+	}, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	platSess, err := db.OpenSession(ctx, a.ID, "ada", platform.ID, "claude-code", at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.OpenSession(ctx, a.ID, "ada", research.ID, "codex", at); err != nil {
+		t.Fatal(err)
+	}
+	cmd, targets, err := db.EngageKill(ctx, a.ID, "ada", control.ScopeTeam, "platform", "stop the team", at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cmd.Created || cmd.Scope != control.ScopeTeam || len(targets) != 1 || targets[0] != platform.ID {
+		t.Fatalf("cmd %+v targets %v", cmd, targets)
+	}
+	view, err := db.ControlView(ctx, a.ID, platform.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(view.Blocks) != 1 || view.Blocks[0].Scope != control.ScopeTeam {
+		t.Fatalf("platform view %+v", view)
+	}
+	other, err := db.ControlView(ctx, a.ID, research.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(other.Blocks) != 0 || len(other.Commands) != 0 {
+		t.Fatalf("research view %+v", other)
+	}
+	ack, err := db.AckKill(ctx, a.ID, "ada", platform.ID, cmd.ID, []string{platSess.ID}, at, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ack.StoppedSessionIDs) != 1 || ack.StoppedSessionIDs[0] != platSess.ID {
+		t.Fatalf("ack %+v", ack)
+	}
+	sessions, err := db.ListSessions(ctx, a.ID, research.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sessions) != 1 || sessions[0].State != control.StateRunning {
+		t.Fatalf("research sessions %+v", sessions)
+	}
+	released, _, err := db.ReleaseKill(ctx, a.ID, "ada", cmd.ID, at.Add(time.Second))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if released.ReleasedAt == nil {
+		t.Fatal("team kill was not released")
+	}
+	cleared, err := db.ControlView(ctx, a.ID, platform.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cleared.Blocks) != 0 {
+		t.Fatalf("after release %+v", cleared)
+	}
+}

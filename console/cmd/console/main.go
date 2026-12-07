@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -17,6 +18,9 @@ import (
 	"github.com/yansigit/agent-governance/console/catalog"
 	"github.com/yansigit/agent-governance/console/plane"
 	"github.com/yansigit/agent-governance/console/seed"
+	spendc "github.com/yansigit/agent-governance/contracts/spend"
+	"github.com/yansigit/agent-governance/services/api"
+	"github.com/yansigit/agent-governance/services/spend"
 	"github.com/yansigit/agent-governance/services/store"
 )
 
@@ -59,6 +63,25 @@ func main() {
 	}
 	defer acc.Close()
 	cat := catalog.New()
+	spendURL := os.Getenv("CONSOLE_SPEND_URL")
+	controlURL := os.Getenv("CONSOLE_CONTROL_URL")
+	var ledger *spend.Service
+	if e2e && spendURL == "" && controlURL == "" {
+		// One ledger, mounted on the control plane, which is what Compose and
+		// Helm point CONSOLE_SPEND_URL at.
+		ledger = e2eLedger()
+		srv := api.NewServer(db, nil)
+		srv.Spend = spend.Handler(ledger)
+		controlURL = listenHTTP("127.0.0.1:8767", srv.Handler())
+		spendURL = controlURL
+	} else {
+		if e2e && spendURL == "" {
+			ledger, spendURL = startE2ESpend()
+		}
+		if e2e && controlURL == "" {
+			controlURL = startE2EAPI(db)
+		}
+	}
 	if e2e {
 		log.Print("CONSOLE_E2E_SEED is wiping tenant and account rows")
 		if err := wipe(ctx, admin); err != nil {
@@ -67,6 +90,18 @@ func main() {
 		result, err := seed.Run(ctx, db, acc, cat, time.Now())
 		if err != nil {
 			log.Fatal(err)
+		}
+		result.ControlURL = controlURL
+		result.SpendURL = spendURL
+		if ledger != nil {
+			if _, err := ledger.Ingest(ctx, spendc.UsageEvent{
+				EventID: "e2e-usage-platform", TenantID: result.AlphaTenant, TeamID: result.TeamID,
+				UserID: "admin", EndpointID: result.EndpointID, HarnessID: "grok", Model: "example-fast",
+				SessionID: "e2e-session", InputTokens: 5000, Metering: spendc.MeteringAPIKey,
+				OccurredAt: time.Now().UTC(),
+			}); err != nil {
+				log.Fatal(err)
+			}
 		}
 		path := os.Getenv("CONSOLE_E2E_SEED_FILE")
 		if path == "" {
@@ -84,6 +119,7 @@ func main() {
 	}
 	handler, err := console.New(console.Deps{
 		Accounts: acc, Plane: plane.NewPostgres(db), Catalog: cat,
+		SpendURL: spendURL, ControlURL: controlURL,
 		SecureCookie: os.Getenv("CONSOLE_COOKIE_SECURE") == "1",
 		OIDC: console.OIDCSettings{
 			Issuer:      os.Getenv("CONSOLE_OIDC_ISSUER"),
@@ -103,6 +139,48 @@ func main() {
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}
+}
+
+func e2eLedger() *spend.Service {
+	raw, err := os.ReadFile("../services/spend/pricing.example.json")
+	if err != nil {
+		raw, err = os.ReadFile("services/spend/pricing.example.json")
+	}
+	if err != nil {
+		log.Fatal(err)
+	}
+	table, err := spend.ParsePricing(raw)
+	if err != nil {
+		log.Fatal(err)
+	}
+	svc, err := spend.New(table, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	return svc
+}
+
+func startE2ESpend() (*spend.Service, string) {
+	svc := e2eLedger()
+	return svc, listenHTTP("127.0.0.1:8766", spend.Handler(svc))
+}
+
+func startE2EAPI(db *store.DB) string {
+	return listenHTTP("127.0.0.1:8767", api.NewServer(db, nil).Handler())
+}
+
+func listenHTTP(addr string, handler http.Handler) string {
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		log.Fatal(err)
+	}
+	srv := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second}
+	go func() {
+		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatal(err)
+		}
+	}()
+	return "http://" + ln.Addr().String()
 }
 
 func bootstrap(ctx context.Context, db *store.DB, acc accounts.Store) error {

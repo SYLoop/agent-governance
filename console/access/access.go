@@ -17,6 +17,7 @@ const (
 	AuditVerify    Permission = "audit.verify"
 	AuditExport    Permission = "audit.export"
 	SpendRead      Permission = "spend.read"
+	SpendWrite     Permission = "spend.write"
 	KillRead       Permission = "killswitch.read"
 	KillWrite      Permission = "killswitch.write"
 	AccountWrite   Permission = "account.write"
@@ -36,6 +37,7 @@ func All() []Permission {
 		AuditVerify,
 		AuditExport,
 		SpendRead,
+		SpendWrite,
 		KillRead,
 		KillWrite,
 		AccountWrite,
@@ -54,7 +56,7 @@ func Allows(role rbac.Role, p Permission) bool {
 	switch p {
 	case InventoryRead, MCPRead, PolicyRead, ApprovalRead, SpendRead, KillRead:
 		return true
-	case MCPWrite, PolicyWrite, KillWrite, AccountWrite:
+	case MCPWrite, PolicyWrite, SpendWrite, KillWrite, AccountWrite:
 		return role == rbac.Admin
 	case ApprovalDecide:
 		return role == rbac.Approver

@@ -150,6 +150,10 @@ spec:
               value: {{ .Values.console.bootstrapPassword | quote }}
             - name: CONSOLE_BOOTSTRAP_TENANT
               value: {{ .Values.console.bootstrapTenant | quote }}
+            - name: CONSOLE_CONTROL_URL
+              value: http://{{ include "ag.fullname" . }}-api:8080
+            - name: CONSOLE_SPEND_URL
+              value: http://{{ include "ag.fullname" . }}-api:8080
           ports:
             - containerPort: 8080
           readinessProbe:

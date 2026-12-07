@@ -38,7 +38,9 @@ services:
       retries: 20
     restart: unless-stopped
 
-  # controlplane serves registry, policy, enrolment, kill switch, and events.
+  # controlplane serves registry, policy, enrolment, kill switch, events,
+  # and the in-memory spend ledger (POST /v1/budgets, /v1/usage, /v1/decisions,
+  # and PATCH /v1/budgets/{id}). The console calls that same process.
   api:
     build:
       context: ..
@@ -99,6 +101,8 @@ services:
       CONSOLE_BOOTSTRAP_EMAIL: ${CONSOLE_BOOTSTRAP_EMAIL:-admin@localhost}
       CONSOLE_BOOTSTRAP_PASSWORD: ${CONSOLE_BOOTSTRAP_PASSWORD:?CONSOLE_BOOTSTRAP_PASSWORD is required}
       CONSOLE_BOOTSTRAP_TENANT: ${CONSOLE_BOOTSTRAP_TENANT:-local}
+      CONSOLE_CONTROL_URL: http://api:8080
+      CONSOLE_SPEND_URL: http://api:8080
     ports:
       - "${CONSOLE_PORT:-8088}:8080"
     depends_on:

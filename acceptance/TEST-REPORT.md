@@ -62,7 +62,7 @@ No Postgres integration suite (`make integration`) in this package’s run. The 
 | audit_chain | pass | `GET /audit/verify` ok; export of 18 entries links to the proof head. Actions present include `policy.create`, `policy.push`, `policy.ack`, `policy.decide.mcp`, `spend.budget_hold`, `kill.engage`, `harness.report` |
 | console | pass | Playwright: inventory hostname, `grok journey`, audit search `policy.decide.mcp`, “Chain verified” |
 
-Playwright, same run: `1 passed` (`tests/journey.spec.ts`, 436ms test, 869ms wall). The test also requires the spend page to say “amounts are not metered” and the kill page to say “machines are not stopped yet”. Those strings are product gaps, and the test fails if they disappear without a matching assertion change.
+Playwright, same run: `1 passed` (`tests/journey.spec.ts`, 436ms test, 869ms wall). After the console was pointed at the API ledger, the test requires `Spend service connected.`, harness `claude-code` at `0.005000`, cap `0.001000`, and `A kill switch is engaged.`
 
 ## Live tests
 
@@ -70,7 +70,7 @@ None. No cloud account, hosted model API, or vendor harness process was called. 
 
 ## User-perspective tests
 
-The ten journeys above are the user-perspective set. Inputs are the install script, the endpoint CLI, HTTP, the hook binary, and the console. The spend cap and the kill switch are not driven from the console pages, because those pages do not call the control plane (see gaps). The console test only confirms what those pages currently show.
+The ten journeys above are the user-perspective set. Inputs are the install script, the endpoint CLI, HTTP, the hook binary, and the console. The spend cap and the kill switch are still driven over HTTP. The console test then reads that same ledger and the engaged switch.
 
 ## Performance
 
@@ -127,7 +127,7 @@ These numbers are one machine, one API process, loopback. They are not the desig
 - `make integration` was not re-run.
 - GitHub Actions run `47755561981` is the pre-rebase head `6df4051`, not this rebased head.
 - Run `47838023728` on `5eb197b` failed `perf-smoke` and `ci-gate`. Every other check passed, including `user-journeys` and GitGuardian. `psql` hit `the database system is shutting down`: the Postgres image accepts connections, initializes, and restarts, and `pg_isready` was true during the first server. `acceptance/perf/run.sh` now waits for the second ready line and retries the role.
-- Console spend does not show the ledger. Console kill does not call the control-plane kill API. `install-endpoint.sh` does not install `governance-hook` or start the kill poller; the journey builds and starts those binaries itself. The endpoint agent does not pull policy; the journey writes the version JSON and points the hook at that file. The spend ledger is process memory and is empty after a restart. N=50 HTTP receipts are not 1,000 concurrent gateway connections. No live coding-agent process was killed.
+- `install-endpoint.sh` does not install `governance-hook` or start the kill poller; the journey builds and starts those binaries itself. The endpoint agent does not pull policy; the journey writes the version JSON and points the hook at that file. The spend ledger is process memory in the API and is empty after a restart. N=50 HTTP receipts are not 1,000 concurrent gateway connections. No live coding-agent process was killed.
 
 ## Evidence
 

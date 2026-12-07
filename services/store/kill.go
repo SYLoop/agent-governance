@@ -264,7 +264,10 @@ func (db *DB) ControlView(ctx context.Context, tenantID, endpointID string) (con
 			FROM kill_switches
 			WHERE released_at IS NULL AND (
 				(scope = 'tenant' AND scope_id = $1) OR
-				(scope = 'endpoint' AND scope_id = $2)
+				(scope = 'endpoint' AND scope_id = $2) OR
+				(scope = 'team' AND scope_id <> '' AND scope_id = (
+					SELECT team_id FROM endpoints WHERE id = $2::uuid
+				))
 			)
 			ORDER BY issued_at ASC`, tenantID, endpointID)
 		if err != nil {
@@ -396,6 +399,27 @@ func killTargets(ctx context.Context, tx pgx.Tx, scope, scopeID string) ([]strin
 			ids = []string{}
 		}
 		return ids, rows.Err()
+	case control.ScopeTeam:
+		if scopeID == "" {
+			return nil, fmt.Errorf("%w: scope_id", ErrInvalid)
+		}
+		rows, err := tx.Query(ctx, `SELECT id::text FROM endpoints WHERE team_id = $1 ORDER BY id`, scopeID)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		var ids []string
+		for rows.Next() {
+			var id string
+			if err := rows.Scan(&id); err != nil {
+				return nil, err
+			}
+			ids = append(ids, id)
+		}
+		if ids == nil {
+			ids = []string{}
+		}
+		return ids, rows.Err()
 	case control.ScopeEndpoint:
 		if err := checkUUID(scopeID); err != nil {
 			return nil, err
@@ -434,7 +458,7 @@ func markSessionsKilled(ctx context.Context, tx pgx.Tx, scope, scopeID, endpoint
 			SET state = 'killed', end_reason = 'killed', ended_at = $3
 			WHERE id = $1 AND endpoint_id = $2 AND state = 'running'
 			RETURNING id::text`, scopeID, endpointID, at)
-	case control.ScopeEndpoint, control.ScopeTenant:
+	case control.ScopeEndpoint, control.ScopeTenant, control.ScopeTeam:
 		rows, err = tx.Query(ctx, `
 			UPDATE harness_sessions
 			SET state = 'killed', end_reason = 'killed', ended_at = $2

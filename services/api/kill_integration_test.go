@@ -12,6 +12,50 @@ import (
 	"github.com/yansigit/agent-governance/contracts/control"
 )
 
+func TestTeamKillIsScopedToTheTeam(t *testing.T) {
+	reset(t)
+	c := newClient(t, nil)
+	var tenant struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(c.must(http.MethodPost, "/v1/tenants", map[string]any{"name": "Fleet"}), &tenant); err != nil {
+		t.Fatal(err)
+	}
+	c.tenant = tenant.ID
+	var platform, research struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(c.must(http.MethodPost, "/v1/tenants/"+c.tenant+"/endpoints", map[string]any{
+		"hostname": "platform-1", "os": "linux", "endpoint_version": "0.5.0", "team_id": "platform",
+	}), &platform); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(c.must(http.MethodPost, "/v1/tenants/"+c.tenant+"/endpoints", map[string]any{
+		"hostname": "research-1", "os": "linux", "endpoint_version": "0.5.0", "team_id": "research",
+	}), &research); err != nil {
+		t.Fatal(err)
+	}
+	openSession(t, c, platform.ID, "claude-code")
+	openSession(t, c, research.ID, "codex")
+	cmd := engage(t, c, control.ScopeTeam, "platform", "stop the team")
+	if cmd.Scope != control.ScopeTeam || !cmd.Created {
+		t.Fatalf("cmd %+v", cmd)
+	}
+	view := controlView(t, c, platform.ID, 0)
+	if len(view.Blocks) != 1 || view.Blocks[0].Scope != control.ScopeTeam {
+		t.Fatalf("platform view %+v", view)
+	}
+	other := controlView(t, c, research.ID, 0)
+	if len(other.Blocks) != 0 {
+		t.Fatalf("research view %+v", other)
+	}
+	release(t, c, cmd.ID)
+	cleared := controlView(t, c, platform.ID, 0)
+	if len(cleared.Blocks) != 0 {
+		t.Fatalf("after release %+v", cleared)
+	}
+}
+
 func TestKillSwitchBlocksAndAudits(t *testing.T) {
 	reset(t)
 	c := newClient(t, nil)

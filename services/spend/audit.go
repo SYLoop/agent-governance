@@ -18,6 +18,7 @@ const (
 	ActionPeriodReset     = "spend.period_reset"
 	ActionOverrideGranted = "spend.override_granted"
 	ActionBudgetCreated   = "spend.budget_created"
+	ActionBudgetUpdated   = "spend.budget_updated"
 )
 
 const auditActor = "spend-tracker"

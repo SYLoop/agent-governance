@@ -756,3 +756,45 @@ func TestWriterEmitterUsesAuditWriter(t *testing.T) {
 func jsonObject(b []byte) bool {
 	return len(b) > 0 && b[0] == '{'
 }
+
+func TestUpdateBudgetChangesTheCap(t *testing.T) {
+	svc, rec := newSvc(t)
+	created := mustBudget(t, svc, budgetUser("tenant-a", "user-1", "0.010000"))
+	mustIngest(t, svc, usage("e1", "tenant-a", 10000, at()))
+	held := mustDecide(t, svc, "tenant-a", "user-1", at())
+	if held.Action != contract.DecisionHold {
+		t.Fatalf("before edit %+v", held)
+	}
+	updated, err := svc.UpdateBudget(context.Background(), created.ID, spend.BudgetPatch{
+		TenantID: "tenant-a", CapUSD: "1.000000",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.CapUSD != "1.000000" || updated.Scope != spend.ScopeUser || updated.ScopeID != "user-1" || updated.WarnPercent != "80" {
+		t.Fatalf("updated %+v", updated)
+	}
+	lifted := mustDecide(t, svc, "tenant-a", "user-1", at())
+	if lifted.Action != contract.DecisionAllow || lifted.Budgets[0].CapUSD != "1.000000" {
+		t.Fatalf("after edit %+v", lifted)
+	}
+	if rec.count(spend.ActionBudgetUpdated) != 1 {
+		t.Fatal("budget update was not audited")
+	}
+	if _, err := svc.UpdateBudget(context.Background(), created.ID, spend.BudgetPatch{
+		TenantID: "tenant-b", CapUSD: "2.00",
+	}); !errors.Is(err, spend.ErrNotFound) {
+		t.Fatalf("other tenant err %v", err)
+	}
+}
+
+func TestUpdateBudgetRejectsANonPositiveCap(t *testing.T) {
+	svc, _ := newSvc(t)
+	created := mustBudget(t, svc, budgetUser("tenant-a", "user-1", "1.00"))
+	_, err := svc.UpdateBudget(context.Background(), created.ID, spend.BudgetPatch{
+		TenantID: "tenant-a", CapUSD: "0",
+	})
+	if err == nil {
+		t.Fatal("zero cap was accepted")
+	}
+}

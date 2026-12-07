@@ -156,7 +156,7 @@ func (f *fakeCP) engage(w http.ResponseWriter, r *http.Request) {
 	}
 	f.mu.Lock()
 	f.commands = append(f.commands, cmd)
-	if body.Scope == control.ScopeEndpoint || body.Scope == control.ScopeTenant {
+	if body.Scope == control.ScopeEndpoint || body.Scope == control.ScopeTenant || body.Scope == control.ScopeTeam {
 		f.blocks = append(f.blocks, control.Block{
 			CommandID: cmd.ID, Scope: body.Scope, ScopeID: body.ScopeID, IssuedAt: cmd.IssuedAt,
 		})
@@ -294,6 +294,32 @@ func waitUntil(t *testing.T, d time.Duration, fn func() bool) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	t.Fatal("timeout")
+}
+
+func TestTeamBlockStopsSessions(t *testing.T) {
+	f := newFake(t)
+	a, _ := startAgent(t, f, 20)
+	status, raw := postJSON(t, a.Addr()+"/v1/sessions", map[string]string{"family": "claude-code"})
+	if status != http.StatusCreated {
+		t.Fatalf("start %d %s", status, raw)
+	}
+	f.mu.Lock()
+	f.blocks = []control.Block{{
+		CommandID: "team-1", Scope: control.ScopeTeam, ScopeID: "platform", IssuedAt: time.Now().UTC(),
+	}}
+	f.commands = []control.Command{{
+		ID: "team-1", Scope: control.ScopeTeam, ScopeID: "platform", IssuedAt: time.Now().UTC(),
+	}}
+	f.mu.Unlock()
+	f.wake()
+	waitUntil(t, 3*time.Second, func() bool {
+		st := getStatus(t, a.Addr())
+		return st.BlockedEndpoint && !running(st)
+	})
+	status, _ = postJSON(t, a.Addr()+"/v1/sessions", map[string]string{"family": "codex"})
+	if status != http.StatusConflict {
+		t.Fatalf("blocked start = %d", status)
+	}
 }
 
 func TestAgentStopsSessionAndBlocksUntilRelease(t *testing.T) {

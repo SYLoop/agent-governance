@@ -40,7 +40,7 @@ Full load passed: decision p50/p95/p99 2.247/2.937/4.461 ms (floors 25/80/150), 
 
 ## Honest negatives
 
-The console spend page still says amounts are not metered. The console kill page still says machines are not stopped yet, and it does not call the control-plane kill API. The journey reaches the cap and the kill through HTTP and the endpoint binaries.
+The installed console calls the spend ledger mounted on the API, so the journey's cap and `claude-code` usage show on the spend page. The kill page lists the endpoint switch the journey engaged. The journey still reaches the cap and the kill through HTTP and the endpoint binaries before it opens the console.
 
 `install-endpoint.sh` does not install the hook or start the kill poller. The endpoint agent does not pull the pushed policy; the journey saves the version document itself.
 
@@ -54,4 +54,4 @@ An earlier install on this VM needed `iptables-legacy` FORWARD set to ACCEPT bef
 
 ## Out of scope
 
-Component 10 (stopping a real harness process), WP4 connection scale, a durable spend store, and console pages that call the spend and kill APIs.
+Component 10 (stopping a real harness process), WP4 connection scale, and a durable spend store.

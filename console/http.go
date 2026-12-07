@@ -42,6 +42,8 @@ type Deps struct {
 	Plane        plane.Backend
 	Catalog      *catalog.Catalog
 	Spend        spend.Reader
+	SpendURL     string
+	ControlURL   string
 	OIDC         OIDCSettings
 	SecureCookie bool
 	Now          func() time.Time
@@ -53,6 +55,8 @@ type Server struct {
 	plane        plane.Backend
 	catalog      *catalog.Catalog
 	spend        spend.Reader
+	spendAPI     *SpendAPI
+	controlAPI   *ControlAPI
 	oidc         OIDCSettings
 	secureCookie bool
 	now          func() time.Time
@@ -74,6 +78,7 @@ func New(d Deps) (*Server, error) {
 	}
 	return &Server{
 		accounts: d.Accounts, plane: d.Plane, catalog: d.Catalog, spend: d.Spend,
+		spendAPI: newSpendAPI(d.SpendURL), controlAPI: newControlAPI(d.ControlURL),
 		oidc: d.OIDC, secureCookie: d.SecureCookie, now: d.Now,
 		sessions: newSessionStore(), pages: pages,
 	}, nil
@@ -109,6 +114,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /audit/verify", s.protected(access.AuditVerify, false, s.pageVerify))
 	mux.HandleFunc("POST /audit/export", s.protected(access.AuditExport, false, s.pageExport))
 	mux.HandleFunc("GET /spend", s.protected(access.SpendRead, false, s.pageSpend))
+	mux.HandleFunc("POST /spend/budgets", s.protected(access.SpendWrite, false, s.pageSpendWrite))
 	mux.HandleFunc("GET /kill-switch", s.protected(access.KillRead, false, s.pageKill))
 	mux.HandleFunc("POST /kill-switch", s.protected(access.KillWrite, false, s.pageKillPost))
 
@@ -130,6 +136,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/audit/verify", s.protected(access.AuditVerify, true, s.apiVerify))
 	mux.HandleFunc("POST /api/audit/export", s.protected(access.AuditExport, true, s.apiExport))
 	mux.HandleFunc("GET /api/spend", s.protected(access.SpendRead, true, s.apiSpend))
+	mux.HandleFunc("POST /api/spend/budgets", s.protected(access.SpendWrite, true, s.apiSpendWrite))
+	mux.HandleFunc("PATCH /api/spend/budgets/{id}", s.protected(access.SpendWrite, true, s.apiSpendUpdate))
 	mux.HandleFunc("GET /api/kill-switch", s.protected(access.KillRead, true, s.apiKill))
 	mux.HandleFunc("POST /api/kill-switch", s.protected(access.KillWrite, true, s.apiKillPost))
 
@@ -370,6 +378,21 @@ func errorStatus(err error) (int, string) {
 		return http.StatusConflict, "audit chain tampered"
 	case errors.Is(err, accounts.ErrUnauthorized):
 		return http.StatusUnauthorized, "unauthorized"
+	case errors.Is(err, errConfirmationRequired):
+		return http.StatusBadRequest, "confirmation required"
+	case errors.Is(err, errUpstream):
+		var uf *upstreamFailure
+		if errors.As(err, &uf) {
+			switch uf.Status {
+			case http.StatusBadRequest:
+				return http.StatusBadRequest, "invalid"
+			case http.StatusNotFound:
+				return http.StatusNotFound, "not found"
+			case http.StatusConflict:
+				return http.StatusConflict, "conflict"
+			}
+		}
+		return http.StatusBadGateway, "upstream unavailable"
 	default:
 		return http.StatusInternalServerError, "internal"
 	}

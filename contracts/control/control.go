@@ -10,6 +10,8 @@ import (
 const (
 	// ScopeTenant stops every session in the tenant and blocks new ones.
 	ScopeTenant = "tenant"
+	// ScopeTeam stops every session on endpoints in one team and blocks new ones.
+	ScopeTeam = "team"
 	// ScopeEndpoint stops every session on one machine and blocks new ones.
 	ScopeEndpoint = "endpoint"
 	// ScopeSession stops one harness session. It does not block other sessions.
@@ -28,11 +30,11 @@ const (
 	EventToolCall = "tool.call"
 )
 
-// ParseScope accepts tenant, endpoint, or session.
+// ParseScope accepts tenant, team, endpoint, or session.
 func ParseScope(s string) (string, error) {
 	s = strings.TrimSpace(s)
 	switch s {
-	case ScopeTenant, ScopeEndpoint, ScopeSession:
+	case ScopeTenant, ScopeTeam, ScopeEndpoint, ScopeSession:
 		return s, nil
 	default:
 		return "", fmt.Errorf("invalid scope")
