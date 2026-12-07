@@ -28,7 +28,7 @@ Sibling directories match the product boundaries, so later work lands inside an 
 | `endpoint/agent` | Endpoint agent. `inventory` scans harnesses and MCP configs. `enforce` is the pre-execution hook |
 | `console/` | Web UI. Not Backstage |
 | `deploy/helm/` | Helm chart for a self-hosted control plane |
-| `deploy/terragrunt/` | Terragrunt modules for the customer EKS install |
+| `deploy/terragrunt/` | Terragrunt/OpenTofu modules for the customer AWS install. Apply waits for an AWS login |
 | `testrig/` | Live-agent test rig. Credential-free in CI; full live run is manual |
 | `acceptance/` | Operator journeys and the load generator (WP0.5 component 11) |
 | `docs/templates/` | `TEST-REPORT`, `BUILD-REPORT`, and `COMPLETION-REPORT` templates |
@@ -75,6 +75,8 @@ A first-time admin starts here: [`docs/quick-start.md`](docs/quick-start.md).
 ./deploy/install.sh
 ./deploy/install-endpoint.sh --url https://127.0.0.1:8443 --token <token> --ca-file deploy/.local/ca.crt
 ```
+
+The AWS path is [`deploy/terragrunt`](deploy/terragrunt/README.md). `bash deploy/terragrunt/scripts/install.sh` checks that tree offline and does not apply. Apply waits for an AWS login. The EKS module is a stub.
 
 `deploy/install.sh` builds the images and does not push them. Image publication is the `release` workflow, which runs on `main` and on version tags, not on pull requests. The API image includes the MCP and model decision routes, the kill-switch and session-event routes, and the in-memory spend routes; the control plane migrates those tables on startup. Spend tracking is a library in `services/spend`. This API process mounts that handler in memory. The same handler can run as its own process; this compose file does not start one. The endpoint install does not start the kill poller. That process is `endpoint/agent/cmd/agent`, and it calls the API with `X-Tenant-ID` rather than the enrolment mTLS channel.
 

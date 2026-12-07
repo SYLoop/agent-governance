@@ -10,6 +10,7 @@ Self-host install for the control plane.
 | `uninstall-endpoint.sh` | Delete an endpoint's certificate state |
 | `compose.yaml` | API, gateway, console, PostgreSQL, Redis, and NATS. Policy and audit containers are behind the `split-workers` profile |
 | `helm/agent-governance` | The same shape for a cluster |
+| `terragrunt/` | OpenTofu modules and Terragrunt live units for the AWS control-plane dependencies. The offline check is `scripts/install.sh`. Apply waits for an AWS login |
 | `e2e/install_and_enrol.sh` | Clean install, enrolment, reuse, rotation, and revocation |
 
 Images are built by the install and by CI. They are pushed to GHCR only from the `release` workflow (pushes to `main` and version tags), not from pull requests.

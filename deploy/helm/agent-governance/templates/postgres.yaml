@@ -1,3 +1,4 @@
+{{- if not (and .Values.postgres.external .Values.postgres.external.enabled) }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -31,12 +32,12 @@ spec:
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "ag.fullname" . }}-db
+                  name: {{ include "ag.dbSecret" . }}
                   key: postgres-password
             - name: GOVERNANCE_APP_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "ag.fullname" . }}-db
+                  name: {{ include "ag.dbSecret" . }}
                   key: app-password
           ports:
             - containerPort: 5432
@@ -77,3 +78,4 @@ spec:
   resources:
     requests:
       storage: {{ .Values.postgres.storage }}
+{{- end }}

@@ -1,3 +1,7 @@
+{{- if and .Values.redis.external .Values.redis.external.enabled (not .Values.redis.external.host) }}
+{{- fail "redis.external.host is required when redis.external.enabled is true" }}
+{{- end }}
+{{- if not (and .Values.redis.external .Values.redis.external.enabled) }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -20,12 +24,12 @@ spec:
             - name: REDIS_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "ag.fullname" . }}-db
+                  name: {{ include "ag.dbSecret" . }}
                   key: redis-password
             - name: REDISCLI_AUTH
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "ag.fullname" . }}-db
+                  name: {{ include "ag.dbSecret" . }}
                   key: redis-password
           ports:
             - containerPort: 6379
@@ -43,6 +47,7 @@ spec:
   ports:
     - port: 6379
       targetPort: 6379
+{{- end }}
 {{- if .Values.nats.enabled }}
 ---
 apiVersion: apps/v1
