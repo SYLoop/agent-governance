@@ -126,6 +126,7 @@ These numbers are one machine, one API process, loopback. They are not the desig
 - On this VM, before the journey recorded above, a compose install left the API unhealthy: dial to Postgres timed out while `iptables-legacy` FORWARD was DROP. `sudo iptables-legacy -P FORWARD ACCEPT` is a host change, not a repository change. `deploy/TEST-REPORT.md` already records the same host issue. The journey in this report was run after that change and passed. The product scripts do not set iptables.
 - `make integration` was not re-run.
 - GitHub Actions run `47755561981` is the pre-rebase head `6df4051`, not this rebased head.
+- Run `47838023728` on `5eb197b` failed `perf-smoke` and `ci-gate`. Every other check passed, including `user-journeys` and GitGuardian. `psql` hit `the database system is shutting down`: the Postgres image accepts connections, initializes, and restarts, and `pg_isready` was true during the first server. `acceptance/perf/run.sh` now waits for the second ready line and retries the role.
 - Console spend does not show the ledger. Console kill does not call the control-plane kill API. `install-endpoint.sh` does not install `governance-hook` or start the kill poller; the journey builds and starts those binaries itself. The endpoint agent does not pull policy; the journey writes the version JSON and points the hook at that file. The spend ledger is process memory and is empty after a restart. N=50 HTTP receipts are not 1,000 concurrent gateway connections. No live coding-agent process was killed.
 
 ## Evidence

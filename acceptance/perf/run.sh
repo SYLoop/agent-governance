@@ -38,17 +38,40 @@ docker run -d --name "$pg_name" \
 	-p "127.0.0.1:${pg_port}:5432" \
 	postgres:16 >/dev/null
 
-for _ in $(seq 1 40); do
-	if docker exec "$pg_name" pg_isready -U governance -d governance >/dev/null 2>&1; then
+# The Postgres image accepts connections, runs init, shuts down, and starts
+# again. pg_isready is true during that first server. Wait for the second
+# "ready" line, then retry the role until a query sticks.
+ready=0
+for _ in $(seq 1 60); do
+	n=$(docker logs "$pg_name" 2>&1 | grep -c "database system is ready to accept connections" || true)
+	if [[ "$n" -ge 2 ]]; then
+		ready=1
 		break
 	fi
 	sleep 1
 done
-docker exec "$pg_name" pg_isready -U governance -d governance >/dev/null
+if [[ "$ready" != 1 ]]; then
+	echo "postgres did not finish its restart" >&2
+	docker logs "$pg_name" >&2 || true
+	exit 1
+fi
 
-docker exec -i "$pg_name" psql -U governance -d governance -v ON_ERROR_STOP=1 <<SQL
+created=0
+for _ in $(seq 1 20); do
+	if docker exec -i "$pg_name" psql -U governance -d governance -v ON_ERROR_STOP=1 <<SQL
 CREATE ROLE ${role} LOGIN PASSWORD '${app_pw}' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
 SQL
+	then
+		created=1
+		break
+	fi
+	sleep 1
+done
+if [[ "$created" != 1 ]]; then
+	echo "postgres did not accept the app role" >&2
+	docker logs "$pg_name" >&2 || true
+	exit 1
+fi
 
 admin_url="postgres://governance:${admin_pw}@127.0.0.1:${pg_port}/governance?sslmode=disable"
 app_url="postgres://${role}:${app_pw}@127.0.0.1:${pg_port}/governance?sslmode=disable"
