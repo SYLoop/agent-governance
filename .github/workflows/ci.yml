@@ -288,6 +288,20 @@ jobs:
           MERGE_SHA: ${{ github.sha }}
         run: bash scripts/require-gitguardian.sh
 
+  iac:
+    name: iac
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install OpenTofu, Terragrunt, TFLint, Trivy, and Helm
+        run: bash deploy/terragrunt/scripts/install-tools.sh
+      - name: Offline Terragrunt checks
+        run: bash deploy/terragrunt/scripts/install.sh
+
   ci-gate:
     name: ci-gate
     runs-on: ubuntu-latest
@@ -304,12 +318,13 @@ jobs:
       - secret-scan
       - supply-chain
       - gitguardian
+      - iac
     if: always()
     steps:
       - name: Require every WP0.5 exit check
         run: |
           set -eu
-          echo "format=${{ needs.format.result }} lint=${{ needs.lint.result }} unit-tests=${{ needs.unit-tests.result }} integration-tests=${{ needs.integration-tests.result }} install-e2e=${{ needs.install-e2e.result }} e2e=${{ needs.e2e.result }} live-rig=${{ needs.live-rig.result }} perf-smoke=${{ needs.perf-smoke.result }} user-journeys=${{ needs.user-journeys.result }} secret-scan=${{ needs.secret-scan.result }} supply-chain=${{ needs.supply-chain.result }} gitguardian=${{ needs.gitguardian.result }}"
+          echo "format=${{ needs.format.result }} lint=${{ needs.lint.result }} unit-tests=${{ needs.unit-tests.result }} integration-tests=${{ needs.integration-tests.result }} install-e2e=${{ needs.install-e2e.result }} e2e=${{ needs.e2e.result }} live-rig=${{ needs.live-rig.result }} perf-smoke=${{ needs.perf-smoke.result }} user-journeys=${{ needs.user-journeys.result }} secret-scan=${{ needs.secret-scan.result }} supply-chain=${{ needs.supply-chain.result }} gitguardian=${{ needs.gitguardian.result }} iac=${{ needs.iac.result }}"
           test "${{ needs.format.result }}" = "success"
           test "${{ needs.lint.result }}" = "success"
           test "${{ needs.unit-tests.result }}" = "success"
@@ -322,3 +337,4 @@ jobs:
           test "${{ needs.secret-scan.result }}" = "success"
           test "${{ needs.supply-chain.result }}" = "success"
           test "${{ needs.gitguardian.result }}" = "success"
+          test "${{ needs.iac.result }}" = "success"
