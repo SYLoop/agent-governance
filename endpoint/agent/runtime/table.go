@@ -1,6 +1,7 @@
 package runtime
 
 import (
+	"fmt"
 	"sync"
 	"time"
 
@@ -8,14 +9,17 @@ import (
 )
 
 // LocalSession is a harness session this agent process is tracking.
-// Stopping a real harness process is a later component. This table is the
-// session the kill switch stops and the gate that blocks a new one.
+// PID is the process registered with the session. Zero means the session
+// has no process to signal. procStamp is the /proc start time captured at
+// registration so a recycled pid is not signalled.
 type LocalSession struct {
 	ID        string     `json:"id"`
 	Family    string     `json:"family"`
+	PID       int        `json:"pid,omitempty"`
 	State     string     `json:"state"`
 	StartedAt time.Time  `json:"started_at"`
 	StoppedAt *time.Time `json:"stopped_at,omitempty"`
+	procStamp string
 }
 
 // Table is the in-memory session list plus the local kill block.
@@ -103,14 +107,31 @@ func (t *Table) applyOne(flag, pending, seen *bool, pendingAt, confirmed *time.T
 	*flag = false
 }
 
-// Start tracks a running session. It fails when a block is in effect.
+// Start tracks a running session with no process. It fails when a block is in effect.
 func (t *Table) Start(id, family string, at time.Time) error {
+	return t.StartProcess(id, family, at, 0)
+}
+
+// StartProcess tracks a running session. A non-zero pid is signalled when the
+// session is stopped, and only if that pid is still the same process.
+func (t *Table) StartProcess(id, family string, at time.Time, pid int) error {
+	var stamp string
+	if pid != 0 {
+		var err error
+		stamp, err = processStamp(pid)
+		if err != nil {
+			return fmt.Errorf("%w: pid", ErrInvalid)
+		}
+	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if t.tenant || t.pendingTenant || t.endpoint || t.pendingEnd {
 		return ErrBlocked
 	}
-	t.sessions[id] = &LocalSession{ID: id, Family: family, State: control.StateRunning, StartedAt: at}
+	t.sessions[id] = &LocalSession{
+		ID: id, Family: family, PID: pid, procStamp: stamp,
+		State: control.StateRunning, StartedAt: at,
+	}
 	return nil
 }
 
@@ -142,6 +163,7 @@ func (t *Table) StopAll(now time.Time) []string {
 }
 
 func (t *Table) kill(s *LocalSession, now time.Time) {
+	signalRecorded(s.PID, s.procStamp)
 	s.State = control.StateKilled
 	stopped := now
 	s.StoppedAt = &stopped

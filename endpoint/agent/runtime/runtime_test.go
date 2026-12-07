@@ -7,10 +7,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -473,5 +476,107 @@ func TestEventBackpressureLeavesKillQueueable(t *testing.T) {
 	st := getStatus(t, a.Addr())
 	if !st.BlockedEndpoint || st.Buffered < 2 {
 		t.Fatalf("status %+v", st)
+	}
+}
+
+func startSleep(t *testing.T) *exec.Cmd {
+	t.Helper()
+	cmd := exec.Command("sleep", "120")
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	go func() {
+		_ = cmd.Wait()
+		close(done)
+	}()
+	t.Cleanup(func() {
+		_ = cmd.Process.Kill()
+		<-done
+	})
+	return cmd
+}
+
+func TestStopSignalsRecordedProcess(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("process identity is read from /proc")
+	}
+	f := newFake(t)
+	agent, _ := startAgent(t, f, 10)
+	cmd := startSleep(t)
+	code, body := postJSON(t, agent.Addr()+"/v1/sessions", map[string]any{
+		"family": "claude-code", "pid": cmd.Process.Pid,
+	})
+	if code != http.StatusCreated {
+		t.Fatalf("start %d %s", code, body)
+	}
+	var sess control.Session
+	if err := json.Unmarshal(body, &sess); err != nil {
+		t.Fatal(err)
+	}
+	code, body = postJSON(t, agent.Addr()+"/v1/stop", map[string]any{
+		"scope": "session", "session_id": sess.ID,
+	})
+	if code != http.StatusOK {
+		t.Fatalf("stop %d %s", code, body)
+	}
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		if err := cmd.Process.Signal(syscall.Signal(0)); err != nil {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatal("sleep still running after the session kill")
+}
+
+func TestStopDoesNotSignalWhenProcessIdentityChanged(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("process identity is read from /proc")
+	}
+	f := newFake(t)
+	agent, _ := startAgent(t, f, 10)
+	cmd := startSleep(t)
+	code, body := postJSON(t, agent.Addr()+"/v1/sessions", map[string]any{
+		"family": "codex", "pid": cmd.Process.Pid,
+	})
+	if code != http.StatusCreated {
+		t.Fatalf("start %d %s", code, body)
+	}
+	var sess control.Session
+	if err := json.Unmarshal(body, &sess); err != nil {
+		t.Fatal(err)
+	}
+	agent.table.mu.Lock()
+	for _, s := range agent.table.sessions {
+		s.procStamp = "not-this-process"
+	}
+	agent.table.mu.Unlock()
+	code, body = postJSON(t, agent.Addr()+"/v1/stop", map[string]any{
+		"scope": "session", "session_id": sess.ID,
+	})
+	if code != http.StatusOK {
+		t.Fatalf("stop %d %s", code, body)
+	}
+	time.Sleep(200 * time.Millisecond)
+	if err := cmd.Process.Signal(syscall.Signal(0)); err != nil {
+		t.Fatalf("process was signalled despite a stale identity: %v", err)
+	}
+}
+
+func TestStartRejectsUnidentifiedPID(t *testing.T) {
+	f := newFake(t)
+	agent, _ := startAgent(t, f, 10)
+	code, body := postJSON(t, agent.Addr()+"/v1/sessions", map[string]any{
+		"family": "agy", "pid": 1,
+	})
+	if code != http.StatusBadRequest {
+		t.Fatalf("pid 1 status %d %s", code, body)
+	}
+	code, body = postJSON(t, agent.Addr()+"/v1/sessions", map[string]any{
+		"family": "agy", "pid": os.Getpid(),
+	})
+	if code != http.StatusBadRequest {
+		t.Fatalf("own pid status %d %s", code, body)
 	}
 }

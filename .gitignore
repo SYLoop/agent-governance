@@ -29,6 +29,9 @@ console/e2e/blob-report/
 credentials.json
 deploy/.local/
 
+# Live-rig output. Enrolment keys and harness homes land here.
+testrig/out/
+
 # Editors and OS
 .idea/
 .vscode/
