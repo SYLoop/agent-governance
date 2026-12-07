@@ -216,10 +216,16 @@ func liveKill(agentURL string, spec Spec, binary string, env []string, dir strin
 		return failCheck(CheckLiveKill, "harness exited before the kill switch was engaged")
 	case <-time.After(500 * time.Millisecond):
 	}
+	if !runningProcess(cmd.Process.Pid) {
+		return failCheck(CheckLiveKill, "harness exited before the kill switch was engaged")
+	}
 	var started struct {
 		ID string `json:"id"`
 	}
 	if err := postAgent(agentURL+"/v1/sessions", map[string]any{"family": spec.ID, "pid": cmd.Process.Pid}, &started); err != nil {
+		if !runningProcess(cmd.Process.Pid) {
+			return failCheck(CheckLiveKill, "harness exited before the kill switch was engaged")
+		}
 		return failCheck(CheckLiveKill, err.Error())
 	}
 	if err := postAgent(agentURL+"/v1/stop", map[string]any{"scope": "session", "session_id": started.ID}, nil); err != nil {

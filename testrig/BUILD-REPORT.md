@@ -55,7 +55,7 @@ No harness API key was available. No live model call was attempted, and none was
 
 Inventory does not store a version. The rig records `--version` beside the scan.
 
-The credential-free kill is the harness process only when that process is still running 300ms after start. Otherwise it is `sleep`.
+The credential-free kill is the harness process only when that process is still running when the session is registered. `Wait` is not called before registration, because it reaps the pid and the agent can no longer read `/proc/<pid>/stat`. A harness that exits in that gap is `sleep`, and the detail says so. CI run 47755494620 failed Claude Code's kill for that reason before this change.
 
 Grok's one-shot flag `--single` and Antigravity's `--print` were read from those binaries' help and a no-credential invocation. Claude Code `-p`, OpenCode `run`, and Codex `exec --skip-git-repo-check` match those CLIs' help. A full live run with real keys has not been executed.
 

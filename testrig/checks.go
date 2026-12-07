@@ -353,6 +353,56 @@ func checkKill(agentURL, family, binary string) Check {
 	if err != nil {
 		return failCheck(CheckKill, err.Error())
 	}
+	// Wait reaps the process and removes /proc. Do that only after the agent
+	// has read the starttime. A harness that exits in this gap is a stand-in.
+	if !runningProcess(cmd.Process.Pid) {
+		_ = cmd.Wait()
+		return stopStandIn(agentURL, family, "harness exited before it could be registered")
+	}
+	result, gone := signalStop(agentURL, family, kind, cmd)
+	if gone {
+		return stopStandIn(agentURL, family, "harness exited before it could be registered")
+	}
+	return result
+}
+
+func stopStandIn(agentURL, family, why string) Check {
+	cmd := exec.Command("sleep", "120")
+	if err := cmd.Start(); err != nil {
+		return failCheck(CheckKill, why+": "+err.Error())
+	}
+	result, gone := signalStop(agentURL, family, "stand-in", cmd)
+	if gone {
+		return failCheck(CheckKill, why+"; stand-in also exited before registration")
+	}
+	if result.Status == StatusPass {
+		result.Detail = why + "; " + result.Detail
+	}
+	return result
+}
+
+// signalStop registers pid and stops that session. gone is true when pid
+// disappeared before registration, so the caller can use a stand-in.
+// Wait is not started until registration succeeds, because Wait reaps the
+// process and the agent then cannot read /proc/pid/stat.
+func signalStop(agentURL, family, kind string, cmd *exec.Cmd) (Check, bool) {
+	var started struct {
+		ID string `json:"id"`
+	}
+	if err := postAgent(agentURL+"/v1/sessions", map[string]any{"family": family, "pid": cmd.Process.Pid}, &started); err != nil {
+		alive := runningProcess(cmd.Process.Pid)
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		if !alive {
+			return Check{}, true
+		}
+		return failCheck(CheckKill, "session start: "+err.Error()), false
+	}
+	if started.ID == "" {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		return failCheck(CheckKill, "session start returned no id"), false
+	}
 	exited := make(chan struct{})
 	go func() {
 		_ = cmd.Wait()
@@ -362,23 +412,14 @@ func checkKill(agentURL, family, binary string) Check {
 		_ = cmd.Process.Kill()
 		<-exited
 	}()
-	var started struct {
-		ID string `json:"id"`
-	}
-	if err := postAgent(agentURL+"/v1/sessions", map[string]any{"family": family, "pid": cmd.Process.Pid}, &started); err != nil {
-		return failCheck(CheckKill, "session start: "+err.Error())
-	}
-	if started.ID == "" {
-		return failCheck(CheckKill, "session start returned no id")
-	}
 	if err := postAgent(agentURL+"/v1/stop", map[string]any{"scope": "session", "session_id": started.ID}, nil); err != nil {
-		return failCheck(CheckKill, "stop: "+err.Error())
+		return failCheck(CheckKill, "stop: "+err.Error()), false
 	}
 	select {
 	case <-exited:
-		return passCheck(CheckKill, "kill switch stopped pid "+fmt.Sprint(cmd.Process.Pid)+" ("+kind+")")
+		return passCheck(CheckKill, "kill switch stopped pid "+fmt.Sprint(cmd.Process.Pid)+" ("+kind+")"), false
 	case <-time.After(3 * time.Second):
-		return failCheck(CheckKill, kind+" pid "+fmt.Sprint(cmd.Process.Pid)+" still running after session stop")
+		return failCheck(CheckKill, kind+" pid "+fmt.Sprint(cmd.Process.Pid)+" still running after session stop"), false
 	}
 }
 

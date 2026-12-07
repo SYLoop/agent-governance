@@ -82,7 +82,9 @@ No performance claim. The run installed five harnesses and was not timed as a be
 
 ## Failures and negatives
 
-No failed check in the credential-free local run. Live checks were skipped. `live_mcp` is specified to fail when credentials are present, because a policy decision is not a launch refusal. CI has not been recorded in this file yet.
+No failed check in the credential-free local run. Live checks were skipped. `live_mcp` is specified to fail when credentials are present, because a policy decision is not a launch refusal.
+
+CI run https://github.com/yansigit/agent-governance/actions/runs/47755494620 on `7e71e07e76e79e9ce6ea69a9e6bc3ef923f2ad4a` failed `live-rig` and therefore `ci-gate`. Claude Code `kill` was `fail`: `session start: status 400 {"error":"invalid"}`. The harness was still running at the 300ms check, then exited; `Wait` reaped it before the agent could read `/proc/<pid>/stat`. The other four harnesses passed `detect`, `inventory`, `enforce`, `mcp`, and `kill` (stand-in). Every `live_*` check was `SKIPPED-NO-CREDENTIALS`. The registration now happens before `Wait`, and a process that disappears is a stand-in.
 
 ## Evidence
 

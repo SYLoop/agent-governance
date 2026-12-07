@@ -145,6 +145,24 @@ func TestCredentialsFileModeAndEnvOverride(t *testing.T) {
 	}
 }
 
+func TestReapedHarnessUsesStandIn(t *testing.T) {
+	agentURL := startRigAgent(t)
+	dead := exec.Command("sleep", "30")
+	if err := dead.Start(); err != nil {
+		t.Fatal(err)
+	}
+	_ = dead.Process.Kill()
+	_ = dead.Wait()
+	_, gone := signalStop(agentURL, "claude-code", "harness", dead)
+	if !gone {
+		t.Fatal("reaped pid was registered")
+	}
+	replaced := stopStandIn(agentURL, "claude-code", "harness exited before it could be registered")
+	if replaced.Status != StatusPass || !strings.Contains(replaced.Detail, "stand-in") {
+		t.Fatalf("stand-in = %s %s", replaced.Status, replaced.Detail)
+	}
+}
+
 func TestMergeEnvReplacesExisting(t *testing.T) {
 	got := MergeEnv([]string{"HOME=/real", "PATH=/usr/bin", "HOME=/also"}, "HOME=/rig")
 	if strings.Join(got, "\n") != "PATH=/usr/bin\nHOME=/rig" {
