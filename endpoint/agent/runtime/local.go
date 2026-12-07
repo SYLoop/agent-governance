@@ -14,9 +14,16 @@ import (
 func (a *Agent) handleStart(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Family string `json:"family"`
+		PID    int    `json:"pid"`
 	}
 	if !decode(w, r, &body) {
 		return
+	}
+	if body.PID != 0 {
+		if _, err := processStamp(body.PID); err != nil {
+			writeErr(w, http.StatusBadRequest, "invalid")
+			return
+		}
 	}
 	if tenant, endpoint := a.table.Blocked(); tenant || endpoint {
 		writeErr(w, http.StatusConflict, "blocked")
@@ -33,7 +40,11 @@ func (a *Agent) handleStart(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusServiceUnavailable, "control plane unavailable")
 		return
 	}
-	if err := a.table.Start(sess.ID, sess.Family, sess.StartedAt); err != nil {
+	if err := a.table.StartProcess(sess.ID, sess.Family, sess.StartedAt, body.PID); err != nil {
+		if errors.Is(err, ErrInvalid) {
+			writeErr(w, http.StatusBadRequest, "invalid")
+			return
+		}
 		writeErr(w, http.StatusConflict, "blocked")
 		return
 	}
