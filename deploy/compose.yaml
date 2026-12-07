@@ -38,6 +38,23 @@ services:
       retries: 20
     restart: unless-stopped
 
+  # In-memory ledger. The console calls it when CONSOLE_SPEND_URL is set.
+  spend:
+    build:
+      context: ..
+      dockerfile: deploy/images/spend/Dockerfile
+    environment:
+      SPEND_HTTP_ADDR: ":8080"
+    ports:
+      - "${SPEND_PORT:-8081}:8080"
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/spend", "healthcheck"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 10s
+    restart: unless-stopped
+
   # controlplane serves registry, policy, enrolment, kill switch, and events.
   api:
     build:
@@ -99,10 +116,14 @@ services:
       CONSOLE_BOOTSTRAP_EMAIL: ${CONSOLE_BOOTSTRAP_EMAIL:-admin@localhost}
       CONSOLE_BOOTSTRAP_PASSWORD: ${CONSOLE_BOOTSTRAP_PASSWORD:?CONSOLE_BOOTSTRAP_PASSWORD is required}
       CONSOLE_BOOTSTRAP_TENANT: ${CONSOLE_BOOTSTRAP_TENANT:-local}
+      CONSOLE_CONTROL_URL: http://api:8080
+      CONSOLE_SPEND_URL: http://spend:8080
     ports:
       - "${CONSOLE_PORT:-8088}:8080"
     depends_on:
       api:
+        condition: service_healthy
+      spend:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/login"]
