@@ -14,7 +14,7 @@ require (
 	github.com/yansigit/agent-governance/services/policy v0.0.0
 	github.com/yansigit/agent-governance/services/spend v0.0.0
 	github.com/yansigit/agent-governance/services/store v0.0.0
-	golang.org/x/crypto v0.46.0
+	golang.org/x/crypto v0.60.0
 )
 
 require (
@@ -23,6 +23,7 @@ require (
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
 	github.com/jackc/puddle/v2 v2.2.3 // indirect
+	github.com/klauspost/compress v1.20.5 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
 	github.com/prometheus/client_golang v1.25.0 // indirect
 	github.com/prometheus/client_model v0.6.3 // indirect
@@ -34,9 +35,9 @@ require (
 	github.com/yansigit/agent-governance/contracts/policy v0.0.0 // indirect
 	github.com/yansigit/agent-governance/contracts/redact v0.0.0 // indirect
 	github.com/yansigit/agent-governance/services/gateway v0.0.0 // indirect
-	golang.org/x/sync v0.23.0 // indirect
-	golang.org/x/sys v0.48.0 // indirect
-	golang.org/x/text v0.42.0 // indirect
+	golang.org/x/sync v0.25.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/text v0.44.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
 
