@@ -8,7 +8,7 @@ Self-host install for the control plane.
 | `uninstall.sh` | Remove containers, volumes, and `deploy/.local` |
 | `install-endpoint.sh` | Build the endpoint agent and enrol it with a token |
 | `uninstall-endpoint.sh` | Delete an endpoint's certificate state |
-| `compose.yaml` | API, gateway, console, PostgreSQL, Redis, and NATS. Policy and audit containers are behind the `split-workers` profile |
+| `compose.yaml` | API, gateway, console, PostgreSQL, Redis, NATS, and the OpenTelemetry stack (collector, Tempo, Prometheus, Loki, Grafana). Policy and audit containers are behind the `split-workers` profile |
 | `helm/agent-governance` | The same shape for a cluster |
 | `e2e/install_and_enrol.sh` | Clean install, enrolment, reuse, rotation, and revocation |
 

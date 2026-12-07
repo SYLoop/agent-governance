@@ -13,3 +13,8 @@ This chart is the cluster path. It does not mint an enrolment token.
 
 Policy evaluation and the audit log run in the api container.
 Redis and NATS are up for later services. Nothing in this chart reads them yet.
+{{- if and .Values.otel .Values.otel.enabled }}
+
+Grafana is anonymous Admin on svc/{{ include "ag.fullname" . }}-grafana port {{ .Values.otel.grafana.service.port }}.
+The Agent governance dashboard is provisioned from the chart. It reads Prometheus.
+{{- end }}

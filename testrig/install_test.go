@@ -12,7 +12,10 @@ func TestComposeDeclaresControlPlane(t *testing.T) {
 	services := mapValue(t, root, "services")
 	got := mapKeys(t, services)
 	slices.Sort(got)
-	want := []string{"api", "audit", "console", "gateway", "nats", "policy", "postgres", "redis"}
+	want := []string{
+		"api", "audit", "console", "gateway", "grafana", "loki", "nats",
+		"otel-collector", "policy", "postgres", "prometheus", "redis", "tempo",
+	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("compose services = %v, want %v", got, want)
 	}

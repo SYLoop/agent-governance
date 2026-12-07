@@ -52,6 +52,7 @@ spec:
                   key: app-dsn
             - name: GATEWAY_CA_FILE
               value: /var/lib/agent-governance/ca.crt
+            {{- include "ag.otelEnv" (dict "root" . "service" "api") | nindent 12 }}
           ports:
             - containerPort: 8080
           readinessProbe:
@@ -154,6 +155,7 @@ spec:
               value: http://{{ include "ag.fullname" . }}-api:8080
             - name: CONSOLE_SPEND_URL
               value: http://{{ include "ag.fullname" . }}-api:8080
+            {{- include "ag.otelEnv" (dict "root" . "service" "console") | nindent 12 }}
           ports:
             - containerPort: 8080
           readinessProbe:
