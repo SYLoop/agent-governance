@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"io"
 	"log"
@@ -9,6 +10,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/yansigit/agent-governance/observability"
 	"github.com/yansigit/agent-governance/services/spend"
 )
 
@@ -16,6 +18,11 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
 		os.Exit(runHealthcheck())
 	}
+	shutdown, err := observability.Install(context.Background(), "spend")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer func() { _ = shutdown(context.Background()) }()
 	table, err := loadPricing()
 	if err != nil {
 		log.Fatal(err)

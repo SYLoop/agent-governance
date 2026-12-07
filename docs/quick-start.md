@@ -103,6 +103,8 @@ helm upgrade --install agent-governance deploy/helm/agent-governance \
 
 Use a secret store you already run for those values. The chart's notes describe port-forward, a tenant, a token, and copying the CA out of the control-plane pod. The API and the gateway share that directory. Image names are `ghcr.io/yansigit/agent-governance/<api|gateway|console>:<git sha>`. Those images are published when `main` is updated, not from a pull request. Until then, load images you built yourself and set `image.tag`.
 
+Compose and Helm also start an OpenTelemetry Collector, Tempo, Prometheus, Loki, and Grafana. Grafana listens on port 3000 and signs in anonymously as Admin. The dashboard is "Agent governance". Set `otel.enabled=false` on the chart to leave that stack out. No Grafana password is stored in the chart or the compose file.
+
 ## What this install does not do
 
 - The console signs in with a local password. OIDC is advertised and does not create a session.

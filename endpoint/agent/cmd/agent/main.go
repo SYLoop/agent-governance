@@ -9,6 +9,7 @@ import (
 	"syscall"
 
 	"github.com/yansigit/agent-governance/endpoint/agent/runtime"
+	"github.com/yansigit/agent-governance/observability"
 )
 
 func main() {
@@ -27,6 +28,11 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	shutdown, err := observability.Install(ctx, "endpoint")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer func() { _ = shutdown(context.Background()) }()
 	agent, err := runtime.Start(ctx, runtime.Config{
 		ControlURL: *controlURL,
 		TenantID:   *tenant,

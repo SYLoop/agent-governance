@@ -19,6 +19,7 @@ import (
 	"github.com/yansigit/agent-governance/console/plane"
 	"github.com/yansigit/agent-governance/console/seed"
 	spendc "github.com/yansigit/agent-governance/contracts/spend"
+	"github.com/yansigit/agent-governance/observability"
 	"github.com/yansigit/agent-governance/services/api"
 	"github.com/yansigit/agent-governance/services/spend"
 	"github.com/yansigit/agent-governance/services/store"
@@ -26,6 +27,11 @@ import (
 
 func main() {
 	ctx := context.Background()
+	shutdown, err := observability.Install(ctx, "console")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer func() { _ = shutdown(context.Background()) }()
 	e2e := os.Getenv("CONSOLE_E2E_SEED") == "1"
 	admin := os.Getenv("GOVERNANCE_ADMIN_DATABASE_URL")
 	if admin == "" && e2e {
@@ -39,7 +45,6 @@ func main() {
 	if role == "" {
 		role = "governance_app"
 	}
-	var err error
 	if appDSN == "" {
 		appDSN, err = prepareAppRole(ctx, admin, role)
 		if err != nil {

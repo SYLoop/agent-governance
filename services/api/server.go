@@ -11,6 +11,7 @@ import (
 	"github.com/yansigit/agent-governance/contracts/inventory"
 	policyc "github.com/yansigit/agent-governance/contracts/policy"
 	"github.com/yansigit/agent-governance/contracts/registry"
+	"github.com/yansigit/agent-governance/observability"
 	"github.com/yansigit/agent-governance/services/audit"
 	"github.com/yansigit/agent-governance/services/gateway"
 	"github.com/yansigit/agent-governance/services/policy"
@@ -34,6 +35,7 @@ type Server struct {
 	Hub     *gateway.Hub
 	CAFile  string
 	Spend   http.Handler
+	traces  traceLinks
 }
 
 // NewServer returns a server. metrics may be nil; push metrics are then skipped.
@@ -101,7 +103,7 @@ func (s *Server) Handler() http.Handler {
 			mux.Handle(pattern, s.Spend)
 		}
 	}
-	return mux
+	return observability.Wrap("api", mux)
 }
 
 func (s *Server) now() time.Time {

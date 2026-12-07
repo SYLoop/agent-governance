@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/yansigit/agent-governance/endpoint/agent/enforce"
+	"github.com/yansigit/agent-governance/observability"
 )
 
 func main() {
@@ -51,6 +52,9 @@ func runDecide(args []string) int {
 }
 
 func runHook() int {
+	if shutdown, err := observability.Install(context.Background(), "endpoint"); err == nil {
+		defer func() { _ = shutdown(context.Background()) }()
+	}
 	raw, err := io.ReadAll(io.LimitReader(os.Stdin, 1<<20))
 	if err != nil {
 		return writeDeny("", "", "hook input could not be read")

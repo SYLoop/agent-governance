@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/yansigit/agent-governance/contracts/control"
+	"github.com/yansigit/agent-governance/observability"
 )
 
 // errConfirmationRequired is returned when a kill mutation is missing its
@@ -67,7 +68,7 @@ func newSpendAPI(base string) *SpendAPI {
 	if base == "" {
 		return nil
 	}
-	return &SpendAPI{Base: base, HTTP: &http.Client{Timeout: 10 * time.Second}}
+	return &SpendAPI{Base: base, HTTP: &http.Client{Timeout: 10 * time.Second, Transport: observability.Transport("console", nil)}}
 }
 
 // Rollup calls GET /v1/rollups for one group.
@@ -135,7 +136,7 @@ func newControlAPI(base string) *ControlAPI {
 	if base == "" {
 		return nil
 	}
-	return &ControlAPI{Base: base, HTTP: &http.Client{Timeout: 10 * time.Second}}
+	return &ControlAPI{Base: base, HTTP: &http.Client{Timeout: 10 * time.Second, Transport: observability.Transport("console", nil)}}
 }
 
 // ListKills calls GET /v1/tenants/{tenant}/kills.

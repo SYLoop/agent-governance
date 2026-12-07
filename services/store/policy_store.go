@@ -166,7 +166,7 @@ func (db *DB) Evaluate(ctx context.Context, tenantID, policyID string, version i
 	if err != nil {
 		return StoredDecision{}, err
 	}
-	decision, err := policy.Evaluate(ver.Document, action)
+	decision, err := policy.EvaluateContext(ctx, ver.Document, action)
 	if err != nil {
 		return StoredDecision{}, fmt.Errorf("%w: document", ErrInvalid)
 	}

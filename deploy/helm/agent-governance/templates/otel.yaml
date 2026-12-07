@@ -1,0 +1,318 @@
+{{- if and .Values.otel .Values.otel.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "ag.fullname" . }}-otel-collector
+data:
+  collector.yaml: |
+{{ .Files.Get "files/otel/collector.yaml" | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "ag.fullname" . }}-otel-tempo
+data:
+  tempo.yaml: |
+{{ .Files.Get "files/otel/tempo.yaml" | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "ag.fullname" . }}-otel-loki
+data:
+  loki.yaml: |
+{{ .Files.Get "files/otel/loki.yaml" | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "ag.fullname" . }}-otel-prometheus
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+    scrape_configs:
+      - job_name: otel-collector
+        static_configs:
+          - targets: ["{{ include "ag.fullname" . }}-otel:8889"]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "ag.fullname" . }}-otel-grafana
+data:
+  datasources.yaml: |
+{{ .Files.Get "files/otel/grafana/datasources.yaml" | indent 4 }}
+  dashboards.yaml: |
+{{ .Files.Get "files/otel/grafana/dashboards.yaml" | indent 4 }}
+  governance.json: |
+{{ .Files.Get "files/otel/grafana/dashboards/governance.json" | indent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ag.fullname" . }}-otel
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ include "ag.fullname" . }}-otel
+  template:
+    metadata:
+      labels:
+        app: {{ include "ag.fullname" . }}-otel
+    spec:
+      containers:
+        - name: collector
+          image: {{ .Values.otel.collector.image }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["--config=/etc/otel/collector.yaml"]
+          env:
+            - name: TEMPO_OTLP_ENDPOINT
+              value: {{ printf "%s-tempo:4317" (include "ag.fullname" .) | quote }}
+            - name: LOKI_OTLP_ENDPOINT
+              value: {{ printf "http://%s-loki:3100/otlp" (include "ag.fullname" .) | quote }}
+          ports:
+            - name: otlp-grpc
+              containerPort: 4317
+            - name: otlp-http
+              containerPort: 4318
+            - name: metrics
+              containerPort: 8889
+          volumeMounts:
+            - name: config
+              mountPath: /etc/otel/collector.yaml
+              subPath: collector.yaml
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "ag.fullname" . }}-otel-collector
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ag.fullname" . }}-otel
+spec:
+  selector:
+    app: {{ include "ag.fullname" . }}-otel
+  ports:
+    - name: otlp-grpc
+      port: 4317
+      targetPort: 4317
+    - name: otlp-http
+      port: 4318
+      targetPort: 4318
+    - name: metrics
+      port: 8889
+      targetPort: 8889
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ag.fullname" . }}-tempo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ include "ag.fullname" . }}-tempo
+  template:
+    metadata:
+      labels:
+        app: {{ include "ag.fullname" . }}-tempo
+    spec:
+      containers:
+        - name: tempo
+          image: {{ .Values.otel.tempo.image }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["-config.file=/etc/tempo/tempo.yaml"]
+          ports:
+            - name: otlp
+              containerPort: 4317
+            - name: http
+              containerPort: 3200
+          volumeMounts:
+            - name: config
+              mountPath: /etc/tempo/tempo.yaml
+              subPath: tempo.yaml
+            - name: data
+              mountPath: /var/tempo
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "ag.fullname" . }}-otel-tempo
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ag.fullname" . }}-tempo
+spec:
+  selector:
+    app: {{ include "ag.fullname" . }}-tempo
+  ports:
+    - name: otlp
+      port: 4317
+      targetPort: 4317
+    - name: http
+      port: 3200
+      targetPort: 3200
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ag.fullname" . }}-loki
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ include "ag.fullname" . }}-loki
+  template:
+    metadata:
+      labels:
+        app: {{ include "ag.fullname" . }}-loki
+    spec:
+      containers:
+        - name: loki
+          image: {{ .Values.otel.loki.image }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["-config.file=/etc/loki/loki.yaml"]
+          ports:
+            - name: http
+              containerPort: 3100
+          volumeMounts:
+            - name: config
+              mountPath: /etc/loki/loki.yaml
+              subPath: loki.yaml
+            - name: data
+              mountPath: /loki
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "ag.fullname" . }}-otel-loki
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ag.fullname" . }}-loki
+spec:
+  selector:
+    app: {{ include "ag.fullname" . }}-loki
+  ports:
+    - name: http
+      port: 3100
+      targetPort: 3100
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ag.fullname" . }}-prometheus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ include "ag.fullname" . }}-prometheus
+  template:
+    metadata:
+      labels:
+        app: {{ include "ag.fullname" . }}-prometheus
+    spec:
+      containers:
+        - name: prometheus
+          image: {{ .Values.otel.prometheus.image }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+          ports:
+            - name: http
+              containerPort: 9090
+          volumeMounts:
+            - name: config
+              mountPath: /etc/prometheus/prometheus.yml
+              subPath: prometheus.yml
+            - name: data
+              mountPath: /prometheus
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "ag.fullname" . }}-otel-prometheus
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ag.fullname" . }}-prometheus
+spec:
+  selector:
+    app: {{ include "ag.fullname" . }}-prometheus
+  ports:
+    - name: http
+      port: 9090
+      targetPort: 9090
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ag.fullname" . }}-grafana
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ include "ag.fullname" . }}-grafana
+  template:
+    metadata:
+      labels:
+        app: {{ include "ag.fullname" . }}-grafana
+    spec:
+      containers:
+        - name: grafana
+          image: {{ .Values.otel.grafana.image }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: PROMETHEUS_URL
+              value: {{ printf "http://%s-prometheus:9090" (include "ag.fullname" .) | quote }}
+            - name: TEMPO_URL
+              value: {{ printf "http://%s-tempo:3200" (include "ag.fullname" .) | quote }}
+            - name: LOKI_URL
+              value: {{ printf "http://%s-loki:3100" (include "ag.fullname" .) | quote }}
+            - name: GF_AUTH_ANONYMOUS_ENABLED
+              value: "true"
+            - name: GF_AUTH_ANONYMOUS_ORG_ROLE
+              value: Admin
+            - name: GF_USERS_ALLOW_SIGN_UP
+              value: "false"
+          ports:
+            - name: http
+              containerPort: 3000
+          volumeMounts:
+            - name: provisioning
+              mountPath: /etc/grafana/provisioning/datasources/datasources.yaml
+              subPath: datasources.yaml
+            - name: provisioning
+              mountPath: /etc/grafana/provisioning/dashboards/dashboards.yaml
+              subPath: dashboards.yaml
+            - name: provisioning
+              mountPath: /var/lib/grafana/dashboards/governance.json
+              subPath: governance.json
+      volumes:
+        - name: provisioning
+          configMap:
+            name: {{ include "ag.fullname" . }}-otel-grafana
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ag.fullname" . }}-grafana
+spec:
+  type: {{ .Values.otel.grafana.service.type }}
+  selector:
+    app: {{ include "ag.fullname" . }}-grafana
+  ports:
+    - name: http
+      port: {{ .Values.otel.grafana.service.port }}
+      targetPort: 3000
+{{- end }}

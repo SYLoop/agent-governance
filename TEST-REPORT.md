@@ -105,3 +105,9 @@ pattern ./...: directory prefix . does not contain modules listed in go.work or 
 FAIL	./... [setup failed]
 FAIL
 ```
+
+## WP3 — OpenTelemetry
+
+Date: 2026-12-07. The full write-up is `observability/TEST-REPORT.md`.
+
+`make fmt-check`, `make lint` (0 issues per module), and `make test` exited 0 on `wp3-otel` at `d76af0c`. `TestTraceSpansConsoleAPIEndpoint` ran inside the console module test. `TestSpanDropsSecretsPromptsAndToolPayloads` and `TestLogDropsSecretsAndPayloads` assert redaction. Perf smoke passed with the SDK on and with `OTEL_SDK_DISABLED=true`. Both stayed inside the smoke ceilings. Numbers are quoted in the package report. `make integration`, the browser e2e, the live rig, and the operator journeys were not re-run locally for this package. Grafana was not started.

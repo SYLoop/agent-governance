@@ -11,7 +11,10 @@ import (
 
 	auditc "github.com/yansigit/agent-governance/contracts/audit"
 	"github.com/yansigit/agent-governance/contracts/harness"
+	"github.com/yansigit/agent-governance/observability"
 	"github.com/yansigit/agent-governance/services/policy"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // Proposal is one tool call a harness is about to run.
@@ -78,6 +81,10 @@ type Engine struct {
 // budget decision when one is configured, and pauses on hold.
 // A failure of policy, budget, or audit denies the call.
 func (e *Engine) Enforce(ctx context.Context, p Proposal) (Outcome, error) {
+	ctx, span := observability.Start(ctx, "enforcement.decide",
+		attribute.String("governance.component", "enforcement"),
+	)
+	defer span.End()
 	p.Family = canonicalFamily(p.Family)
 	out := Outcome{
 		Final:     "deny",
@@ -94,6 +101,7 @@ func (e *Engine) Enforce(ctx context.Context, p Proposal) (Outcome, error) {
 	}
 	if e.Audit == nil || e.TenantID == "" {
 		out.Reason = "audit log is not configured"
+		observability.RecordEnforcement(ctx, "deny")
 		return out, errors.New(out.Reason)
 	}
 	if e.Kill != nil {
@@ -125,7 +133,7 @@ func (e *Engine) Enforce(ctx context.Context, p Proposal) (Outcome, error) {
 	class, matchPath := Classify(p.Tool, p.Command, p.Paths)
 	out.Class = class
 	out.Path = matchPath
-	decision, err := policy.Evaluate(snap.Document, policy.Action{
+	decision, err := policy.EvaluateContext(ctx, snap.Document, policy.Action{
 		CommandClass: class,
 		Tool:         p.Tool,
 		Model:        p.Model,
@@ -273,7 +281,23 @@ func (e *Engine) hold(ctx context.Context, out Outcome) (Outcome, error) {
 	return e.finish(ctx, "enforcement.decision", out)
 }
 
+func enforcementResult(out Outcome) string {
+	if out.Result == "pending" || out.Final == "hold" {
+		return "hold"
+	}
+	if out.Final == "allow" {
+		return "allow"
+	}
+	return "deny"
+}
+
 func (e *Engine) finish(ctx context.Context, action string, out Outcome) (Outcome, error) {
+	defer func() {
+		result := enforcementResult(out)
+		trace.SpanFromContext(ctx).SetAttributes(attribute.String("enforcement.result", result))
+		observability.RecordEnforcement(ctx, result)
+		observability.Info(ctx, "enforcement decision", "result", result)
+	}()
 	payload, err := json.Marshal(auditBody(out))
 	if err != nil {
 		out.Final = "deny"

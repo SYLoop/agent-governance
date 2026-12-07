@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/yansigit/agent-governance/observability"
 	"github.com/yansigit/agent-governance/services/api"
 	"github.com/yansigit/agent-governance/services/policy/metrics"
 	"github.com/yansigit/agent-governance/services/spend"
@@ -31,6 +32,11 @@ func main() {
 		log.Fatal("GOVERNANCE_ADMIN_DATABASE_URL and GOVERNANCE_APP_DATABASE_URL are required")
 	}
 	ctx := context.Background()
+	shutdown, err := observability.Install(ctx, "api")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer func() { _ = shutdown(context.Background()) }()
 	if err := store.Migrate(ctx, admin, role); err != nil {
 		log.Fatal(err)
 	}

@@ -14,6 +14,8 @@ import (
 
 	"github.com/yansigit/agent-governance/contracts/harness"
 	contract "github.com/yansigit/agent-governance/contracts/spend"
+	"github.com/yansigit/agent-governance/observability"
+	"go.opentelemetry.io/otel/attribute"
 )
 
 // Scope values select which usage a budget sums.
@@ -365,13 +367,23 @@ func (s *Service) ListBudgets(_ context.Context, tenantID string) ([]Budget, err
 // payload returns ErrConflict. API-key usage for a model that is not in the
 // pricing table returns ErrUnpriced and is not stored.
 func (s *Service) Ingest(ctx context.Context, ev contract.UsageEvent) (IngestResult, error) {
+	ctx, span := observability.Start(ctx, "spend.ingest", attribute.String("governance.component", "spend"))
+	defer span.End()
 	ev, err := canonicalize(ev)
 	if err != nil {
+		span.RecordError(err)
 		return IngestResult{}, err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.ingestLocked(ctx, ev, 0, false)
+	got, err := s.ingestLocked(ctx, ev, 0, false)
+	if err != nil {
+		span.RecordError(err)
+		return IngestResult{}, err
+	}
+	recordSpend(ctx, got)
+	observability.Info(ctx, "spend ingest", "priced", got.Priced, "duplicate", got.Duplicate)
+	return got, nil
 }
 
 // Record implements contracts/spend.Recorder. An endpoint event with the same
@@ -569,7 +581,11 @@ func rankOfState(state contract.State) int {
 // hold that an earlier ingest could not see (for example a budget created
 // after the usage landed).
 func (s *Service) Decide(ctx context.Context, q contract.DecisionQuery) (contract.Decision, error) {
+	ctx, span := observability.Start(ctx, "spend.decide", attribute.String("governance.component", "spend"))
+	defer span.End()
 	if err := q.Validate(); err != nil {
+		span.RecordError(err)
+		observability.RecordSpendDecision(ctx, "error")
 		return contract.Decision{}, err
 	}
 	if q.HarnessID != "" {
@@ -605,7 +621,11 @@ func (s *Service) Decide(ctx context.Context, q contract.DecisionQuery) (contrac
 			return contract.Decision{}, err
 		}
 	}
-	return s.decision(q, probe), nil
+	d := s.decision(q, probe)
+	span.SetAttributes(attribute.String("spend.action", string(d.Action)))
+	observability.RecordSpendDecision(ctx, string(d.Action))
+	observability.Info(ctx, "spend decision", "action", string(d.Action))
+	return d, nil
 }
 
 // GrantOverride lifts the hold on a budget for the period containing At.

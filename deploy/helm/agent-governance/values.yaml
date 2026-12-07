@@ -58,6 +58,25 @@ console:
     type: ClusterIP
     port: 8080
 
+# OpenTelemetry Collector, Tempo, Prometheus, Loki, and Grafana.
+# No password is set. Grafana signs in anonymously as Admin.
+# Set enabled to false to leave the API and console on the in-process SDK.
+otel:
+  enabled: true
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0
+  tempo:
+    image: grafana/tempo:2.10.10
+  loki:
+    image: grafana/loki:3.6.23
+  prometheus:
+    image: prom/prometheus:v3.16.0
+  grafana:
+    image: grafana/grafana:13.2.7
+    service:
+      type: ClusterIP
+      port: 3000
+
 # Policy and audit run inside the API process. Set enabled when those
 # workers ship as their own binaries. The chart then runs a health slot
 # under the same service name so the manifest has a place to land.

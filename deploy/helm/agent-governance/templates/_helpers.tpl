@@ -45,3 +45,12 @@ disable
 {{- define "ag.appURL" -}}
 {{- printf "postgres://%s:%s@%s:%s/%s?sslmode=%s" .Values.postgres.appUser (.Values.postgres.appPassword | urlquery) (include "ag.pgHost" .) (include "ag.pgPort" .) .Values.postgres.database (include "ag.pgSSL" .) -}}
 {{- end -}}
+
+{{- define "ag.otelEnv" -}}
+{{- if and .root.Values.otel .root.Values.otel.enabled }}
+- name: OTEL_EXPORTER_OTLP_ENDPOINT
+  value: {{ printf "http://%s-otel:4317" (include "ag.fullname" .root) | quote }}
+- name: OTEL_SERVICE_NAME
+  value: {{ .service | quote }}
+{{- end }}
+{{- end -}}

@@ -62,4 +62,8 @@ After merging `main` through `6869a1a` (spend tracking, the MCP allowlist, enfor
 
 ## Out of scope
 
-Enforcement, the kill switch, the MCP allowlist, and the console fleet UI are other wave-2 packages. This install names slots they can occupy. It does not implement them. OpenTelemetry, Cilium, and the Terragrunt customer install (WP1a) are later work.
+Enforcement, the kill switch, the MCP allowlist, and the console fleet UI are other wave-2 packages. This install names slots they can occupy. It does not implement them. Cilium and the Terragrunt customer install (WP1a) are later work.
+
+## WP3 — OpenTelemetry stack
+
+Date: 2026-12-07, on `wp3-otel`. Compose and the Helm chart now also start an OpenTelemetry Collector, Tempo, Prometheus, Loki, and Grafana. The API and the console export OTLP to the collector. Grafana signs in anonymously. No Grafana password is in the chart or the compose file. `otel.enabled` turns the chart resources off. Measurements, including collector 0.166.0 validate and a Tempo trace id, are in `observability/BUILD-REPORT.md`. This VM linted the chart (`1 chart(s) linted, 0 chart(s) failed`) and did not `docker compose up` the new services. The install-e2e job on the pull request is the compose check.

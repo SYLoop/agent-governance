@@ -189,3 +189,11 @@ Detail, including the failures from the first test run and what was not tested: 
 ## Out of scope
 
 Endpoint inventory and hooks, control-plane APIs, policy evaluation, audit log, console UI, Helm chart, Terragrunt modules, harness runners, image build, and registry publish. Those are later components. Gemini CLI was not scaffolded.
+
+## WP3 — OpenTelemetry
+
+Date: 2026-12-07. Branch `wp3-otel`, commits `84921f5`, `e040bb0`, `d76af0c`. The measurements are in `observability/BUILD-REPORT.md` and `observability/TEST-REPORT.md`.
+
+The control-plane API, policy engine, enforcement decisions, spend handler, kill-switch path, endpoint agent, and console export traces, metrics, and logs through `observability`. Trace context is W3C `traceparent` from the console client to the API and then to the endpoint. Compose and Helm add collector `0.166.0`, Tempo `2.10.10`, Prometheus `v3.16.0`, Loki `3.6.23`, and Grafana `13.2.7` with one dashboard. Grafana has no committed password.
+
+On this machine, perf smoke with the SDK on passed (`decision p50_ms=0.83`, `p95_ms=1.268`, `p99_ms=1.599`, `push_ms=3.657`, `audit per_sec=1342.96`, `kill p95_ms=5.387`). The same smoke with `OTEL_SDK_DISABLED=true` also passed. In-process overhead was `n=4000 noop_ns=5921 sdk_ns=6514 overhead_ns=593`. A local collector stored Tempo trace `2cf14b57ba11b70db775960a82ffc830` and a Loki line `kill engaged` that did not contain the prompt fixture. Grafana itself was not started. Datadog was not run.
