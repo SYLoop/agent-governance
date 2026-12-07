@@ -3,7 +3,7 @@
 Package: `testrig` and `endpoint/agent/runtime` (process signal on session stop)
 Component: WP0.5 component 10 — live-agent test rig
 Date: 2026-12-07
-Commit: rig implementation `c660c4729cd26832a2d7c3c88ad572b93a56eedf`; process signal `0df93e2321e74d13f297c0a24f52dccbb443d16f` on `wp05-live-rig`. CI links are not in this revision.
+Commit: rig implementation `c660c4729cd26832a2d7c3c88ad572b93a56eedf`; process signal `0df93e2321e74d13f297c0a24f52dccbb443d16f`; kill registration `d271ee45558af760ca063d880421b68c7ed6240b` on `wp05-live-rig`. The CI links below are for that commit.
 
 ## What was built
 
@@ -45,7 +45,9 @@ The database URL is the throwaway already used by `make integration`. The live-r
 
 ## Evidence
 
-Local summary: the `make live-rig` stdout captured in this environment (exit 0). JSON files were written under `testrig/out/`, which is gitignored because it holds enrolment keys. CI run URLs are not recorded in this revision.
+Local summary: the `make live-rig` stdout captured in this environment (exit 0). JSON files were written under `testrig/out/`, which is gitignored because it holds enrolment keys.
+
+CI on `d271ee45558af760ca063d880421b68c7ed6240b`: [run 47756382817](https://github.com/yansigit/agent-governance/actions/runs/47756382817). `live-rig` job: https://github.com/yansigit/agent-governance/actions/runs/47756382817/job/146420594233. GitGuardian: https://github.com/yansigit/agent-governance/runs/146420580093 (no secrets). The earlier run [47755494620](https://github.com/yansigit/agent-governance/actions/runs/47755494620) failed Claude Code's kill before registration was moved ahead of `Wait`.
 
 ## Honest negatives
 

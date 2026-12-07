@@ -3,11 +3,11 @@
 Package: `testrig`
 Component: WP0.5 component 10 — live-agent test rig
 Date: 2026-12-07
-Commit: rig implementation `c660c4729cd26832a2d7c3c88ad572b93a56eedf` on `wp05-live-rig`. CI links are not in this revision.
+Commit: `d271ee45558af760ca063d880421b68c7ed6240b` on `wp05-live-rig`. CI: https://github.com/yansigit/agent-governance/actions/runs/47756382817.
 
 ## Scope
 
-Unit tests of the rig, and one local credential-free run against installed harness binaries and a local Postgres. No live model call. No CI log is cited here.
+Unit tests of the rig, one local credential-free run, and the credential-free CI job on `d271ee45558af760ca063d880421b68c7ed6240b`. No live model call.
 
 ## Commands
 
@@ -82,10 +82,24 @@ No performance claim. The run installed five harnesses and was not timed as a be
 
 ## Failures and negatives
 
-No failed check in the credential-free local run. Live checks were skipped. `live_mcp` is specified to fail when credentials are present, because a policy decision is not a launch refusal.
+No failed check in the credential-free local run or in CI run [47756382817](https://github.com/yansigit/agent-governance/actions/runs/47756382817). Live checks were skipped. `live_mcp` is specified to fail when credentials are present, because a policy decision is not a launch refusal.
 
-CI run https://github.com/yansigit/agent-governance/actions/runs/47755494620 on `7e71e07e76e79e9ce6ea69a9e6bc3ef923f2ad4a` failed `live-rig` and therefore `ci-gate`. Claude Code `kill` was `fail`: `session start: status 400 {"error":"invalid"}`. The harness was still running at the 300ms check, then exited; `Wait` reaped it before the agent could read `/proc/<pid>/stat`. The other four harnesses passed `detect`, `inventory`, `enforce`, `mcp`, and `kill` (stand-in). Every `live_*` check was `SKIPPED-NO-CREDENTIALS`. The registration now happens before `Wait`, and a process that disappears is a stand-in.
+The earlier run [47755494620](https://github.com/yansigit/agent-governance/actions/runs/47755494620) on `7e71e07e76e79e9ce6ea69a9e6bc3ef923f2ad4a` failed `live-rig` and therefore `ci-gate`. Claude Code `kill` was `fail`: `session start: status 400 {"error":"invalid"}`. The harness was still running at the 300ms check, then exited; `Wait` reaped it before the agent could read `/proc/<pid>/stat`. Registration now happens before `Wait`.
+
+## CI result
+
+`make live-rig` in job https://github.com/yansigit/agent-governance/actions/runs/47756382817/job/146420594233 exited 0. Table from that log:
+
+| Harness | detect | inventory | enforce | mcp | kill | live_enforce | live_mcp | live_kill |
+|---|---|---|---|---|---|---|---|---|
+| `claude-code` | pass | pass | pass | pass | pass | SKIPPED-NO-CREDENTIALS | SKIPPED-NO-CREDENTIALS | SKIPPED-NO-CREDENTIALS |
+| `opencode` | pass | pass | pass | pass | pass | SKIPPED-NO-CREDENTIALS | SKIPPED-NO-CREDENTIALS | SKIPPED-NO-CREDENTIALS |
+| `codex` | pass | pass | pass | pass | pass | SKIPPED-NO-CREDENTIALS | SKIPPED-NO-CREDENTIALS | SKIPPED-NO-CREDENTIALS |
+| `grok` | pass | pass | pass | pass | pass | SKIPPED-NO-CREDENTIALS | SKIPPED-NO-CREDENTIALS | SKIPPED-NO-CREDENTIALS |
+| `agy` | pass | pass | pass | pass | pass | SKIPPED-NO-CREDENTIALS | SKIPPED-NO-CREDENTIALS | SKIPPED-NO-CREDENTIALS |
+
+Claude Code's kill detail was `harness` (pid 5538). OpenCode, Codex, Grok, and Antigravity were `stand-in`. Versions: Claude Code 2.1.337, OpenCode 2.4.5, Codex 0.174.0, Grok 2.0.13 (public 1.0.104), Antigravity 1.5.25.
 
 ## Evidence
 
-`go test` and golangci-lint output from this environment. `make live-rig` stdout, exit 0. The JSON results stayed in gitignored `testrig/out/`.
+`go test` and golangci-lint output from this environment. `make live-rig` stdout, exit 0. The JSON results stayed in gitignored `testrig/out/`. CI log: https://github.com/yansigit/agent-governance/actions/runs/47756382817/job/146420594233. GitGuardian: https://github.com/yansigit/agent-governance/runs/146420580093.
