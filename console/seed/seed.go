@@ -28,6 +28,11 @@ type Result struct {
 	Viewer      string `json:"viewer"`
 	Auditor     string `json:"auditor"`
 	BetaAdmin   string `json:"beta_admin"`
+	EndpointID  string `json:"endpoint_id"`
+	TeamID      string `json:"team_id"`
+	PolicyID    string `json:"policy_id"`
+	ControlURL  string `json:"control_url,omitempty"`
+	SpendURL    string `json:"spend_url,omitempty"`
 }
 
 // Run creates two tenants, four Alpha roles, one Beta admin, inventory,
@@ -63,7 +68,7 @@ func Run(ctx context.Context, db *store.DB, acc accounts.Store, cat *catalog.Cat
 		return Result{}, err
 	}
 	ep, err := db.EnrollEndpoint(ctx, alpha.ID, "seed", registry.NewEndpoint{
-		Hostname: "alpha-workstation", OS: "linux", EndpointVersion: "0.1.0",
+		Hostname: "alpha-workstation", OS: "linux", EndpointVersion: "0.1.0", TeamID: "platform",
 	}, now)
 	if err != nil {
 		return Result{}, err
@@ -78,12 +83,16 @@ func Run(ctx context.Context, db *store.DB, acc accounts.Store, cat *catalog.Cat
 	}}, now); err != nil {
 		return Result{}, err
 	}
-	if _, _, err := db.CreatePolicy(ctx, alpha.ID, out.Admin, "guard", policy.Document{
+	out.EndpointID = ep.ID
+	out.TeamID = "platform"
+	pol, _, err := db.CreatePolicy(ctx, alpha.ID, out.Admin, "guard", policy.Document{
 		Default: policy.EffectDeny,
 		Rules:   []policy.Rule{{Effect: policy.EffectDeny, CommandClass: "terraform-destroy"}},
-	}, now); err != nil {
+	}, now)
+	if err != nil {
 		return Result{}, err
 	}
+	out.PolicyID = pol.ID
 	if _, err := cat.Enqueue(catalog.Approval{
 		TenantID: alpha.ID, Summary: "terraform destroy in prod", CommandClass: "terraform-destroy", Repo: "example/prod",
 	}); err != nil {

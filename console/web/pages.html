@@ -142,6 +142,7 @@
     <label>Effect
       <select name="effect"><option value="deny">deny</option><option value="hold">hold</option><option value="allow">allow</option></select>
     </label>
+    {{template "policyExtras" .}}
     <button type="submit">Save policy</button>
   </form>
   {{end}}
@@ -158,6 +159,30 @@
           <li>No rules. The default applies.</li>
         {{end}}
         </ul>
+        {{if .Document.MCP}}
+        <div class="mcp-allowlist">
+          <p>MCP allowlist. Unknown servers are {{if .Document.MCP.UnknownMode}}{{.Document.MCP.UnknownMode}}{{else}}deny{{end}}.</p>
+          <ul>
+          {{range .Document.MCP.Servers}}
+            <li>{{if .Command}}{{.Command}}{{else if .URL}}{{.URL}}{{else}}{{.Package}}{{end}} {{.Name}}</li>
+          {{else}}
+            <li>No servers. An unknown server follows the unknown mode.</li>
+          {{end}}
+          </ul>
+        </div>
+        {{end}}
+        {{if .Document.Models}}
+        <div class="model-policy">
+          <p>Model policy default {{if .Document.Models.Default}}{{.Document.Models.Default}}{{else}}deny{{end}}.</p>
+          <ul>
+          {{range .Document.Models.Rules}}
+            <li>{{.Effect}} {{.Harness}} {{.Model}} {{.Provider}}</li>
+          {{else}}
+            <li>No model rules. The default applies.</li>
+          {{end}}
+          </ul>
+        </div>
+        {{end}}
       </article>
     {{end}}
     {{if .CanWritePol}}
@@ -172,6 +197,7 @@
       <label>Effect
         <select name="effect"><option value="deny">deny</option><option value="hold">hold</option><option value="allow">allow</option></select>
       </label>
+      {{template "policyExtras" .}}
       <button type="submit">Save version</button>
     </form>
     {{end}}
@@ -229,14 +255,16 @@
   </form>
   <div class="table-wrap" id="audit-table">
   <table>
-    <thead><tr><th>Seq</th><th>Actor</th><th>Action</th><th>Target</th><th>Payload</th></tr></thead>
+    <thead><tr><th>Seq</th><th>Actor</th><th>Action</th><th>Target</th><th>Decision</th><th>Payload</th></tr></thead>
     <tbody>
     {{range .AuditRows}}
       <tr>
-        <td>{{.ChainSeq}}</td><td>{{.Actor}}</td><td>{{.Action}}</td><td>{{.Target}}</td><td><code>{{.PayloadText}}</code></td>
+        <td>{{.ChainSeq}}</td><td>{{.Actor}}</td><td>{{.Action}}</td><td>{{.Target}}</td>
+        <td class="decision">{{if .Decision}}{{.Decision}}{{if .Reason}} — {{.Reason}}{{end}}{{end}}</td>
+        <td><code>{{.PayloadText}}</code></td>
       </tr>
     {{else}}
-      <tr><td colspan="5">No matching audit rows.</td></tr>
+      <tr><td colspan="6">No matching audit rows.</td></tr>
     {{end}}
     </tbody>
   </table>
@@ -247,7 +275,86 @@
   <h1>Spend</h1>
   <div id="spend-panel">
   {{if .Spend.Connected}}
-    <p class="banner ok">Spend reader connected.</p>
+    <p class="banner ok" id="spend-status">Spend service connected.</p>
+    {{if .Spend.Agents}}
+    <h2>Spend by agent</h2>
+    <div class="table-wrap" id="spend-agents">
+    <table>
+      <thead><tr><th>Agent</th><th>Cost USD</th><th>Input tokens</th><th>Output tokens</th></tr></thead>
+      <tbody>
+      {{range .Spend.Agents}}
+        <tr><td>{{.Key}}</td><td>{{.CostUSD}}</td><td>{{.InputTokens}}</td><td>{{.OutputTokens}}</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+    </div>
+    {{else}}
+    <p id="spend-agents">No agent usage in this period.</p>
+    {{end}}
+    {{if .Spend.Teams}}
+    <h2>Spend by team</h2>
+    <div class="table-wrap" id="spend-teams">
+    <table>
+      <thead><tr><th>Team</th><th>Cost USD</th><th>Input tokens</th><th>Output tokens</th></tr></thead>
+      <tbody>
+      {{range .Spend.Teams}}
+        <tr><td>{{.Key}}</td><td>{{.CostUSD}}</td><td>{{.InputTokens}}</td><td>{{.OutputTokens}}</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+    </div>
+    {{else}}
+    <p id="spend-teams">No team usage in this period.</p>
+    {{end}}
+    <h2>Caps</h2>
+    <div class="table-wrap" id="spend-budgets">
+    <table>
+      <thead><tr><th>Scope</th><th>Period</th><th>Cap USD</th><th></th></tr></thead>
+      <tbody>
+      {{range .Spend.Budgets}}
+        <tr>
+          <td>{{.Scope}} {{.ScopeID}}</td><td>{{.Period}}</td><td>{{.CapUSD}}</td>
+          <td>
+          {{if $.CanSpend}}
+          <form method="post" action="/spend/budgets" class="inline">
+            <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+            <input type="hidden" name="id" value="{{.ID}}">
+            <label>New cap <input name="cap_usd" value="{{.CapUSD}}" required></label>
+            <label>Warn percent <input name="warn_percent" value="{{.WarnPercent}}"></label>
+            <button type="submit">Update cap</button>
+          </form>
+          {{end}}
+          </td>
+        </tr>
+      {{else}}
+        <tr><td colspan="4">No caps yet.</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+    </div>
+    {{if .CanSpend}}
+    <form method="post" action="/spend/budgets" class="stack" id="spend-new-cap">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <h2>Set a cap</h2>
+      <label>Budget scope
+        <select name="scope">
+          <option value="team">team</option>
+          <option value="harness">agent</option>
+          <option value="tenant">fleet</option>
+          <option value="endpoint">endpoint</option>
+          <option value="user">user</option>
+        </select>
+      </label>
+      <label>Budget scope id <input name="scope_id" placeholder="empty for fleet"></label>
+      <label>Period
+        <select name="period"><option value="month">month</option><option value="day">day</option></select>
+      </label>
+      <label>Cap USD <input name="cap_usd" required></label>
+      <label>Warn percent <input name="warn_percent" value="80"></label>
+      <button type="submit">Save cap</button>
+    </form>
+    {{end}}
+    {{if .Spend.Statuses}}
     <table>
       <thead><tr><th>Scope</th><th>Period</th><th>Spent</th><th>Cap</th><th>State</th><th>Metered</th></tr></thead>
       <tbody>
@@ -258,6 +365,7 @@
       {{end}}
       </tbody>
     </table>
+    {{end}}
   {{else}}
     <p class="stub">{{.Spend.Note}}</p>
   {{end}}
@@ -266,11 +374,12 @@
 
 {{if eq .Page "kill"}}
   <h1>Kill switch</h1>
-  <p class="stub">This page keeps one console-local switch (tenant, user, or endpoint) and appends it to the audit chain. It does not call the control-plane kill API, so machines are not stopped yet.</p>
   <div id="kill-panel">
-  {{if .Kill.Engaged}}
+  {{if not .Kill.Wired}}
+  <p class="stub">This page keeps one console-local switch (tenant, user, or endpoint) and appends it to the audit chain. It does not call the control-plane kill API, so machines are not stopped yet.</p>
+  {{if .Kill.Legacy.Engaged}}
     <p class="banner bad">Kill switch is engaged.</p>
-    <p>Scope {{.Kill.Scope}} {{.Kill.ScopeID}}. {{.Kill.Note}}</p>
+    <p>Scope {{.Kill.Legacy.Scope}} {{.Kill.Legacy.ScopeID}}. {{.Kill.Legacy.Note}}</p>
   {{else}}
     <p class="banner ok">Kill switch is released.</p>
   {{end}}
@@ -288,6 +397,103 @@
   {{else}}
     <p>Only an admin can engage the kill switch.</p>
   {{end}}
+  {{else}}
+  <p class="lede">Engaging a switch calls the control plane. Fleet stops the tenant, team stops that team's agents, and agent stops one endpoint.</p>
+  {{if .Kill.Engaged}}
+    <p class="banner bad" id="kill-state">A kill switch is engaged.</p>
+  {{else}}
+    <p class="banner ok" id="kill-state">No kill switch is engaged.</p>
+  {{end}}
+  {{if .Kill.Pending}}
+    <form method="post" action="/kill-switch" class="stack" id="kill-confirm">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <input type="hidden" name="confirmed" value="yes">
+      <input type="hidden" name="engaged" value="{{if eq .Kill.Action "engage"}}true{{else}}false{{end}}">
+      <input type="hidden" name="scope" value="{{.Kill.Scope}}">
+      <input type="hidden" name="scope_id" value="{{.Kill.ScopeID}}">
+      <input type="hidden" name="reason" value="{{.Kill.Reason}}">
+      <input type="hidden" name="id" value="{{.Kill.CommandID}}">
+      <p>Confirm {{.Kill.Action}} of the {{.Kill.Label}} kill switch{{if .Kill.ScopeID}} for {{.Kill.ScopeID}}{{end}}{{if .Kill.Reason}}. Reason: {{.Kill.Reason}}{{end}}.</p>
+      <button type="submit">Confirm {{.Kill.Action}}</button>
+      <a href="/kill-switch">Cancel</a>
+    </form>
+  {{else}}
+  <div class="table-wrap" id="kill-list">
+  <table>
+    <thead><tr><th>Scope</th><th>Id</th><th>Reason</th><th>State</th><th></th></tr></thead>
+    <tbody>
+    {{range .Kill.Commands}}
+      <tr>
+        <td>{{.Scope}}</td><td>{{.ScopeID}}</td><td>{{.Reason}}</td>
+        <td>{{if .ReleasedAt}}released{{else}}engaged{{end}}</td>
+        <td>
+        {{if and (not .ReleasedAt) $.CanKill}}
+        <form method="post" action="/kill-switch" class="inline">
+          <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+          <input type="hidden" name="engaged" value="false">
+          <input type="hidden" name="id" value="{{.ID}}">
+          <button type="submit" name="review" value="release">Review release</button>
+        </form>
+        {{end}}
+        </td>
+      </tr>
+    {{else}}
+      <tr><td colspan="5">No kill switches.</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{if .CanKill}}
+    <form method="post" action="/kill-switch" class="stack" id="kill-engage">
+      <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+      <input type="hidden" name="engaged" value="true">
+      <label>Scope
+        <select name="scope">
+          <option value="tenant">Fleet</option>
+          <option value="team">Team</option>
+          <option value="endpoint">Agent</option>
+        </select>
+      </label>
+      <label>Scope id <input name="scope_id" placeholder="team id or endpoint id"></label>
+      <label>Reason <input name="reason"></label>
+      <button type="submit" name="review" value="engage">Review</button>
+    </form>
+  {{else}}
+    <p>Only an admin can engage the kill switch.</p>
+  {{end}}
+  {{end}}
+  {{end}}
   </div>
 {{end}}
+{{end}}
+
+{{define "policyExtras"}}
+  <fieldset class="stack">
+    <legend>MCP allowlist</legend>
+    <label><input type="checkbox" name="mcp_enabled" value="true"> Enable MCP allowlist</label>
+    <label>Unknown server
+      <select name="mcp_unknown_mode"><option value="deny">deny</option><option value="flag">flag</option></select>
+    </label>
+    <label>Rug pull
+      <select name="mcp_rug_pull_mode"><option value="block">block</option><option value="flag">flag</option></select>
+    </label>
+    <label>Allowed command <input name="mcp_command" placeholder="npx allowed-fs"></label>
+    <label>Allowed URL <input name="mcp_url"></label>
+    <label>Allowed package <input name="mcp_package"></label>
+    <label>Name <input name="mcp_name"></label>
+    <label>Toolset hash <input name="mcp_toolset_hash"></label>
+  </fieldset>
+  <fieldset class="stack">
+    <legend>Model policy</legend>
+    <label><input type="checkbox" name="models_enabled" value="true"> Enable model policy</label>
+    <label>Default
+      <select name="model_default"><option value="deny">deny</option><option value="allow">allow</option></select>
+    </label>
+    <label>Harness <input name="model_harness" placeholder="grok"></label>
+    <label>Model <input name="model_pattern" placeholder="example-fast"></label>
+    <label>Provider <input name="model_provider"></label>
+    <label>Effect
+      <select name="model_effect"><option value="allow">allow</option><option value="deny">deny</option></select>
+    </label>
+  </fieldset>
 {{end}}

@@ -21,6 +21,7 @@ import (
 	"github.com/yansigit/agent-governance/contracts/registry"
 	"github.com/yansigit/agent-governance/contracts/spend"
 	"github.com/yansigit/agent-governance/services/policy"
+	spendapi "github.com/yansigit/agent-governance/services/spend"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -44,9 +45,36 @@ type world struct {
 	policyID string
 	approval string
 	emails   map[rbac.Role]string
+	spendURL string
+}
+
+const examplePricing = `{
+  "models": [
+    {"model": "example-fast", "input_usd_per_mtok": "1.00", "output_usd_per_mtok": "2.00", "cache_usd_per_mtok": "0.10"}
+  ]
+}`
+
+func startSpend(t *testing.T) *httptest.Server {
+	t.Helper()
+	table, err := spendapi.ParsePricing([]byte(examplePricing))
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc, err := spendapi.New(table, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(spendapi.Handler(svc))
+	t.Cleanup(ts.Close)
+	return ts
 }
 
 func newWorld(t *testing.T, reader spend.Reader) *world {
+	t.Helper()
+	return newWorldAt(t, reader, true, "")
+}
+
+func newWorldAt(t *testing.T, reader spend.Reader, wireSpend bool, controlURL string) *world {
 	t.Helper()
 	accounts.HashCost = bcrypt.MinCost
 	ctx := context.Background()
@@ -90,13 +118,22 @@ func newWorld(t *testing.T, reader spend.Reader) *world {
 	if err := cat.Ingest(tenantB, endpointB, sampleReport("beta-secret-mcp")); err != nil {
 		t.Fatal(err)
 	}
-	srv, err := console.New(console.Deps{Accounts: acc, Plane: mem, Catalog: cat, Spend: reader, Now: func() time.Time { return now }})
+	var spendURL string
+	if wireSpend {
+		spendURL = startSpend(t).URL
+		reader = nil
+	}
+	srv, err := console.New(console.Deps{
+		Accounts: acc, Plane: mem, Catalog: cat, Spend: reader,
+		SpendURL: spendURL, ControlURL: controlURL,
+		Now: func() time.Time { return now },
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
-	return &world{srv: ts, mem: mem, cat: cat, policyID: pol.ID, approval: hold.ID, emails: emails}
+	return &world{srv: ts, mem: mem, cat: cat, policyID: pol.ID, approval: hold.ID, emails: emails, spendURL: spendURL}
 }
 
 func sampleReport(name string) inventory.Report {
@@ -223,6 +260,7 @@ func apiRoutes(endpointID, policyID, approvalID string) []route {
 		{name: "audit-verify", method: http.MethodPost, path: "/api/audit/verify", perm: access.AuditVerify, ok: http.StatusOK},
 		{name: "audit-export", method: http.MethodPost, path: "/api/audit/export?format=jsonl", perm: access.AuditExport, ok: http.StatusOK},
 		{name: "spend", method: http.MethodGet, path: "/api/spend", perm: access.SpendRead, ok: http.StatusOK},
+		{name: "spend-write", method: http.MethodPost, path: "/api/spend/budgets", perm: access.SpendWrite, ok: http.StatusCreated, body: map[string]string{"scope": "team", "scope_id": "platform", "period": "month", "cap_usd": "10.00", "warn_percent": "80"}},
 		{name: "kill-read", method: http.MethodGet, path: "/api/kill-switch", perm: access.KillRead, ok: http.StatusOK},
 		{name: "kill-write", method: http.MethodPost, path: "/api/kill-switch", perm: access.KillWrite, ok: http.StatusOK, body: map[string]any{"engaged": true, "scope": "tenant", "note": "stop"}},
 		{name: "account-write", method: http.MethodPost, path: "/api/accounts", perm: access.AccountWrite, ok: http.StatusCreated, body: map[string]string{"email": "new-person@alpha.test", "role": "viewer", "password": loginFixture(), "idp_subject": "oidc-new"}},
@@ -428,14 +466,14 @@ func TestTamperedChainFailsVerification(t *testing.T) {
 }
 
 func TestSpendDisconnectedAndConnected(t *testing.T) {
-	w := newWorld(t, nil)
+	w := newWorldAt(t, nil, false, "")
 	c := login(t, w.srv.URL, w.emails[rbac.Viewer])
 	status, body, _ := c.do(http.MethodGet, "/api/spend", nil, nil)
 	if status != http.StatusOK || !strings.Contains(string(body), `"connected":false`) || !strings.Contains(string(body), "not metered") {
 		t.Fatalf("disconnected %d %s", status, body)
 	}
 	fake := &fakeSpend{want: tenantA}
-	connected := newWorld(t, fake)
+	connected := newWorldAt(t, fake, false, "")
 	c = login(t, connected.srv.URL, connected.emails[rbac.Admin])
 	status, body, _ = c.do(http.MethodGet, "/api/spend", nil, nil)
 	if status != http.StatusOK || !strings.Contains(string(body), `"connected":true`) || !strings.Contains(string(body), "3.50") {
@@ -519,8 +557,8 @@ func TestHTMLWalkthrough(t *testing.T) {
 		t.Fatalf("mcp %d", status)
 	}
 	status, body = page(http.MethodGet, "/spend", "")
-	if status != http.StatusOK || !strings.Contains(body, "not metered") {
-		t.Fatalf("spend page missing the gap note")
+	if status != http.StatusOK || !strings.Contains(body, "Spend service connected.") || !strings.Contains(body, "Set a cap") {
+		t.Fatalf("spend page %d %s", status, body)
 	}
 	viewer := login(t, w.srv.URL, w.emails[rbac.Viewer])
 	vreq, err := http.NewRequest(http.MethodGet, w.srv.URL+"/audit", nil)

@@ -6,9 +6,11 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/yansigit/agent-governance/console/catalog"
 	"github.com/yansigit/agent-governance/console/plane"
+	"github.com/yansigit/agent-governance/contracts/control"
 	"github.com/yansigit/agent-governance/contracts/inventory"
 	"github.com/yansigit/agent-governance/contracts/spend"
 	"github.com/yansigit/agent-governance/services/audit"
@@ -26,12 +28,17 @@ type auditJSON struct {
 	PrevHash    string          `json:"prev_hash"`
 	Hash        string          `json:"hash"`
 	PayloadText string          `json:"-"`
+	Decision    string          `json:"decision,omitempty"`
+	Reason      string          `json:"reason,omitempty"`
 }
 
 type spendJSON struct {
 	Connected bool           `json:"connected"`
-	Note      string         `json:"note"`
-	Statuses  []spend.Status `json:"statuses"`
+	Note      string         `json:"note,omitempty"`
+	Statuses  []spend.Status `json:"statuses,omitempty"`
+	Agents    []SpendRollup  `json:"agents,omitempty"`
+	Teams     []SpendRollup  `json:"teams,omitempty"`
+	Budgets   []SpendBudget  `json:"budgets,omitempty"`
 }
 
 func (s *Server) apiEndpoints(w http.ResponseWriter, r *http.Request, sess session) {
@@ -141,6 +148,10 @@ func decodePolicy(w http.ResponseWriter, r *http.Request, needName bool) (string
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid json"})
 		return "", policy.Document{}, false
 	}
+	if err := policy.Validate(doc); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid"})
+		return "", policy.Document{}, false
+	}
 	if needName && strings.TrimSpace(meta.Name) == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid"})
 		return "", policy.Document{}, false
@@ -235,13 +246,52 @@ func auditViews(entries []audit.Entry) []auditJSON {
 			raw, _ := json.Marshal(text)
 			payload = raw
 		}
+		effect, reason := decisionSummary(e.Action, e.Payload)
 		out = append(out, auditJSON{
 			ID: e.ID, ChainSeq: e.ChainSeq, TSUnixNano: e.TSUnixNano, Actor: e.Actor,
 			Action: e.Action, Target: e.Target, Payload: payload, PayloadText: text,
 			PrevHash: audit.Hex(e.PrevHash), Hash: audit.Hex(e.Hash),
+			Decision: effect, Reason: reason,
 		})
 	}
 	return out
+}
+
+func decisionSummary(action string, payload []byte) (string, string) {
+	switch action {
+	case "policy.decide.mcp", "policy.decide.model":
+	default:
+		return "", ""
+	}
+	var body struct {
+		Decisions []struct {
+			Effect string `json:"effect"`
+			Reason string `json:"reason"`
+		} `json:"decisions"`
+	}
+	if err := json.Unmarshal(payload, &body); err != nil || len(body.Decisions) == 0 {
+		return "", ""
+	}
+	effects := make([]string, 0, len(body.Decisions))
+	reasons := make([]string, 0, len(body.Decisions))
+	for _, d := range body.Decisions {
+		effects = append(effects, displayEffect(d.Effect))
+		if d.Reason != "" {
+			reasons = append(reasons, d.Reason)
+		}
+	}
+	return strings.Join(effects, ", "), strings.Join(reasons, ", ")
+}
+
+func displayEffect(effect string) string {
+	switch effect {
+	case "allow", "allowed":
+		return "allowed"
+	case "deny", "blocked":
+		return "blocked"
+	default:
+		return effect
+	}
 }
 
 func (s *Server) apiVerify(w http.ResponseWriter, r *http.Request, sess session) {
@@ -287,41 +337,176 @@ func writeExport(w http.ResponseWriter, format string, body []byte, proof audit.
 }
 
 func (s *Server) apiSpend(w http.ResponseWriter, r *http.Request, sess session) {
-	writeJSON(w, http.StatusOK, s.spendView(r, sess.TenantID))
+	view, err := s.spendView(r, sess.TenantID)
+	if err != nil {
+		s.writeErr(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, view)
 }
 
-func (s *Server) spendView(r *http.Request, tenantID string) spendJSON {
+func (s *Server) apiSpendWrite(w http.ResponseWriter, r *http.Request, sess session) {
+	var body SpendBudget
+	if !decodeJSON(w, r, &body) {
+		return
+	}
+	body.TenantID = sess.TenantID
+	got, err := s.writeBudget(r, body)
+	if err != nil {
+		s.writeErr(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, got)
+}
+
+func (s *Server) apiSpendUpdate(w http.ResponseWriter, r *http.Request, sess session) {
+	var body SpendBudget
+	if !decodeJSON(w, r, &body) {
+		return
+	}
+	body.TenantID = sess.TenantID
+	body.ID = r.PathValue("id")
+	got, err := s.writeBudget(r, body)
+	if err != nil {
+		s.writeErr(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, got)
+}
+
+func (s *Server) writeBudget(r *http.Request, body SpendBudget) (SpendBudget, error) {
+	if s.spendAPI == nil {
+		return SpendBudget{}, errUpstream
+	}
+	if strings.TrimSpace(body.Period) == "" {
+		body.Period = "month"
+	}
+	if body.Scope == "tenant" {
+		body.ScopeID = ""
+	}
+	if body.ID != "" {
+		return s.spendAPI.UpdateBudget(r.Context(), body.ID, body)
+	}
+	return s.spendAPI.CreateBudget(r.Context(), body)
+}
+
+func (s *Server) spendView(r *http.Request, tenantID string) (spendJSON, error) {
 	const note = "Spend tracking lives in its own service. This process has no ledger wired in, so amounts are not metered."
+	if s.spendAPI != nil {
+		now := s.clock()
+		from := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
+		to := from.AddDate(0, 1, 0)
+		agents, err := s.spendAPI.Rollup(r.Context(), tenantID, "harness", from, to)
+		if err != nil {
+			return spendJSON{}, err
+		}
+		teams, err := s.spendAPI.Rollup(r.Context(), tenantID, "team", from, to)
+		if err != nil {
+			return spendJSON{}, err
+		}
+		budgets, err := s.spendAPI.ListBudgets(r.Context(), tenantID)
+		if err != nil {
+			return spendJSON{}, err
+		}
+		return spendJSON{Connected: true, Agents: agents, Teams: teams, Budgets: budgets}, nil
+	}
 	if s.spend == nil {
-		return spendJSON{Note: note, Statuses: []spend.Status{}}
+		return spendJSON{Note: note}, nil
 	}
 	st, err := s.spend.Status(r.Context(), tenantID, "tenant", tenantID, "month")
 	if err != nil {
-		return spendJSON{Note: note, Statuses: []spend.Status{}}
+		return spendJSON{Note: note}, nil
 	}
-	return spendJSON{Connected: true, Statuses: []spend.Status{st}}
+	return spendJSON{Connected: true, Statuses: []spend.Status{st}}, nil
 }
 
 func (s *Server) apiKill(w http.ResponseWriter, r *http.Request, sess session) {
-	writeJSON(w, http.StatusOK, s.catalog.Kill(sess.TenantID))
+	if s.controlAPI == nil {
+		writeJSON(w, http.StatusOK, s.catalog.Kill(sess.TenantID))
+		return
+	}
+	page, err := s.killSnapshot(r, sess)
+	if err != nil {
+		s.writeErr(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, page)
 }
 
 func (s *Server) apiKillPost(w http.ResponseWriter, r *http.Request, sess session) {
 	var body struct {
-		Engaged bool   `json:"engaged"`
-		Scope   string `json:"scope"`
-		ScopeID string `json:"scope_id"`
-		Note    string `json:"note"`
+		Engaged   bool   `json:"engaged"`
+		Scope     string `json:"scope"`
+		ScopeID   string `json:"scope_id"`
+		Note      string `json:"note"`
+		Reason    string `json:"reason"`
+		ID        string `json:"id"`
+		Confirmed bool   `json:"confirmed"`
 	}
 	if !decodeJSON(w, r, &body) {
 		return
 	}
-	state, err := s.setKill(r, sess, body.Engaged, body.Scope, body.ScopeID, body.Note)
+	reason := strings.TrimSpace(body.Reason)
+	if reason == "" {
+		reason = strings.TrimSpace(body.Note)
+	}
+	if s.controlAPI != nil {
+		if !body.Confirmed {
+			s.writeErr(w, r, errConfirmationRequired)
+			return
+		}
+		if err := s.applyKill(r, sess, body.Engaged, body.Scope, body.ScopeID, reason, body.ID); err != nil {
+			s.writeErr(w, r, err)
+			return
+		}
+		page, err := s.killSnapshot(r, sess)
+		if err != nil {
+			s.writeErr(w, r, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, page)
+		return
+	}
+	state, err := s.setKill(r, sess, body.Engaged, body.Scope, body.ScopeID, reason)
 	if err != nil {
 		s.writeErr(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, state)
+}
+
+func (s *Server) killSnapshot(r *http.Request, sess session) (killPage, error) {
+	rows, err := s.controlAPI.ListKills(r.Context(), sess.TenantID)
+	if err != nil {
+		return killPage{}, err
+	}
+	page := killPage{Wired: true, Commands: rows}
+	for _, cmd := range rows {
+		if cmd.ReleasedAt == nil {
+			page.Engaged = true
+			break
+		}
+	}
+	return page, nil
+}
+
+func (s *Server) applyKill(r *http.Request, sess session, engaged bool, scope, scopeID, reason, id string) error {
+	if !engaged {
+		if strings.TrimSpace(id) == "" {
+			return plane.ErrInvalid
+		}
+		_, err := s.controlAPI.Release(r.Context(), sess.TenantID, sess.Email, id)
+		return err
+	}
+	parsed, err := control.ParseScope(scope)
+	if err != nil {
+		return plane.ErrInvalid
+	}
+	if parsed == control.ScopeTenant {
+		scopeID = ""
+	}
+	_, err = s.controlAPI.Engage(r.Context(), sess.TenantID, sess.Email, parsed, strings.TrimSpace(scopeID), reason)
+	return err
 }
 
 func (s *Server) setKill(r *http.Request, sess session, engaged bool, scope, scopeID, note string) (catalog.KillState, error) {

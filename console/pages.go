@@ -8,7 +8,9 @@ import (
 	"strings"
 
 	"github.com/yansigit/agent-governance/console/access"
+	"github.com/yansigit/agent-governance/console/catalog"
 	"github.com/yansigit/agent-governance/console/plane"
+	"github.com/yansigit/agent-governance/contracts/control"
 	"github.com/yansigit/agent-governance/contracts/rbac"
 	"github.com/yansigit/agent-governance/contracts/registry"
 	"github.com/yansigit/agent-governance/services/policy"
@@ -51,6 +53,7 @@ type view struct {
 	CanWritePol  bool
 	CanDecide    bool
 	CanKill      bool
+	CanSpend     bool
 	CanAudit     bool
 	OIDCEnabled  bool
 	OIDCNote     string
@@ -78,6 +81,7 @@ func (s *Server) shell(sess session, page, title string) view {
 		CanWritePol: access.Allows(role, access.PolicyWrite),
 		CanDecide:   access.Allows(role, access.ApprovalDecide),
 		CanKill:     access.Allows(role, access.KillWrite),
+		CanSpend:    access.Allows(role, access.SpendWrite),
 		CanAudit:    access.Allows(role, access.AuditRead),
 		OIDCEnabled: s.oidc.Enabled(), OIDCNote: s.oidcNote(),
 	}
@@ -254,7 +258,72 @@ func policyFromForm(r *http.Request) (string, policy.Document, bool) {
 		Default: fallback,
 		Rules:   []policy.Rule{{Effect: effect, CommandClass: class, Tool: tool}},
 	}
+	if r.FormValue("mcp_enabled") == "true" {
+		list := &policy.MCPAllowlist{
+			UnknownMode: strings.TrimSpace(r.FormValue("mcp_unknown_mode")),
+			RugPullMode: strings.TrimSpace(r.FormValue("mcp_rug_pull_mode")),
+		}
+		rule := policy.MCPServerRule{
+			Command:     strings.TrimSpace(r.FormValue("mcp_command")),
+			URL:         strings.TrimSpace(r.FormValue("mcp_url")),
+			Package:     strings.TrimSpace(r.FormValue("mcp_package")),
+			Name:        strings.TrimSpace(r.FormValue("mcp_name")),
+			ToolsetHash: strings.TrimSpace(r.FormValue("mcp_toolset_hash")),
+		}
+		if rule.Command != "" || rule.URL != "" || rule.Package != "" {
+			list.Servers = []policy.MCPServerRule{rule}
+		}
+		doc.MCP = list
+	}
+	if r.FormValue("models_enabled") == "true" {
+		models := &policy.ModelPolicy{Default: policy.Effect(strings.TrimSpace(r.FormValue("model_default")))}
+		effect := policy.Effect(strings.TrimSpace(r.FormValue("model_effect")))
+		if effect == "" {
+			effect = policy.EffectDeny
+		}
+		models.Rules = []policy.ModelRule{{
+			Harness:  strings.TrimSpace(r.FormValue("model_harness")),
+			Model:    strings.TrimSpace(r.FormValue("model_pattern")),
+			Provider: strings.TrimSpace(r.FormValue("model_provider")),
+			Effect:   effect,
+		}}
+		doc.Models = models
+	}
+	if err := policy.Validate(doc); err != nil {
+		return "", policy.Document{}, false
+	}
 	return name, doc, true
+}
+
+// killPage is the kill-switch screen. Wired pages call the control plane.
+// Legacy is the in-memory switch used only when no control-plane URL is set.
+type killPage struct {
+	Wired     bool              `json:"wired"`
+	Engaged   bool              `json:"engaged"`
+	Commands  []control.Command `json:"commands,omitempty"`
+	Pending   bool              `json:"-"`
+	Action    string            `json:"-"`
+	Scope     string            `json:"-"`
+	ScopeID   string            `json:"-"`
+	Reason    string            `json:"-"`
+	CommandID string            `json:"-"`
+	Label     string            `json:"-"`
+	Legacy    catalog.KillState `json:"-"`
+}
+
+func scopeLabel(scope string) string {
+	switch scope {
+	case control.ScopeTenant:
+		return "fleet"
+	case control.ScopeTeam:
+		return "team"
+	case control.ScopeEndpoint:
+		return "agent"
+	case control.ScopeSession:
+		return "session"
+	default:
+		return scope
+	}
 }
 
 func (s *Server) pageApprovals(w http.ResponseWriter, r *http.Request, sess session) {
@@ -347,14 +416,52 @@ func (s *Server) pageExport(w http.ResponseWriter, r *http.Request, sess session
 
 func (s *Server) pageSpend(w http.ResponseWriter, r *http.Request, sess session) {
 	v := s.shell(sess, "spend", "Spend")
-	v.Spend = s.spendView(r, sess.TenantID)
+	sp, err := s.spendView(r, sess.TenantID)
+	if err != nil {
+		s.renderErr(w, r, sess, err)
+		return
+	}
+	v.Spend = sp
 	s.render(w, http.StatusOK, v)
+}
+
+func (s *Server) pageSpendWrite(w http.ResponseWriter, r *http.Request, sess session) {
+	if err := r.ParseForm(); err != nil {
+		s.renderErr(w, r, sess, plane.ErrInvalid)
+		return
+	}
+	body := SpendBudget{
+		ID:          strings.TrimSpace(r.FormValue("id")),
+		TenantID:    sess.TenantID,
+		Scope:       strings.TrimSpace(r.FormValue("scope")),
+		ScopeID:     strings.TrimSpace(r.FormValue("scope_id")),
+		Period:      strings.TrimSpace(r.FormValue("period")),
+		CapUSD:      strings.TrimSpace(r.FormValue("cap_usd")),
+		WarnPercent: strings.TrimSpace(r.FormValue("warn_percent")),
+	}
+	if _, err := s.writeBudget(r, body); err != nil {
+		s.renderErr(w, r, sess, err)
+		return
+	}
+	http.Redirect(w, r, "/spend", http.StatusSeeOther)
 }
 
 func (s *Server) pageKill(w http.ResponseWriter, r *http.Request, sess session) {
 	v := s.shell(sess, "kill", "Kill switch")
-	v.Kill = s.catalog.Kill(sess.TenantID)
+	page, err := s.loadKill(r, sess)
+	if err != nil {
+		s.renderErr(w, r, sess, err)
+		return
+	}
+	v.Kill = page
 	s.render(w, http.StatusOK, v)
+}
+
+func (s *Server) loadKill(r *http.Request, sess session) (killPage, error) {
+	if s.controlAPI == nil {
+		return killPage{Legacy: s.catalog.Kill(sess.TenantID)}, nil
+	}
+	return s.killSnapshot(r, sess)
 }
 
 func (s *Server) pageKillPost(w http.ResponseWriter, r *http.Request, sess session) {
@@ -362,8 +469,67 @@ func (s *Server) pageKillPost(w http.ResponseWriter, r *http.Request, sess sessi
 		s.renderErr(w, r, sess, plane.ErrInvalid)
 		return
 	}
-	engaged := r.FormValue("engaged") == "true"
-	if _, err := s.setKill(r, sess, engaged, r.FormValue("scope"), r.FormValue("scope_id"), r.FormValue("note")); err != nil {
+	if s.controlAPI == nil {
+		engaged := r.FormValue("engaged") == "true"
+		note := r.FormValue("note")
+		if note == "" {
+			note = r.FormValue("reason")
+		}
+		if _, err := s.setKill(r, sess, engaged, r.FormValue("scope"), r.FormValue("scope_id"), note); err != nil {
+			s.renderErr(w, r, sess, err)
+			return
+		}
+		http.Redirect(w, r, "/kill-switch", http.StatusSeeOther)
+		return
+	}
+	engaged := r.FormValue("engaged") != "false"
+	if r.FormValue("review") == "release" {
+		engaged = false
+	}
+	scope := r.FormValue("scope")
+	scopeID := strings.TrimSpace(r.FormValue("scope_id"))
+	reason := strings.TrimSpace(r.FormValue("reason"))
+	if reason == "" {
+		reason = strings.TrimSpace(r.FormValue("note"))
+	}
+	id := strings.TrimSpace(r.FormValue("id"))
+	if r.FormValue("confirmed") != "yes" {
+		page, err := s.killSnapshot(r, sess)
+		if err != nil {
+			s.renderErr(w, r, sess, err)
+			return
+		}
+		if scope == "" && id != "" {
+			for _, cmd := range page.Commands {
+				if cmd.ID == id {
+					scope = cmd.Scope
+					scopeID = cmd.ScopeID
+					if reason == "" {
+						reason = cmd.Reason
+					}
+					break
+				}
+			}
+		}
+		if scope == "" {
+			scope = control.ScopeTenant
+		}
+		page.Pending = true
+		page.Action = "release"
+		if engaged {
+			page.Action = "engage"
+		}
+		page.Scope = scope
+		page.ScopeID = scopeID
+		page.Reason = reason
+		page.CommandID = id
+		page.Label = scopeLabel(scope)
+		v := s.shell(sess, "kill", "Kill switch")
+		v.Kill = page
+		s.render(w, http.StatusOK, v)
+		return
+	}
+	if err := s.applyKill(r, sess, engaged, scope, scopeID, reason, id); err != nil {
 		s.renderErr(w, r, sess, err)
 		return
 	}
