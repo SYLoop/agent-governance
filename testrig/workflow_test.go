@@ -102,7 +102,7 @@ func TestCIWorkflow(t *testing.T) {
 	jobs := mapValue(t, root, "jobs")
 	gotJobs := mapKeys(t, jobs)
 	slices.Sort(gotJobs)
-	wantJobs := []string{"ci-gate", "e2e", "format", "install-e2e", "integration-tests", "lint", "live-rig", "perf-smoke", "unit-tests", "user-journeys"}
+	wantJobs := []string{"ci-gate", "e2e", "format", "gitguardian", "install-e2e", "integration-tests", "lint", "live-rig", "perf-smoke", "secret-scan", "supply-chain", "unit-tests", "user-journeys"}
 	if !slices.Equal(gotJobs, wantJobs) {
 		t.Fatalf("ci jobs = %v, want %v", gotJobs, wantJobs)
 	}
@@ -113,7 +113,8 @@ func TestCIWorkflow(t *testing.T) {
 	}
 	needs := seqValues(t, mapValue(t, gate, "needs"))
 	slices.Sort(needs)
-	if !slices.Equal(needs, []string{"e2e", "format", "install-e2e", "integration-tests", "lint", "live-rig", "perf-smoke", "unit-tests", "user-journeys"}) {
+	wantNeeds := []string{"e2e", "format", "gitguardian", "install-e2e", "integration-tests", "lint", "live-rig", "perf-smoke", "secret-scan", "supply-chain", "unit-tests", "user-journeys"}
+	if !slices.Equal(needs, wantNeeds) {
 		t.Fatalf("ci-gate needs = %v", needs)
 	}
 
@@ -123,9 +124,42 @@ func TestCIWorkflow(t *testing.T) {
 			t.Errorf("ci.yml contains %q", banned)
 		}
 	}
-	for _, required := range []string{"make fmt-check", "make lint", "make test", "make integration", "make e2e", "make live-rig", "acceptance/perf/smoke.sh", "acceptance/journeys/operator.sh"} {
+	scanned := raw + "\n" + readRepoFile(t, "scripts/secret-scan.sh") + "\n" + readRepoFile(t, "scripts/supply-chain.sh") + "\n" + readRepoFile(t, "scripts/require-gitguardian.sh")
+	for _, required := range []string{
+		"make fmt-check", "make lint", "make test", "make integration", "make e2e", "make live-rig",
+		"acceptance/perf/smoke.sh", "acceptance/journeys/operator.sh",
+		"bash deploy/e2e/install_and_enrol.sh",
+		"testrig/cmd/assert-skips",
+		"scripts/secret-scan.sh",
+		"scripts/supply-chain.sh",
+		"scripts/require-gitguardian.sh",
+		"gitleaks detect",
+		"syft",
+		"grype",
+		"--fail-on high",
+		"govulncheck",
+		"npm audit --audit-level=high",
+		"GitGuardian Security Checks",
+	} {
+		if !strings.Contains(scanned, required) {
+			t.Errorf("ci gate files missing %q", required)
+		}
+	}
+}
+
+func TestReleaseGatesDocument(t *testing.T) {
+	raw := readRepoFile(t, "docs/release-gates.md")
+	for _, required := range []string{
+		"automated",
+		"manual",
+		"--fail-on high",
+		"npm audit --audit-level=high",
+		"govulncheck",
+		"SKIPPED-NO-CREDENTIALS",
+		"GitGuardian",
+	} {
 		if !strings.Contains(raw, required) {
-			t.Errorf("ci.yml missing %q", required)
+			t.Errorf("docs/release-gates.md missing %q", required)
 		}
 	}
 }

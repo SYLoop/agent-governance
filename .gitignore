@@ -36,6 +36,9 @@ deploy/.local/
 # Live-rig output. Enrolment keys and harness homes land here.
 testrig/out/
 
+# Supply-chain SBOM written by scripts/supply-chain.sh
+.supply-chain/
+
 # Editors and OS
 .idea/
 .vscode/
