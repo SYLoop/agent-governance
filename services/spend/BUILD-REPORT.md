@@ -25,7 +25,7 @@ An in-memory spend ledger and a small shared contract.
 - Rollups group priced and unmetered tokens by user, team, endpoint, harness, model, repo, or session.
 - Audit-style events go out through `AuditEmitter`. `WriterEmitter` implements that by calling `contracts/audit.Writer.Append` once per event. `*store.DB` is that writer, so a recorded usage event is appended to the tenant's hash chain. This package still does not hash the chain itself.
 - `Record` accepts the control-plane `Event`. The same payload is stored once. A priced `AmountUSD` is used as given. A metered event with an empty amount is priced from the table. An unmetered event must leave the amount empty. A harness family (`cursor` → `grok`) is canonicalized; any other harness instance id is stored as given. `Status` reads the cap for the UTC period that contains the current time.
-- `Handler` exposes `POST /v1/usage`, `POST /v1/budgets`, `GET /v1/budgets`, `GET /v1/budgets/{id}`, `POST /v1/decisions`, `GET /v1/rollups`, and `POST /v1/overrides`.
+- `Handler` exposes `POST /v1/usage`, `POST /v1/budgets`, `GET /v1/budgets`, `GET /v1/budgets/{id}`, `PATCH /v1/budgets/{id}`, `POST /v1/decisions`, `GET /v1/rollups`, `POST /v1/overrides`, and `GET /healthz`. `PATCH` changes the cap and the warning percent of a budget the caller already created. Scope, period, and scope id stay as they were. The next `Decide` uses the new cap. `GET /healthz` is the process check for the `spend` command in `cmd/spend`.
 
 No code was added under `services/api`, `services/audit`, `services/policy`, `services/gateway`, or `endpoint/agent`.
 
@@ -78,7 +78,7 @@ After the rebase onto main (endpoint inventory and control-plane core), `make ci
 - `CreateBudget`'s audit timestamp uses `time.Now`. Accounting periods use the caller-supplied timestamp, not that clock.
 - The race detector was run before this rebase and was not re-run afterwards. CI does not pass `-race`.
 - `go test ./...` at the repository root still fails, as the scaffold report already says. Use `make test`.
-- Enforcement (blocking a harness action), the approvals queue, the console spend view, and endpoint telemetry ingestion are not built here. `Decide` and `GrantOverride` are the hooks those pieces call.
+- Enforcement (blocking a harness action), the approvals queue, and endpoint telemetry ingestion are not built here. `Decide` and `GrantOverride` are the hooks those pieces call. The console on `wp05-console-wiring` calls this HTTP API for rollups and caps. The ledger is still the in-memory map inside the spend process.
 
 ## Out of scope
 
