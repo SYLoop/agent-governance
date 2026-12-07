@@ -266,7 +266,7 @@ func (db *DB) ControlView(ctx context.Context, tenantID, endpointID string) (con
 				(scope = 'tenant' AND scope_id = $1) OR
 				(scope = 'endpoint' AND scope_id = $2) OR
 				(scope = 'team' AND scope_id <> '' AND scope_id = (
-					SELECT team_id FROM endpoints WHERE id = $2
+					SELECT team_id FROM endpoints WHERE id = $2::uuid
 				))
 			)
 			ORDER BY issued_at ASC`, tenantID, endpointID)
