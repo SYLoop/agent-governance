@@ -49,7 +49,7 @@ jobs:
 
   tag-bump:
     name: tag-bump
-    runs-on: ${{ (vars.SYPRODS_CI == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-latest' || 'syprods-local' }}
+    runs-on: ${{ (vars.SYPRODS_CI == 'hosted') && 'ubuntu-latest' || 'syprods-local' }}
     if: "github.event_name == 'push' && github.ref == 'refs/heads/main'"
     steps:
       - name: Version tags are cut by a person

@@ -242,7 +242,8 @@ jobs:
 
   secret-scan:
     name: secret-scan
-    runs-on: ${{ (vars.SYPRODS_CI == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-latest' || 'syprods-local' }}
+    # hosted: installs gitleaks to /usr/local/bin; syprods-local has no root (Permission denied)
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -256,7 +257,8 @@ jobs:
 
   supply-chain:
     name: supply-chain
-    runs-on: ${{ (vars.SYPRODS_CI == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-latest' || 'syprods-local' }}
+    # hosted: installs syft/grype to /usr/local/bin; syprods-local has no root (Permission denied)
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -297,7 +299,8 @@ jobs:
 
   iac:
     name: iac
-    runs-on: ${{ (vars.SYPRODS_CI == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-latest' || 'syprods-local' }}
+    # hosted: installs OpenTofu/Terragrunt/TFLint/Trivy/Helm to /usr/local/bin; syprods-local has no root (Permission denied)
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Checkout
