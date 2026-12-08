@@ -17,6 +17,7 @@ use (
 	./endpoint/agent
 	./observability
 	./ops/datastore
+	./ops/dora
 	./services/api
 	./services/audit
 	./services/gateway

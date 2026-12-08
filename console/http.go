@@ -14,6 +14,7 @@ import (
 	"github.com/yansigit/agent-governance/console/plane"
 	"github.com/yansigit/agent-governance/contracts/spend"
 	"github.com/yansigit/agent-governance/observability"
+	"github.com/yansigit/agent-governance/ops/dora"
 	"github.com/yansigit/agent-governance/services/audit"
 )
 
@@ -49,6 +50,7 @@ type Deps struct {
 	SecureCookie bool
 	Now          func() time.Time
 	Deployments  []Deployment
+	DORA         *dora.Report
 }
 
 // Deployment is one row of the rollout inventory shown on /deployments.
@@ -73,6 +75,7 @@ type Server struct {
 	sessions     *sessionStore
 	pages        *pageSet
 	deployments  []Deployment
+	dora         *dora.Report
 }
 
 // New builds a server. Catalog nil becomes an empty catalog.
@@ -91,7 +94,7 @@ func New(d Deps) (*Server, error) {
 		accounts: d.Accounts, plane: d.Plane, catalog: d.Catalog, spend: d.Spend,
 		spendAPI: newSpendAPI(d.SpendURL), controlAPI: newControlAPI(d.ControlURL),
 		oidc: d.OIDC, secureCookie: d.SecureCookie, now: d.Now,
-		sessions: newSessionStore(), pages: pages, deployments: d.Deployments,
+		sessions: newSessionStore(), pages: pages, deployments: d.Deployments, dora: d.DORA,
 	}, nil
 }
 
@@ -128,6 +131,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /spend/budgets", s.protected(access.SpendWrite, false, s.pageSpendWrite))
 	mux.HandleFunc("GET /kill-switch", s.protected(access.KillRead, false, s.pageKill))
 	mux.HandleFunc("GET /deployments", s.protected(access.InventoryRead, false, s.pageDeployments))
+	mux.HandleFunc("GET /dora", s.protected(access.InventoryRead, false, s.pageDORA))
 	mux.HandleFunc("POST /kill-switch", s.protected(access.KillWrite, false, s.pageKillPost))
 
 	mux.HandleFunc("GET /api/session", s.protected(permSession, true, s.apiSession))
