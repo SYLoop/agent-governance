@@ -1,0 +1,17 @@
+{
+  "database": "ephemeral_wp6",
+  "docker_compose": "not run",
+  "docker_reason": "docker is not installed on this machine",
+  "build_seconds": 2.480193635,
+  "spin_up_seconds": 1.538589809,
+  "teardown_seconds": 0.043064743,
+  "api_health": 200,
+  "console_login": 200,
+  "gateway_health": "ok",
+  "redis_ping": "PONG",
+  "redis_port": 16379,
+  "nats": "started",
+  "nats_health": "200",
+  "ephemeral_tenant_rows": 1,
+  "probes_target": "127.0.0.1 ports 18080, 18088, 18443, 16379"
+}
