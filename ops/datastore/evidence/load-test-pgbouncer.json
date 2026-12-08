@@ -1,0 +1,10 @@
+{
+  "name": "audit_ingest_pgbouncer",
+  "concurrency": 16,
+  "duration_seconds": 10.000994886,
+  "requests": 316784,
+  "errors": 0,
+  "rps": 31675.248673854785,
+  "p50_ms": 0.421,
+  "p99_ms": 1.43
+}

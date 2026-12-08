@@ -1,4 +1,4 @@
-.PHONY: fmt fmt-check lint test integration e2e install-e2e live-rig live-full perf-smoke journeys ci iac
+.PHONY: fmt fmt-check lint test integration e2e install-e2e live-rig live-full perf-smoke journeys ci iac datastore-lab
 
 GO_FILES := $(shell find . -name '*.go' -not -path './.git/*')
 
@@ -86,3 +86,8 @@ journeys:
 # on PATH (deploy/terragrunt/scripts/install-tools.sh). Does not call AWS.
 iac:
 	bash deploy/terragrunt/scripts/install.sh
+
+# WP6 datastore lab. Requires GOVERNANCE_LAB_ADMIN_URL (a Postgres 16
+# superuser URL). The password stays in the environment, not in argv.
+datastore-lab:
+	go run ./ops/datastore/cmd/lab -out ops/datastore/evidence

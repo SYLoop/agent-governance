@@ -15,6 +15,7 @@ use (
 	./contracts/spend
 	./endpoint/agent
 	./observability
+	./ops/datastore
 	./services/api
 	./services/audit
 	./services/gateway

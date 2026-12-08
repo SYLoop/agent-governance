@@ -1,0 +1,10 @@
+{
+  "name": "audit_ingest",
+  "concurrency": 16,
+  "duration_seconds": 10.000111672,
+  "requests": 547547,
+  "errors": 0,
+  "rps": 54754.08855014235,
+  "p50_ms": 0.224,
+  "p99_ms": 1.338
+}
