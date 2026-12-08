@@ -1,0 +1,15 @@
+[
+  {"name": "format", "result": "success", "detail": "make fmt-check exited 0"},
+  {"name": "lint", "result": "success", "detail": "make lint exited 0 with golangci-lint 2.15.0"},
+  {"name": "unit-tests", "result": "success", "detail": "make test exited 0"},
+  {"name": "integration-tests", "result": "not-run", "detail": "make integration was not run on this branch"},
+  {"name": "install-e2e", "result": "not-run", "detail": "deploy/e2e/install_and_enrol.sh was not run on this branch"},
+  {"name": "e2e", "result": "not-run", "detail": "make e2e was not run on this branch"},
+  {"name": "live-rig", "result": "not-run", "detail": "make live-rig was not run on this branch"},
+  {"name": "perf-smoke", "result": "not-run", "detail": "acceptance/perf/smoke.sh was not run on this branch"},
+  {"name": "user-journeys", "result": "not-run", "detail": "acceptance/journeys/operator.sh was not run on this branch"},
+  {"name": "secret-scan", "result": "not-run", "detail": "gitleaks was not run locally; CI secret-scan is the check"},
+  {"name": "supply-chain", "result": "not-run", "detail": "scripts/supply-chain.sh was not run locally"},
+  {"name": "gitguardian", "result": "not-run", "detail": "the GitGuardian check is created by GitHub on the pull request"},
+  {"name": "iac", "result": "not-run", "detail": "deploy/terragrunt/scripts/install.sh was not run on this branch"}
+]
