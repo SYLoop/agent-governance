@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	auditcontract "github.com/yansigit/agent-governance/contracts/audit"
+	auditcontract "github.com/SYProds/agent-governance/contracts/audit"
 )
 
 // Audit actions emitted for a later audit-log worker. The payload is metadata:

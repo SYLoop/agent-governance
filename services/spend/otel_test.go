@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	contract "github.com/yansigit/agent-governance/contracts/spend"
-	"github.com/yansigit/agent-governance/observability"
+	contract "github.com/SYProds/agent-governance/contracts/spend"
+	"github.com/SYProds/agent-governance/observability"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric/metricdata"
 )
 

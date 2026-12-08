@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/yansigit/agent-governance/contracts/harness"
-	contract "github.com/yansigit/agent-governance/contracts/spend"
-	"github.com/yansigit/agent-governance/observability"
+	"github.com/SYProds/agent-governance/contracts/harness"
+	contract "github.com/SYProds/agent-governance/contracts/spend"
+	"github.com/SYProds/agent-governance/observability"
 	"go.opentelemetry.io/otel/attribute"
 )
 

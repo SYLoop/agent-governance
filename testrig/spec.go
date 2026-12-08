@@ -1,6 +1,6 @@
 package testrig
 
-import "github.com/yansigit/agent-governance/contracts/harness"
+import "github.com/SYProds/agent-governance/contracts/harness"
 
 // Spec is one harness the rig knows how to install, detect, and drive.
 // Gemini CLI is not a spec.

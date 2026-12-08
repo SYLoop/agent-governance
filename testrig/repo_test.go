@@ -163,7 +163,7 @@ func TestModulePaths(t *testing.T) {
 			continue
 		}
 		first := strings.TrimSpace(strings.Split(string(b), "\n")[0])
-		want := "module github.com/yansigit/agent-governance/" + mod
+		want := "module github.com/SYProds/agent-governance/" + mod
 		if first != want {
 			t.Errorf("%s first line = %q, want %q", mod, first, want)
 		}

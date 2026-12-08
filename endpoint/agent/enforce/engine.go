@@ -9,10 +9,10 @@ import (
 	"strconv"
 	"time"
 
-	auditc "github.com/yansigit/agent-governance/contracts/audit"
-	"github.com/yansigit/agent-governance/contracts/harness"
-	"github.com/yansigit/agent-governance/observability"
-	"github.com/yansigit/agent-governance/services/policy"
+	auditc "github.com/SYProds/agent-governance/contracts/audit"
+	"github.com/SYProds/agent-governance/contracts/harness"
+	"github.com/SYProds/agent-governance/observability"
+	"github.com/SYProds/agent-governance/services/policy"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 )

@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yansigit/agent-governance/contracts/enrolment"
-	"github.com/yansigit/agent-governance/services/api"
-	"github.com/yansigit/agent-governance/services/gateway"
+	"github.com/SYProds/agent-governance/contracts/enrolment"
+	"github.com/SYProds/agent-governance/services/api"
+	"github.com/SYProds/agent-governance/services/gateway"
 )
 
 func TestEnrolmentHTTPIssuesCertAndRequiresMTLS(t *testing.T) {

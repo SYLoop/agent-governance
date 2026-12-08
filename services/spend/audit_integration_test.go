@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	contract "github.com/yansigit/agent-governance/contracts/spend"
-	"github.com/yansigit/agent-governance/services/spend"
-	"github.com/yansigit/agent-governance/services/store"
+	contract "github.com/SYProds/agent-governance/contracts/spend"
+	"github.com/SYProds/agent-governance/services/spend"
+	"github.com/SYProds/agent-governance/services/store"
 )
 
 func TestRecordAppendsHashChainedAudit(t *testing.T) {

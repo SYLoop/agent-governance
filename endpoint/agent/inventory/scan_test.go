@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yansigit/agent-governance/contracts/inventory"
-	endpoint "github.com/yansigit/agent-governance/endpoint/agent/inventory"
+	"github.com/SYProds/agent-governance/contracts/inventory"
+	endpoint "github.com/SYProds/agent-governance/endpoint/agent/inventory"
 )
 
 func TestFormatCommandQuotesArgs(t *testing.T) {

@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/yansigit/agent-governance/testrig"
+	"github.com/SYProds/agent-governance/testrig"
 )
 
 type plane struct {

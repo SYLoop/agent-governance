@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yansigit/agent-governance/contracts/control"
-	"github.com/yansigit/agent-governance/contracts/registry"
-	"github.com/yansigit/agent-governance/services/store"
+	"github.com/SYProds/agent-governance/contracts/control"
+	"github.com/SYProds/agent-governance/contracts/registry"
+	"github.com/SYProds/agent-governance/services/store"
 )
 
 func TestKillAndEventsStayInsideTenant(t *testing.T) {

@@ -17,6 +17,7 @@ permissions:
 jobs:
   image-push:
     name: image-push
+    # hosted: docker login/build/push
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -33,7 +34,7 @@ jobs:
         run: |
           set -eu
           owner=$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
-          registry="ghcr.io/${owner}"
+          registry="ghcr.io/${owner}/agent-governance"
           publish() {
             name="$1"
             file="$2"
@@ -48,7 +49,7 @@ jobs:
 
   tag-bump:
     name: tag-bump
-    runs-on: ubuntu-latest
+    runs-on: ${{ (vars.SYPRODS_CI == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-latest' || 'syprods-local' }}
     if: "github.event_name == 'push' && github.ref == 'refs/heads/main'"
     steps:
       - name: Version tags are cut by a person

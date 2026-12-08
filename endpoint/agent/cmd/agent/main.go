@@ -8,8 +8,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/yansigit/agent-governance/endpoint/agent/runtime"
-	"github.com/yansigit/agent-governance/observability"
+	"github.com/SYProds/agent-governance/endpoint/agent/runtime"
+	"github.com/SYProds/agent-governance/observability"
 )
 
 func main() {
