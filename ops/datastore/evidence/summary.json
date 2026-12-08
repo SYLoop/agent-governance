@@ -1,0 +1,84 @@
+{
+  "postgres_version": "PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+  "measured_at": "2026-12-08T01:09:58Z",
+  "database": "governance_scale",
+  "seed_rows": 200000,
+  "explain_matched_rows": 556,
+  "explain_before_ms": 7.281,
+  "explain_after_ms": 0.254,
+  "explain_partition_ms": 0.258,
+  "explain_before_node": "Parallel Seq Scan on spend_events  (cost=0.00..4824.94 rows=326 width=4) (actual time=0.013..4.841 rows=278 loops=2)",
+  "explain_after_node": "Bitmap Heap Scan on spend_events  (cost=12.73..1331.15 rows=545 width=4) (actual time=0.063..0.216 rows=556 loops=1)",
+  "explain_partition_node": "Bitmap Heap Scan on spend_events_part_2026_12 spend_events_part  (cost=12.62..715.28 rows=546 width=4) (actual time=0.065..0.225 rows=556 loops=1)",
+  "load_audit_ingest": {
+    "name": "audit_ingest",
+    "concurrency": 16,
+    "duration_seconds": 10.000111672,
+    "requests": 547547,
+    "errors": 0,
+    "rps": 54754.08855014235,
+    "p50_ms": 0.224,
+    "p99_ms": 1.338
+  },
+  "load_spend_events": {
+    "name": "spend_events",
+    "concurrency": 16,
+    "duration_seconds": 10.000115826,
+    "requests": 558221,
+    "errors": 0,
+    "rps": 55821.453442433354,
+    "p50_ms": 0.218,
+    "p99_ms": 1.348
+  },
+  "pgbouncer_ran": true,
+  "pgbouncer_pool_size": 8,
+  "load_pgbouncer": {
+    "name": "audit_ingest_pgbouncer",
+    "concurrency": 16,
+    "duration_seconds": 10.000994886,
+    "requests": 316784,
+    "errors": 0,
+    "rps": 31675.248673854785,
+    "p50_ms": 0.421,
+    "p99_ms": 1.43
+  },
+  "redis_ran": true,
+  "redis_endpoint_events": {
+    "name": "redis_endpoint_events",
+    "concurrency": 16,
+    "duration_seconds": 10.000159796,
+    "requests": 1887181,
+    "errors": 0,
+    "rps": 188715.0844084372,
+    "p50_ms": 0.078,
+    "p99_ms": 0.177
+  },
+  "migration": {
+    "concurrency": 8,
+    "requests": 91498,
+    "errors": 0,
+    "retries": 0,
+    "phases": [
+      {
+        "name": "expand",
+        "requests": 37352,
+        "errors": 0
+      },
+      {
+        "name": "backfill",
+        "requests": 21573,
+        "errors": 0
+      },
+      {
+        "name": "contract",
+        "requests": 32573,
+        "errors": 0
+      }
+    ],
+    "expand_ms": 2.024,
+    "backfill_ms": 259.773,
+    "backfill_rows": 37352,
+    "validate_ms": 2.38,
+    "contract_ms": 502.381
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "concurrency": 8,
+  "requests": 91498,
+  "errors": 0,
+  "retries": 0,
+  "phases": [
+    {
+      "name": "expand",
+      "requests": 37352,
+      "errors": 0
+    },
+    {
+      "name": "backfill",
+      "requests": 21573,
+      "errors": 0
+    },
+    {
+      "name": "contract",
+      "requests": 32573,
+      "errors": 0
+    }
+  ],
+  "expand_ms": 2.024,
+  "backfill_ms": 259.773,
+  "backfill_rows": 37352,
+  "validate_ms": 2.38,
+  "contract_ms": 502.381
+}

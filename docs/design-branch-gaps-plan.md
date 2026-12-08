@@ -10,7 +10,7 @@ Design choice: every fillable gap lands inside the agent-governance product itse
 |---|---|---|---|
 | 1 | 7+ years in DevOps/platform/infrastructure | Standing years gap — accepted, not project-fixable | — |
 | 2 | CloudFormation | CloudFormation deployment path for the control plane (below) | WP6 |
-| 3 | High-volume SQL/NoSQL datastore management | Datastore scale package on the control plane's PostgreSQL + Redis (below) | WP6 (shares the Postgres work with the Omnissa 358657 in-design rows) |
+| 3 | High-volume SQL/NoSQL datastore management | Datastore scale package on the control plane's PostgreSQL + Redis, including the Postgres performance lab (6f.1) | WP6 (shares the Postgres work with the Omnissa 358657 in-design rows) |
 | 4 | Release practices and standards (progressive delivery, rollback, release tracking, deployment inventory) | Staged-rollout release system for the endpoint agent + deployment inventory in the control plane | WP6 |
 | 5 | CI/CD pipeline standards, guardrails, quality gates, release tracking | Pipeline standards package: reusable workflows, gate policy, release ledger | WP6 |
 | 6 | On-demand environments spun up per branch or PR | Ephemeral PR environments for the full control-plane stack | WP6 |
@@ -52,6 +52,21 @@ Repo: this repo (agent-governance). Sequencing: after WP0.5 completes; it builds
 - Load work on the control plane's own stores: sustained audit/spend event ingestion benchmark against PostgreSQL (time partitioning, PgBouncer pooling, index strategy), and Redis at volume for the endpoint event path. Measure and report throughput/latency before and after each change (EXPLAIN ANALYZE evidence, matching the Omnissa Postgres-tuning row so one package serves both gap sets).
 - A written scaling note: measured ceiling, the next bottleneck, and the documented path past it.
 - Evidence: benchmark harness in-repo, numbers in the TEST-REPORT.
+
+### 6f.1 Postgres performance lab (Derek, 2026-12-07)
+
+Folded into the datastore scale package (6f). Not a separate repository and not a separate design. The lab runs against PostgreSQL 16, either a container or a service on the builder.
+
+- EXPLAIN ANALYZE benchmarks with before/after evidence.
+- Indexing experiments.
+- A zero-downtime expand/contract migration demo.
+- A load test producing real RPS and concurrency numbers.
+
+Acceptance:
+
+- The load test reports real measured RPS and concurrency figures.
+- The migration demo shows zero downtime: continuous traffic during expand, backfill and contract, with an error/failed-request count of 0 recorded.
+- The tuning benchmarks include before and after EXPLAIN ANALYZE output committed as evidence.
 
 ### 6g. Runbooks + game-day (gaps 8, 11)
 - Runbook set for the product: deploy, rollback, incident response, upgrade, backup/restore, DR. Each runbook is written against the real system (real commands, real dashboards).
