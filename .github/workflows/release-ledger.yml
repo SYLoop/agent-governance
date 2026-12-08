@@ -1,0 +1,29 @@
+name: release-ledger
+
+# Prints the release ledger on a push to main. It does not commit. Gate
+# results are reviewed in the ledger commit; see docs/pipeline-standard.md.
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  print-ledger:
+    name: print-ledger
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - name: Print the ledger
+        run: go run ./ops/release/cmd/ledger -print -ledger ops/release/ledger.json

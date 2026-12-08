@@ -3,6 +3,7 @@ go 1.27
 use (
 	./acceptance/perf
 	./console
+	./ops/release
 	./contracts/audit
 	./contracts/control
 	./contracts/enrolment
