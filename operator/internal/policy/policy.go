@@ -100,7 +100,7 @@ type ringJSON struct {
 
 // Step runs one control-plane decision: recheck the held ring, or deploy the next one.
 func Step(now time.Time, doc Document, in State) (State, error) {
-	if err := validate(doc); err != nil {
+	if err := Validate(doc); err != nil {
 		return State{}, err
 	}
 	state := clone(in)
@@ -167,7 +167,9 @@ func Read(ctx context.Context, client *http.Client, rawURL string) (Document, er
 	if err != nil {
 		return Document{}, fmt.Errorf("policy: control plane unavailable: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() {
+		_ = resp.Body.Close()
+	}()
 	if resp.StatusCode != http.StatusOK {
 		return Document{}, fmt.Errorf("policy: control plane status %s", resp.Status)
 	}
@@ -201,7 +203,8 @@ func Read(ctx context.Context, client *http.Client, rawURL string) (Document, er
 	return doc, nil
 }
 
-func validate(doc Document) error {
+// Validate checks that a control-plane document has the fields ops/rollout requires.
+func Validate(doc Document) error {
 	if strings.TrimSpace(doc.Release) == "" || strings.TrimSpace(doc.DesiredVersion) == "" || len(doc.Rings) == 0 {
 		return fmt.Errorf("rollout: release, version, and rings are required")
 	}
@@ -271,13 +274,14 @@ func deployNext(now time.Time, doc Document, state State) (State, error) {
 	}
 	deployed := endpointsOf(events, "deploy")
 	apply(&state, inv, now, ring.Name, deployed)
-	state.Events = events
 	if res.RolledBack || same(before, state.Members) {
+		state.Events = nil
 		state.Phase = PhaseProgressing
 		state.Reason = "health gate waiting"
 		state.Holding = false
 		return state, nil
 	}
+	state.Events = events
 	state.Rings[idx].Phase = "Deployed"
 	state.Rings[idx].Version = doc.DesiredVersion
 	state.Rings[idx].Since = now

@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-fleet-operator
+  namespace: agent-fleet-system
+  labels:
+    app.kubernetes.io/name: agent-fleet-operator
+    app.kubernetes.io/managed-by: agent-fleet-operator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: agent-fleet-operator
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: agent-fleet-operator
+    spec:
+      serviceAccountName: agent-fleet-operator
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: manager
+          image: ghcr.io/yansigit/agent-governance/agent-fleet-operator:latest
+          imagePullPolicy: IfNotPresent
+          args:
+            - --namespace=agent-fleet-system
+            - --health-probe-bind-address=:8081
+            - --metrics-bind-address=:8080
+          ports:
+            - name: metrics
+              containerPort: 8080
+            - name: health
+              containerPort: 8081
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: health
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
