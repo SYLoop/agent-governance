@@ -23,7 +23,7 @@ GitHub Actions is unchanged. `.gitlab-ci.yml` calls the same scripts and make ta
 | `ci` | `secret-scan` | `bash scripts/install-scanners.sh gitleaks`, then `bash scripts/secret-scan.sh` | `secret-scan` |
 | `ci` | `supply-chain` | `bash scripts/install-scanners.sh syft grype`, then `bash scripts/supply-chain.sh` | `supply-chain` |
 | `ci` | `gitguardian` | `bash scripts/require-gitguardian.sh` | `gitguardian` via `deploy/gitlab/gitguardian.sh` |
-| `ci` | `iac` | `bash deploy/terragrunt/scripts/install-tools.sh`, then `bash deploy/terragrunt/scripts/install.sh` | `iac` |
+| `ci` | `iac` | `bash deploy/terragrunt/scripts/install-tools.sh`, then `bash deploy/terragrunt/scripts/install.sh`, then `bash deploy/cloudformation/trivy-config.sh` | `iac` |
 | `ci` | `ci-gate` | exit non-zero unless every job above succeeded | `ci-gate` via `deploy/gitlab/ci-gate.sh` |
 | `perf` | `perf` | `bash acceptance/perf/run.sh <mode>` | `perf` |
 | `release` | `image-push` | `docker build` and `docker push` for api, gateway, console, and slot | `image-push` |

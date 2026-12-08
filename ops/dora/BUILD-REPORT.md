@@ -31,6 +31,6 @@ pr-11's `github-check-runs` gate is `failure` because `image-push` concluded fai
 ## Not run
 
 - MTTR was not computed. No incident open/resolve events were available. `mttr_seconds` is 0 only because the field is numeric; `mttr_computed` is false.
-- Pull requests 22–25 are not merged, so they are not in this file.
+- Pull requests 22–24 merged after this report was written, so they are not in this file. Pull request 25 is not merged.
 - The canary rollback in `ops/rollout/evidence/timeline.json` is a lab timeline. It is not a rollback or kill event for a release in this stream, and it was not counted.
 - No production deploy clock other than merge to main was available.

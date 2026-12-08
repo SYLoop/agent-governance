@@ -103,7 +103,7 @@ func TestGitLabCICommands(t *testing.T) {
 		"secret-scan":       {"scripts/install-scanners.sh gitleaks", "scripts/secret-scan.sh"},
 		"supply-chain":      {"scripts/install-scanners.sh syft grype", "scripts/supply-chain.sh", "prelude.sh node"},
 		"gitguardian":       {"deploy/gitlab/gitguardian.sh"},
-		"iac":               {"deploy/terragrunt/scripts/install-tools.sh", "deploy/terragrunt/scripts/install.sh"},
+		"iac":               {"deploy/terragrunt/scripts/install-tools.sh", "deploy/terragrunt/scripts/install.sh", "deploy/cloudformation/trivy-config.sh"},
 		"ci-gate":           {"deploy/gitlab/ci-gate.sh"},
 		"perf":              {"acceptance/perf/run.sh", "prelude.sh docker"},
 	}

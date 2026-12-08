@@ -7,6 +7,19 @@ import (
 	"testing"
 )
 
+func TestCloudFormationTrivyGate(t *testing.T) {
+	script := readRepoFile(t, "deploy/cloudformation/trivy-config.sh")
+	for _, want := range []string{"0.77.0", "--severity HIGH,CRITICAL", "--exit-code 1", "control-plane.yaml"} {
+		if !strings.Contains(script, want) {
+			t.Fatalf("trivy-config.sh missing %q", want)
+		}
+	}
+	tools := readRepoFile(t, "deploy/terragrunt/scripts/install-tools.sh")
+	if !strings.Contains(tools, "trivy/releases/download/v0.77.0/") {
+		t.Fatal("trivy pin drifted from 0.77.0")
+	}
+}
+
 func TestCloudFormationTemplate(t *testing.T) {
 	path := filepath.Join(repoRoot(t), "deploy/cloudformation/control-plane.yaml")
 	raw, err := os.ReadFile(path)

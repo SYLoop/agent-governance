@@ -1,6 +1,6 @@
 # CloudFormation
 
-`control-plane.yaml` is a second deployment path beside Terragrunt. It describes a VPC, an application load balancer, a Fargate service, PostgreSQL 16, Redis, IAM roles, and SSM parameters that hold secret ARNs.
+`control-plane.yaml` is a second deployment path beside Terragrunt. It describes a VPC, an internal application load balancer, a Fargate service, PostgreSQL 16, Redis, IAM roles, and SSM parameters that hold secret ARNs. The listener is HTTPS on port 443. `CertificateArn` has no default.
 
 RDS generates the master password. Redis AUTH is a Secrets Manager generated string. The template does not contain a password or an account id.
 

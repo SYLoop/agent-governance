@@ -30,7 +30,7 @@ The supply-chain job fails when any of these is true:
 
 Moderate, low, and negligible findings are printed and do not fail the job. Unknown severity does not fail the Grype threshold. There is no exception list.
 
-The `iac` job fails when Trivy 0.77.0 `trivy config` reports a Terraform misconfiguration of severity **HIGH** or **CRITICAL** (`--severity HIGH,CRITICAL --exit-code 1`). LOW and MEDIUM findings are printed and do not fail the job. Unknown severity does not fail this threshold. There is no exception list. `tofu test` plans each module with `mock_provider "aws"`. A live `terragrunt run --all plan` is not part of the job, because it reads the S3 backend.
+The `iac` job fails when Trivy 0.77.0 `trivy config` reports a Terraform misconfiguration of severity **HIGH** or **CRITICAL** (`--severity HIGH,CRITICAL --exit-code 1`). The same command and threshold scan `deploy/cloudformation/control-plane.yaml`. LOW and MEDIUM findings are printed and do not fail the job. Unknown severity does not fail this threshold. There is no exception list. `tofu test` plans each module with `mock_provider "aws"`. A live `terragrunt run --all plan` is not part of the job, because it reads the S3 backend. The Terragrunt step sets `GITHUB_TOKEN` so `tflint --init` does not call the GitHub API anonymously.
 
 ## Manual
 
