@@ -2,11 +2,13 @@
 
 pipeline-standard-version: 1
 
-Version 1. A change to what a gate blocks, or to how a waiver is recorded, bumps this number here and the matching line in `.github/workflows/reusable-gate.yml`. `testrig.TestPipelineStandardVersion` fails when they differ.
+Version 1. A change to what a gate blocks, or to how a waiver is recorded, bumps this number here and the matching line in `.github/workflows/ci.yml`. `testrig.TestPipelineStandardVersion` fails when they differ.
 
 ## Gates
 
-`.github/workflows/ci.yml` calls `.github/workflows/reusable-gate.yml` once per gate. `ci-gate` stays in `ci.yml`. It fails unless every gate below is `success`. A skipped gate is not a success.
+Each gate is one job in `.github/workflows/ci.yml`. `ci-gate` fails unless every gate below is `success`. A skipped gate is not a success.
+
+Calling one reusable workflow that contains every gate, once per gate, makes GitHub record a check run for each skipped job as well as the job that ran. Run `47963959274` on `b9d07b29b6b966a090844439c87725c319c81eaa` recorded 184 check runs that way. The gates themselves ran once. Version 1 does not use that shape.
 
 | Gate | Blocks | Command |
 |---|---|---|
@@ -28,7 +30,7 @@ What each gate blocks, and what is manual rather than a CI job, is also listed i
 
 ## Waivers
 
-A gate is waived only by a row in `docs/pipeline-waivers.md` on the branch that needs it. The row names the gate, the expiry date, the reason, and the approver. There is no `continue-on-error`, no skipped required job, and no waiver that lives only in a workflow `if`. `testrig.TestReusableGatesDoNotContinueOnError` fails if a reusable gate sets `continue-on-error: true`.
+A gate is waived only by a row in `docs/pipeline-waivers.md` on the branch that needs it. The row names the gate, the expiry date, the reason, and the approver. There is no `continue-on-error`, no skipped required job, and no waiver that lives only in a workflow `if`. `testrig.TestCIGatesDoNotContinueOnError` fails if `ci.yml` sets `continue-on-error:`.
 
 An expired waiver does not waive anything. Deleting the row is how a waiver ends.
 

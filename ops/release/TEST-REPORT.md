@@ -15,7 +15,7 @@ Working directory: `/agent/repos/agent-governance`. Go `go1.27.4 linux/amd64`.
 | `make test` | exit 0, every module |
 | `make lint` | exit 0, golangci-lint 2.15.0, 0 issues in every module |
 | `go test -count=1 ./ops/release/` | pass, including `TestCommittedLedgerMatchesChangelog` |
-| `go test -count=1 ./testrig/` | pass, including `TestCIJobsCallTheReusableGate`, `TestPipelineStandardVersion`, `TestReusableGatesDoNotContinueOnError`, and `TestCIWorkflow` |
+| `go test -count=1 ./testrig/` | pass, including `TestCIJobsAreSingleJobs`, `TestPipelineStandardVersion`, `TestCIGatesDoNotContinueOnError`, and `TestCIWorkflow` |
 
 ## Ledger record 6a.0
 
