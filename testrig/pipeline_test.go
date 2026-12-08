@@ -15,7 +15,7 @@ func TestPipelineStandardVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const marker = "pipeline-standard-version: 1"
+	const marker = "pipeline-standard-version: 2"
 	if !strings.Contains(string(doc), marker) || !strings.Contains(string(wf), marker) {
 		t.Fatalf("standard version marker %q must be in the doc and ci.yml", marker)
 	}

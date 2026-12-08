@@ -9,7 +9,7 @@ Commit: implementation `2c4d1a45e6514bd3d179b6694bd0b4b18cdd1c6a`. The ledger co
 
 Pipeline standard version 1 in `docs/pipeline-standard.md`. It names each gate, what the gate blocks, how a waiver is recorded (a row in `docs/pipeline-waivers.md`, never a silent skip), and how the standard version is bumped.
 
-`.github/workflows/ci.yml` has one job per gate and carries `pipeline-standard-version: 1`. `ci-gate` fails unless every required job succeeded. No gate sets `continue-on-error`.
+`.github/workflows/ci.yml` has one job per gate. This package recorded `pipeline-standard-version: 1`. `ci-gate` fails unless every required job succeeded. No gate sets `continue-on-error`. The CloudFormation package later sets the marker to 2 because `iac` also scans that template.
 
 The first CI run of this package, `47963959274` on `b9d07b29b6b966a090844439c87725c319c81eaa`, recorded 184 check runs. Each of the 13 caller jobs invoked one reusable workflow that declared all 14 jobs, so GitHub stored a check run for every skipped job. The selected gate still ran once. That reusable workflow was removed so later pulls do not repeat the extra check runs.
 

@@ -141,6 +141,7 @@ func TestCIWorkflow(t *testing.T) {
 		"npm audit --audit-level=high",
 		"GitGuardian Security Checks",
 		"deploy/terragrunt/scripts/install.sh",
+		"deploy/cloudformation/trivy-config.sh",
 		"terragrunt hcl format --check",
 		"tofu test",
 		"tflint",

@@ -1,4 +1,4 @@
-# pipeline-standard-version: 1
+# pipeline-standard-version: 2
 name: ci
 
 on:
@@ -300,8 +300,13 @@ jobs:
           persist-credentials: false
       - name: Install OpenTofu, Terragrunt, TFLint, Trivy, and Helm
         run: bash deploy/terragrunt/scripts/install-tools.sh
+      # tflint --init downloads the AWS ruleset. An empty token is an anonymous GitHub API call.
       - name: Offline Terragrunt checks
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: bash deploy/terragrunt/scripts/install.sh
+      - name: Trivy config scan of the CloudFormation template
+        run: bash deploy/cloudformation/trivy-config.sh
 
   ci-gate:
     name: ci-gate

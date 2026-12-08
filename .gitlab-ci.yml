@@ -185,6 +185,7 @@ iac:
   script:
     - bash deploy/terragrunt/scripts/install-tools.sh
     - bash deploy/terragrunt/scripts/install.sh
+    - bash deploy/cloudformation/trivy-config.sh
 
 ci-gate:
   stage: gate

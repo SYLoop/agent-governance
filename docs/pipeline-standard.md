@@ -1,8 +1,8 @@
 # Pipeline standard
 
-pipeline-standard-version: 1
+pipeline-standard-version: 2
 
-Version 1. A change to what a gate blocks, or to how a waiver is recorded, bumps this number here and the matching line in `.github/workflows/ci.yml`. `testrig.TestPipelineStandardVersion` fails when they differ.
+Version 2. Version 1 is the same gate list, with each gate as one job. Version 2 makes `iac` fail when Trivy 0.77.0 reports a HIGH or CRITICAL misconfiguration in `deploy/cloudformation/control-plane.yaml`. A change to what a gate blocks, or to how a waiver is recorded, bumps this number here and the matching line in `.github/workflows/ci.yml`. `testrig.TestPipelineStandardVersion` fails when they differ.
 
 ## Gates
 
@@ -24,7 +24,7 @@ Calling one reusable workflow that contains every gate, once per gate, makes Git
 | secret-scan | A gitleaks finding in the tree or history | `bash scripts/secret-scan.sh` |
 | supply-chain | A high or critical vulnerability, a reachable Go vulnerability, or a high npm advisory | `bash scripts/supply-chain.sh` |
 | gitguardian | A missing or unsuccessful GitGuardian check on a pull request | `bash scripts/require-gitguardian.sh` |
-| iac | A failing offline Terragrunt check | `bash deploy/terragrunt/scripts/install.sh` |
+| iac | A failing offline Terragrunt check, or a HIGH or CRITICAL Trivy finding in the CloudFormation template | `bash deploy/terragrunt/scripts/install.sh` and `bash deploy/cloudformation/trivy-config.sh` |
 
 What each gate blocks, and what is manual rather than a CI job, is also listed in `docs/release-gates.md`. This standard does not weaken that list.
 
