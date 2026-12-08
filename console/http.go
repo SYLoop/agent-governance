@@ -48,6 +48,15 @@ type Deps struct {
 	OIDC         OIDCSettings
 	SecureCookie bool
 	Now          func() time.Time
+	Deployments  []Deployment
+}
+
+// Deployment is one row of the rollout inventory shown on /deployments.
+type Deployment struct {
+	Hostname string
+	Version  string
+	Release  string
+	Since    string
 }
 
 // Server is the console HTTP handler.
@@ -63,6 +72,7 @@ type Server struct {
 	now          func() time.Time
 	sessions     *sessionStore
 	pages        *pageSet
+	deployments  []Deployment
 }
 
 // New builds a server. Catalog nil becomes an empty catalog.
@@ -81,7 +91,7 @@ func New(d Deps) (*Server, error) {
 		accounts: d.Accounts, plane: d.Plane, catalog: d.Catalog, spend: d.Spend,
 		spendAPI: newSpendAPI(d.SpendURL), controlAPI: newControlAPI(d.ControlURL),
 		oidc: d.OIDC, secureCookie: d.SecureCookie, now: d.Now,
-		sessions: newSessionStore(), pages: pages,
+		sessions: newSessionStore(), pages: pages, deployments: d.Deployments,
 	}, nil
 }
 
@@ -117,6 +127,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /spend", s.protected(access.SpendRead, false, s.pageSpend))
 	mux.HandleFunc("POST /spend/budgets", s.protected(access.SpendWrite, false, s.pageSpendWrite))
 	mux.HandleFunc("GET /kill-switch", s.protected(access.KillRead, false, s.pageKill))
+	mux.HandleFunc("GET /deployments", s.protected(access.InventoryRead, false, s.pageDeployments))
 	mux.HandleFunc("POST /kill-switch", s.protected(access.KillWrite, false, s.pageKillPost))
 
 	mux.HandleFunc("GET /api/session", s.protected(permSession, true, s.apiSession))
