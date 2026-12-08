@@ -63,7 +63,7 @@ func TestProductHistoryReport(t *testing.T) {
 	if err := json.Unmarshal(raw, &have); err != nil {
 		t.Fatal(err)
 	}
-	if got.Deployments != 8 || have.Deployments != 8 {
+	if got.Deployments != 11 || have.Deployments != 11 {
 		t.Fatalf("deployments computed=%d file=%d", got.Deployments, have.Deployments)
 	}
 	if got.FailedReleases != 0 || have.ChangeFailureRate != 0 {
@@ -78,7 +78,7 @@ func TestProductHistoryReport(t *testing.T) {
 	if math.Abs(got.DeploysPerDay-have.DeploysPerDay) > 0 {
 		t.Fatalf("rate computed %v file %v", got.DeploysPerDay, have.DeploysPerDay)
 	}
-	if got.LeadTimeCount != 8 || len(got.Days) != 2 {
+	if got.LeadTimeCount != 11 || len(got.Days) != 2 || got.Days[0].Deployments != 7 || got.Days[1].Deployments != 4 {
 		t.Fatalf("leads %d days %+v", got.LeadTimeCount, got.Days)
 	}
 }

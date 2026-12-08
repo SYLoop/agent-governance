@@ -1,5 +1,5 @@
 {
-  "source": "Merged pull requests 11-18 of yansigit/agent-governance, queried from GitHub on 2026-12-08. recorded_at is mergedAt. changes[0].committed_at is the first commit authoredDate. gates are the GitHub check-runs on the merge commit. failures and incidents are empty: this run had no rollback or kill-switch event stream.",
+  "source": "Merged pull requests 11-21 of yansigit/agent-governance, queried from GitHub on 2026-12-08. recorded_at is mergedAt. changes[0].committed_at is the earliest commit authoredDate on that pull request. gates are the GitHub check-runs on the merge commit. failures and incidents are empty: this run had no rollback or kill-switch event stream.",
   "releases": [
     {
       "version": "pr-11",
@@ -150,6 +150,63 @@
         {
           "sha": "c58adb1aad3de5a7deacaf899608ea5b3e9e46fa",
           "committed_at": "2026-12-07T22:54:11Z"
+        }
+      ]
+    },
+    {
+      "version": "pr-19",
+      "from": "ef88755afb742b6a341af8ee9ce7506d0cd9781d",
+      "to": "63927f8147461588a829bdc7e56c0a12987f1334",
+      "recorded_at": "2026-12-08T01:35:19Z",
+      "gates": [
+        {
+          "name": "github-check-runs",
+          "result": "success",
+          "detail": "16 check runs, all success, on 63927f8147461588a829bdc7e56c0a12987f1334"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "4e54ab6e74e55f50c1f10672c5fa6fc1b94ea149",
+          "committed_at": "2026-12-08T01:13:57Z"
+        }
+      ]
+    },
+    {
+      "version": "pr-20",
+      "from": "63927f8147461588a829bdc7e56c0a12987f1334",
+      "to": "8500980502753249c345c13fba789635bde8a50e",
+      "recorded_at": "2026-12-08T01:46:01Z",
+      "gates": [
+        {
+          "name": "github-check-runs",
+          "result": "success",
+          "detail": "186 check runs on 8500980502753249c345c13fba789635bde8a50e: 30 success, 156 skipped, 0 failure"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "120a250b2e99ed982f4e5102dbe4a079058dbdfc",
+          "committed_at": "2026-12-08T01:16:59Z"
+        }
+      ]
+    },
+    {
+      "version": "pr-21",
+      "from": "8500980502753249c345c13fba789635bde8a50e",
+      "to": "0ce0f97a0efe92f7b69d0ebcef4a8254bfe8c92f",
+      "recorded_at": "2026-12-08T01:57:11Z",
+      "gates": [
+        {
+          "name": "github-check-runs",
+          "result": "success",
+          "detail": "17 check runs, all success, on 0ce0f97a0efe92f7b69d0ebcef4a8254bfe8c92f"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "51894e5e0c9091e346e412af9e53297a4a4d2e92",
+          "committed_at": "2026-12-08T01:20:16Z"
         }
       ]
     }

@@ -26,4 +26,4 @@ An incident has `opened_at` and, when the service is back, `restored_at`. MTTR i
 
 ## What the evidence file is
 
-`ops/dora/evidence/events.json` is merged pull requests 11 through 18, queried from GitHub on 2026-12-08. The failure and incident arrays are empty because this run had no rollback or kill-switch event stream to read. The report does not fill those with a guessed incident.
+`ops/dora/evidence/events.json` is merged pull requests 11 through 21, queried from GitHub on 2026-12-08. Pull requests 19, 20, and 21 were added after they merged. The failure and incident arrays are empty because this run had no rollback or kill-switch event stream to read. The report does not fill those with a guessed incident.

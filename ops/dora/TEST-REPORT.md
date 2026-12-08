@@ -4,10 +4,10 @@
 
 | Check | Result |
 | --- | --- |
-| `go test -count=1 ./ops/dora/` | pass, 0.008s then 0.001s |
-| `go test -count=1 ./console/` | pass, 0.375s |
+| `go test -count=1 ./ops/dora/` | pass, 0.002s |
+| `go test -count=1 ./console/` | pass, 0.386s |
 | `TestFormulas` | 2 deployments, lead time 5400s, change failure rate 0.5, MTTR 1800s |
-| `TestProductHistoryReport` | 8 deployments, change failure rate 0, MTTR not computed, report file matches |
+| `TestProductHistoryReport` | 11 deployments, change failure rate 0, MTTR not computed, report file matches |
 | `TestDORAPageShowsReport` | HTTP 200, fixture values rendered, MTTR text "not computed" |
 | `make fmt-check` | pass |
 | `make test` | pass |
