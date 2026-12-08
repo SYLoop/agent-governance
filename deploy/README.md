@@ -12,8 +12,9 @@ Self-host install for the control plane.
 | `helm/agent-governance` | The same shape for a cluster |
 | `terragrunt/` | OpenTofu modules and Terragrunt live units for the AWS control-plane dependencies. The offline check is `scripts/install.sh`. Apply waits for an AWS login |
 | `e2e/install_and_enrol.sh` | Clean install, enrolment, reuse, rotation, and revocation |
+| `gitlab/` | GitLab CI parity with the GitHub Actions workflows. The pipeline file is `.gitlab-ci.yml`. The mirror steps are `gitlab/MIRROR-RUNBOOK.md` |
 
-Images are built by the install and by CI. They are pushed to GHCR only from the `release` workflow (pushes to `main` and version tags), not from pull requests.
+Images are built by the install and by CI. They are pushed to GHCR only from the `release` workflow (pushes to `main` and version tags), not from pull requests. The GitLab `image-push` job builds those same four images and pushes the commit SHA and `latest` to the GitLab Container Registry on the same events. It does not run until the mirror runbook is followed.
 
 `deploy/.local/` holds generated passwords, the CA, and enrolment tokens. It is gitignored. Do not commit it.
 

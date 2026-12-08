@@ -45,3 +45,7 @@ These are named by the design and are not a green CI check. The reason is why th
 | AWS live apply and the GCP project | `docs/design-unified-product-build.md` stops at the user's AWS login (WP1b) and GCP billing (WP4). WP1a automates the offline Terragrunt checks in the `iac` job. Apply, a live plan, the state bucket, and the EKS cluster still wait for an AWS login. The builder does not hold the credentials. |
 | Branch protection that requires `ci-gate` | The workflow fails the check. GitHub blocks the merge button only when an admin requires it. The scaffold report recorded HTTP 403 from the branch-protection and rulesets APIs. |
 | Dogfood | §11's claimable line waits on a person using the installed product. CI does not do that. |
+
+## GitLab CI
+
+`.gitlab-ci.yml` is the same gate on GitLab. `ci-gate` there runs `deploy/gitlab/ci-gate.sh`, which exits non-zero unless the same jobs succeeded. The command each job runs, the Postgres 16 service, and the Compose Redis and NATS images are mapped in `deploy/gitlab/PARITY-REPORT.md`. GitHub Actions is what this repository executes. The GitLab pipeline runs after the mirror in `deploy/gitlab/MIRROR-RUNBOOK.md`. That push is not part of the WP1d build.

@@ -1,0 +1,285 @@
+# GitLab CI parity with .github/workflows/ci.yml, perf.yml, and release.yml.
+# The product commands are the same. Runner differences are in
+# deploy/gitlab/PARITY-REPORT.md. The mirror steps are in
+# deploy/gitlab/MIRROR-RUNBOOK.md.
+#
+# Images the jobs actually use:
+#   postgres:16           CI service for integration-tests, e2e, and live-rig
+#   postgres:16-alpine    Compose, started by deploy/install.sh
+#   redis:7-alpine        Compose, started by deploy/install.sh
+#   nats:2.12.15-alpine   Compose, started by deploy/install.sh
+# nats:2.12.15-alpine stays pinned. nats-server 2.11.10 had high Grype findings.
+# Do not float that tag in this pipeline.
+
+stages:
+  - test
+  - gate
+  - publish
+  - manual
+
+workflow:
+  auto_cancel:
+    on_new_commit: interruptible
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: '$CI_COMMIT_TAG =~ /^v.*\..*\..*$/'
+
+default:
+  interruptible: true
+  image: golang:1.27.4-bookworm
+
+variables:
+  GITHUB_REPOSITORY: yansigit/agent-governance
+
+.go:
+  variables:
+    GOMODCACHE: $CI_PROJECT_DIR/.cache/go-mod
+    GOCACHE: $CI_PROJECT_DIR/.cache/go-build
+  cache:
+    key: go-1.27.4
+    paths:
+      - .cache/go-mod
+      - .cache/go-build
+
+.gate_job:
+  stage: test
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: never
+    - when: on_success
+  after_script:
+    - mkdir -p ci-status
+    - printf '%s\n' "$CI_JOB_STATUS" > "ci-status/${CI_JOB_NAME}.txt"
+  artifacts:
+    when: always
+    expire_in: 1 day
+    paths:
+      - ci-status/
+
+.with_postgres:
+  extends:
+    - .gate_job
+    - .go
+  services:
+    - name: postgres:16
+      alias: postgres
+      variables:
+        POSTGRES_USER: governance
+        POSTGRES_PASSWORD: governance
+        POSTGRES_DB: governance
+  variables:
+    GOVERNANCE_TEST_DATABASE_URL: postgres://governance:governance@localhost:5432/governance?sslmode=disable
+  before_script:
+    - bash deploy/gitlab/prelude.sh postgres-loopback
+
+format:
+  extends:
+    - .gate_job
+    - .go
+  script:
+    - make fmt-check
+
+lint:
+  extends:
+    - .gate_job
+    - .go
+  before_script:
+    - bash deploy/gitlab/prelude.sh golangci-lint
+  script:
+    - go mod download
+    - make lint
+
+unit-tests:
+  extends:
+    - .gate_job
+    - .go
+  script:
+    - make test
+
+integration-tests:
+  extends: .with_postgres
+  script:
+    - make integration
+
+install-e2e:
+  extends:
+    - .gate_job
+    - .go
+  timeout: 45m
+  before_script:
+    - bash deploy/gitlab/prelude.sh docker
+  script:
+    - bash deploy/e2e/install_and_enrol.sh
+
+e2e:
+  extends: .with_postgres
+  timeout: 45m
+  before_script:
+    - bash deploy/gitlab/prelude.sh postgres-loopback
+    - bash deploy/gitlab/prelude.sh node
+  script:
+    - make e2e
+
+live-rig:
+  extends: .with_postgres
+  timeout: 45m
+  before_script:
+    - bash deploy/gitlab/prelude.sh postgres-loopback
+    - bash deploy/gitlab/prelude.sh node
+  script:
+    - make live-rig
+    - go run ./testrig/cmd/assert-skips --dir testrig/out
+
+perf-smoke:
+  extends:
+    - .gate_job
+    - .go
+  timeout: 20m
+  before_script:
+    - bash deploy/gitlab/prelude.sh docker
+  script:
+    - bash acceptance/perf/smoke.sh
+
+user-journeys:
+  extends:
+    - .gate_job
+    - .go
+  timeout: 45m
+  variables:
+    PLAYWRIGHT_WITH_DEPS: "1"
+  before_script:
+    - bash deploy/gitlab/prelude.sh docker
+    - bash deploy/gitlab/prelude.sh node
+  script:
+    - bash acceptance/journeys/operator.sh
+
+secret-scan:
+  extends: .gate_job
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - bash scripts/install-scanners.sh gitleaks
+    - bash scripts/secret-scan.sh
+
+supply-chain:
+  extends:
+    - .gate_job
+    - .go
+  before_script:
+    - bash deploy/gitlab/prelude.sh node
+  script:
+    - bash scripts/install-scanners.sh syft grype
+    - bash scripts/supply-chain.sh
+
+gitguardian:
+  extends: .gate_job
+  script:
+    - bash deploy/gitlab/gitguardian.sh
+
+iac:
+  extends: .gate_job
+  timeout: 20m
+  before_script:
+    - bash deploy/gitlab/prelude.sh apt unzip
+  script:
+    - bash deploy/terragrunt/scripts/install-tools.sh
+    - bash deploy/terragrunt/scripts/install.sh
+
+ci-gate:
+  stage: gate
+  image: bash:5.2
+  needs:
+    - job: format
+      artifacts: true
+    - job: lint
+      artifacts: true
+    - job: unit-tests
+      artifacts: true
+    - job: integration-tests
+      artifacts: true
+    - job: install-e2e
+      artifacts: true
+    - job: e2e
+      artifacts: true
+    - job: live-rig
+      artifacts: true
+    - job: perf-smoke
+      artifacts: true
+    - job: user-journeys
+      artifacts: true
+    - job: secret-scan
+      artifacts: true
+    - job: supply-chain
+      artifacts: true
+    - job: gitguardian
+      artifacts: true
+    - job: iac
+      artifacts: true
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: never
+    - when: always
+  script:
+    - sh deploy/gitlab/ci-gate.sh ci-status
+
+image-push:
+  stage: publish
+  extends: .go
+  timeout: 60m
+  interruptible: false
+  needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: '$CI_COMMIT_TAG =~ /^v.*\..*\..*$/'
+  before_script:
+    - bash deploy/gitlab/prelude.sh docker
+  script:
+    - |
+      set -eu
+      if [ -z "${CI_REGISTRY:-}" ] || [ -z "${CI_REGISTRY_IMAGE:-}" ] || [ -z "${CI_REGISTRY_USER:-}" ]; then
+        echo "GitLab Container Registry variables are unset. Enable the registry for this project." >&2
+        exit 1
+      fi
+      printf '%s' "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
+      publish() {
+        name="$1"
+        file="$2"
+        docker build -f "$file" -t "${CI_REGISTRY_IMAGE}/${name}:${CI_COMMIT_SHA}" -t "${CI_REGISTRY_IMAGE}/${name}:latest" .
+        docker push "${CI_REGISTRY_IMAGE}/${name}:${CI_COMMIT_SHA}"
+        docker push "${CI_REGISTRY_IMAGE}/${name}:latest"
+      }
+      publish api deploy/images/api/Dockerfile
+      publish gateway deploy/images/gateway/Dockerfile
+      publish console deploy/images/console/Dockerfile
+      publish slot deploy/images/slot/Dockerfile
+
+tag-bump:
+  stage: publish
+  image: bash:5.2
+  interruptible: false
+  needs: []
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - echo "This workflow does not create or move version tags."
+    - echo "Image tags published above are the git SHA and latest."
+    - echo "event=${CI_PIPELINE_SOURCE} ref=${CI_COMMIT_REF_NAME}"
+
+perf:
+  stage: manual
+  extends: .go
+  timeout: 30m
+  variables:
+    PERF_MODE: full
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: never
+    - when: manual
+      allow_failure: true
+  before_script:
+    - bash deploy/gitlab/prelude.sh docker
+  script:
+    - bash acceptance/perf/run.sh "$PERF_MODE"
