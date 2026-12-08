@@ -22,6 +22,10 @@ func TestGameDayTimeline(t *testing.T) {
 		RestoreSeconds         float64 `json:"restore_seconds"`
 		TenantRowsAfterRestore int     `json:"tenant_rows_after_restore"`
 		Rollback               string  `json:"rollback"`
+		RollbackSeconds        float64 `json:"rollback_seconds"`
+		RollbackHealthz        int     `json:"rollback_healthz"`
+		PreviousBinarySHA256   string  `json:"previous_binary_sha256"`
+		RunningBinarySHA256    string  `json:"running_binary_sha256"`
 		DockerCompose          string  `json:"docker_compose"`
 		SecondSite             string  `json:"second_site"`
 	}
@@ -37,7 +41,13 @@ func TestGameDayTimeline(t *testing.T) {
 	if doc.DumpSeconds <= 0 || doc.RestoreSeconds <= 0 || doc.TenantRowsAfterRestore != 1 {
 		t.Fatalf("backup %+v", doc)
 	}
-	if doc.Rollback != "not run" || doc.DockerCompose != "not run" || doc.SecondSite != "not run" {
+	if doc.Rollback != "ran" || doc.RollbackSeconds <= 0 || doc.RollbackHealthz != 200 {
+		t.Fatalf("rollback %+v", doc)
+	}
+	if doc.PreviousBinarySHA256 == "" || doc.PreviousBinarySHA256 != doc.RunningBinarySHA256 {
+		t.Fatalf("binary sha %+v", doc)
+	}
+	if doc.DockerCompose != "not run" || doc.SecondSite != "not run" {
 		t.Fatalf("gates %+v", doc)
 	}
 }

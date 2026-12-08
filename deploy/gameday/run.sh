@@ -80,6 +80,8 @@ PY
 
 mkdir -p "$state/bin"
 go build -o "$state/bin/controlplane" ./services/api/cmd/controlplane
+cp "$state/bin/controlplane" "$state/bin/controlplane.prev"
+chmod 755 "$state/bin/controlplane.prev"
 
 iso() { date -u +%Y-%m-%dT%H:%M:%S.%NZ; }
 ns() { date +%s%N; }
@@ -140,6 +142,33 @@ for i in $(seq 1 60); do
 done
 recovered=$(iso)
 
+rollback_started=$(iso)
+rollback_start=$(ns)
+rm -f "$state/bin/controlplane"
+cp "$state/bin/controlplane.prev" "$state/bin/controlplane"
+chmod 755 "$state/bin/controlplane"
+bash docs/runbooks/restart-api.sh "$state"
+for i in $(seq 1 60); do
+	if curl -fsS --max-time 2 http://127.0.0.1:19080/healthz >/dev/null 2>&1; then
+		break
+	fi
+	if [[ "$i" == 60 ]]; then
+		echo "rollback did not become healthy" >&2
+		cat "$state/api.log" >&2 || true
+		exit 1
+	fi
+	sleep 0.2
+done
+rollback_healthy=$(iso)
+rollback_end=$(ns)
+rollback_healthz=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 2 http://127.0.0.1:19080/healthz)
+prev_sha=$(sha256sum "$state/bin/controlplane.prev" | awk 'NR==1 {print $1}')
+run_sha=$(sha256sum "$state/bin/controlplane" | awk 'NR==1 {print $1}')
+if [[ "$rollback_healthz" != "200" || "$prev_sha" != "$run_sha" || -z "$prev_sha" ]]; then
+	echo "rollback healthz=${rollback_healthz} prev=${prev_sha} running=${run_sha}" >&2
+	exit 1
+fi
+
 kill "$(cat "$state/api.pid")"
 wait "$(cat "$state/api.pid")" 2>/dev/null || true
 
@@ -155,6 +184,9 @@ STARTED="$started" HEALTHY="$healthy" KILLED="$killed" RECOVERED="$recovered" \
 DUMP_START="$dump_start" DUMP_END="$dump_end" \
 RESTORE_START="$restore_start" RESTORE_END="$restore_end" \
 PROBES="$probes" FAILURES="$failures" ROWS="$rows" \
+ROLLBACK_STARTED="$rollback_started" ROLLBACK_HEALTHY="$rollback_healthy" \
+ROLLBACK_START="$rollback_start" ROLLBACK_END="$rollback_end" \
+ROLLBACK_HEALTHZ="$rollback_healthz" PREV_SHA="$prev_sha" RUN_SHA="$run_sha" \
 python3 - <<'PY'
 import json, os
 def sec(a, b):
@@ -170,8 +202,14 @@ doc = {
     "dump_seconds": sec(os.environ["DUMP_START"], os.environ["DUMP_END"]),
     "restore_seconds": sec(os.environ["RESTORE_START"], os.environ["RESTORE_END"]),
     "tenant_rows_after_restore": int(os.environ["ROWS"]),
-    "rollback": "not run",
-    "rollback_reason": "no previous binary was kept",
+    "rollback": "ran",
+    "rollback_started_at": os.environ["ROLLBACK_STARTED"],
+    "rollback_healthy_at": os.environ["ROLLBACK_HEALTHY"],
+    "rollback_seconds": sec(os.environ["ROLLBACK_START"], os.environ["ROLLBACK_END"]),
+    "rollback_healthz": int(os.environ["ROLLBACK_HEALTHZ"]),
+    "previous_binary_sha256": os.environ["PREV_SHA"],
+    "running_binary_sha256": os.environ["RUN_SHA"],
+    "previous_binary": "copy of this run's build, saved before the process started",
     "docker_compose": "not run",
     "second_site": "not run",
 }
@@ -179,7 +217,7 @@ with open("deploy/gameday/evidence/timeline.json", "w", encoding="utf-8") as fh:
     json.dump(doc, fh, indent=2)
     fh.write("\n")
 print(
-    "failed_probes={failed_probes} probes={probes_while_down} dump_seconds={dump_seconds:.6f} restore_seconds={restore_seconds:.6f} tenant_rows={tenant_rows_after_restore}".format(**doc)
+    "failed_probes={failed_probes} probes={probes_while_down} dump_seconds={dump_seconds:.6f} restore_seconds={restore_seconds:.6f} tenant_rows={tenant_rows_after_restore} rollback_seconds={rollback_seconds:.6f} rollback_healthz={rollback_healthz}".format(**doc)
 )
 PY
 
