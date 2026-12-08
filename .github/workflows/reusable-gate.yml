@@ -276,13 +276,13 @@ jobs:
       - name: SBOM, vulnerability scan, and npm audit
         run: bash scripts/supply-chain.sh
 
+  # Permissions stay on the caller job. A nested permissions block is
+  # checked for every caller, including callers that skip this job, and
+  # that mismatch fails the whole workflow at startup.
   gitguardian:
     name: gitguardian
     if: inputs.gate == 'gitguardian'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      checks: read
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
