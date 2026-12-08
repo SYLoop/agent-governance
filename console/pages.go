@@ -71,6 +71,7 @@ type view struct {
 	VerifyDetail string
 	Spend        spendJSON
 	Kill         any
+	Deployments  []Deployment
 }
 
 func (s *Server) shell(sess session, page, title string) view {
@@ -127,6 +128,12 @@ func (s *Server) pageLogout(w http.ResponseWriter, r *http.Request, sess session
 	s.sessions.delete(sess.ID)
 	s.clearCookie(w)
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
+}
+
+func (s *Server) pageDeployments(w http.ResponseWriter, r *http.Request, sess session) {
+	v := s.shell(sess, "deployments", "Deployments")
+	v.Deployments = s.deployments
+	s.render(w, http.StatusOK, v)
 }
 
 func (s *Server) pageInventory(w http.ResponseWriter, r *http.Request, sess session) {

@@ -22,6 +22,7 @@
         {{if .CanAudit}}<a href="/audit">Audit</a>{{end}}
         <a href="/spend">Spend</a>
         <a href="/kill-switch">Kill switch</a>
+        <a href="/deployments">Deployments</a>
       </nav>
       <form method="post" action="/logout">
         <input type="hidden" name="csrf_token" value="{{.CSRF}}">
@@ -77,6 +78,27 @@
           {{if not .Harnesses}}none{{end}}
           {{range .Harnesses}}<span class="pill">{{.Family}} {{.Version}}</span>{{end}}
         </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+{{end}}
+
+{{if eq .Page "deployments"}}
+  <h1>Deployments</h1>
+  <p class="lede">Endpoint version, release, and the time that release landed. A failed ring is rolled back before the next ring starts.</p>
+  {{if not .Deployments}}<p class="empty">No deployment inventory loaded.</p>{{end}}
+  <div class="table-wrap" id="deployments">
+  <table>
+    <thead><tr><th>Hostname</th><th>Version</th><th>Release</th><th>Since</th></tr></thead>
+    <tbody>
+    {{range .Deployments}}
+      <tr>
+        <td>{{.Hostname}}</td>
+        <td>{{.Version}}</td>
+        <td>{{.Release}}</td>
+        <td>{{.Since}}</td>
       </tr>
     {{end}}
     </tbody>

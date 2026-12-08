@@ -74,7 +74,7 @@ func newWorld(t *testing.T, reader spend.Reader) *world {
 	return newWorldAt(t, reader, true, "")
 }
 
-func newWorldAt(t *testing.T, reader spend.Reader, wireSpend bool, controlURL string) *world {
+func newWorldAt(t *testing.T, reader spend.Reader, wireSpend bool, controlURL string, deployments ...[]console.Deployment) *world {
 	t.Helper()
 	accounts.HashCost = bcrypt.MinCost
 	ctx := context.Background()
@@ -123,10 +123,14 @@ func newWorldAt(t *testing.T, reader spend.Reader, wireSpend bool, controlURL st
 		spendURL = startSpend(t).URL
 		reader = nil
 	}
+	var rows []console.Deployment
+	if len(deployments) > 0 {
+		rows = deployments[0]
+	}
 	srv, err := console.New(console.Deps{
 		Accounts: acc, Plane: mem, Catalog: cat, Spend: reader,
 		SpendURL: spendURL, ControlURL: controlURL,
-		Now: func() time.Time { return now },
+		Now: func() time.Time { return now }, Deployments: rows,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -603,5 +607,23 @@ func TestExportStaysInsideTenant(t *testing.T) {
 	}
 	if !strings.Contains(string(body), "alpha-workstation") && !strings.Contains(string(body), "policy.create") {
 		t.Fatalf("export missing alpha audit:\n%s", body)
+	}
+}
+
+func TestDeploymentsPageShowsInventory(t *testing.T) {
+	rows := []console.Deployment{{
+		Hostname: "rig-01", Version: "1.0.0", Release: "6b.0", Since: "2026-12-08T01:30:00Z",
+	}}
+	w := newWorldAt(t, nil, true, "", rows)
+	viewer := login(t, w.srv.URL, w.emails[rbac.Viewer])
+	status, body, _ := viewer.do(http.MethodGet, "/deployments", nil, nil)
+	if status != http.StatusOK {
+		t.Fatalf("deployments %d %s", status, body)
+	}
+	page := string(body)
+	for _, want := range []string{"rig-01", "1.0.0", "6b.0", "2026-12-08T01:30:00Z", "Deployments"} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("page missing %q:\n%s", want, page)
+		}
 	}
 }

@@ -124,7 +124,7 @@ func TestCIWorkflow(t *testing.T) {
 			t.Errorf("ci.yml contains %q", banned)
 		}
 	}
-	scanned := raw + "\n" + readRepoFile(t, ".github/workflows/reusable-gate.yml") + "\n" + readRepoFile(t, "scripts/secret-scan.sh") + "\n" + readRepoFile(t, "scripts/supply-chain.sh") + "\n" + readRepoFile(t, "scripts/require-gitguardian.sh") + "\n" + readRepoFile(t, "deploy/terragrunt/scripts/check.sh")
+	scanned := raw + "\n" + readRepoFile(t, "scripts/secret-scan.sh") + "\n" + readRepoFile(t, "scripts/supply-chain.sh") + "\n" + readRepoFile(t, "scripts/require-gitguardian.sh") + "\n" + readRepoFile(t, "deploy/terragrunt/scripts/check.sh")
 	for _, required := range []string{
 		"make fmt-check", "make lint", "make test", "make integration", "make e2e", "make live-rig",
 		"acceptance/perf/smoke.sh", "acceptance/journeys/operator.sh",
