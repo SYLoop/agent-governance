@@ -1,0 +1,16 @@
+{
+  "started_at": "2026-12-08T01:29:23.160526196Z",
+  "healthy_at": "2026-12-08T01:29:23.373265508Z",
+  "killed_at": "2026-12-08T01:29:23.471520033Z",
+  "recovered_at": "2026-12-08T01:29:24.686111034Z",
+  "restart_command": "bash docs/runbooks/restart-api.sh \"$STATE_DIR\"",
+  "probes_while_down": 234,
+  "failed_probes": 234,
+  "dump_seconds": 0.064847092,
+  "restore_seconds": 0.165681566,
+  "tenant_rows_after_restore": 1,
+  "rollback": "not run",
+  "rollback_reason": "no previous binary was kept",
+  "docker_compose": "not run",
+  "second_site": "not run"
+}
