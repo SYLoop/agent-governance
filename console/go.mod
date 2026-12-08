@@ -11,6 +11,7 @@ require (
 	github.com/yansigit/agent-governance/contracts/spend v0.0.0
 	github.com/yansigit/agent-governance/endpoint/agent v0.0.0
 	github.com/yansigit/agent-governance/observability v0.0.0
+	github.com/yansigit/agent-governance/ops/dora v0.0.0
 	github.com/yansigit/agent-governance/services/api v0.0.0
 	github.com/yansigit/agent-governance/services/audit v0.0.0
 	github.com/yansigit/agent-governance/services/policy v0.0.0
@@ -121,5 +122,7 @@ replace github.com/yansigit/agent-governance/services/spend => ../services/spend
 replace github.com/yansigit/agent-governance/services/store => ../services/store
 
 replace github.com/yansigit/agent-governance/observability => ../observability
+
+replace github.com/yansigit/agent-governance/ops/dora => ../ops/dora
 
 replace github.com/yansigit/agent-governance/endpoint/agent => ../endpoint/agent

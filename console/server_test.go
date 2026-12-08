@@ -20,6 +20,7 @@ import (
 	"github.com/yansigit/agent-governance/contracts/rbac"
 	"github.com/yansigit/agent-governance/contracts/registry"
 	"github.com/yansigit/agent-governance/contracts/spend"
+	"github.com/yansigit/agent-governance/ops/dora"
 	"github.com/yansigit/agent-governance/services/policy"
 	spendapi "github.com/yansigit/agent-governance/services/spend"
 	"golang.org/x/crypto/bcrypt"
@@ -74,7 +75,7 @@ func newWorld(t *testing.T, reader spend.Reader) *world {
 	return newWorldAt(t, reader, true, "")
 }
 
-func newWorldAt(t *testing.T, reader spend.Reader, wireSpend bool, controlURL string, deployments ...[]console.Deployment) *world {
+func newWorldAt(t *testing.T, reader spend.Reader, wireSpend bool, controlURL string, extras ...any) *world {
 	t.Helper()
 	accounts.HashCost = bcrypt.MinCost
 	ctx := context.Background()
@@ -124,13 +125,21 @@ func newWorldAt(t *testing.T, reader spend.Reader, wireSpend bool, controlURL st
 		reader = nil
 	}
 	var rows []console.Deployment
-	if len(deployments) > 0 {
-		rows = deployments[0]
+	var metrics *dora.Report
+	for _, extra := range extras {
+		switch v := extra.(type) {
+		case []console.Deployment:
+			rows = v
+		case *dora.Report:
+			metrics = v
+		default:
+			t.Fatalf("newWorldAt extra %T", extra)
+		}
 	}
 	srv, err := console.New(console.Deps{
 		Accounts: acc, Plane: mem, Catalog: cat, Spend: reader,
 		SpendURL: spendURL, ControlURL: controlURL,
-		Now: func() time.Time { return now }, Deployments: rows,
+		Now: func() time.Time { return now }, Deployments: rows, DORA: metrics,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -622,6 +631,26 @@ func TestDeploymentsPageShowsInventory(t *testing.T) {
 	}
 	page := string(body)
 	for _, want := range []string{"rig-01", "1.0.0", "6b.0", "2026-12-08T01:30:00Z", "Deployments"} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("page missing %q:\n%s", want, page)
+		}
+	}
+}
+
+func TestDORAPageShowsReport(t *testing.T) {
+	rep := &dora.Report{
+		Deployments: 2, WindowStart: "2026-12-01T00:00:00Z", WindowEnd: "2026-12-02T00:00:00Z",
+		DeploysPerDay: 1.5, LeadTimeSeconds: 90, ChangeFailureRate: 0.5, FailedReleases: 1,
+		Days: []dora.DayCount{{Day: "2026-12-01", Deployments: 1}, {Day: "2026-12-02", Deployments: 1}},
+	}
+	w := newWorldAt(t, nil, true, "", rep)
+	viewer := login(t, w.srv.URL, w.emails[rbac.Viewer])
+	status, body, _ := viewer.do(http.MethodGet, "/dora", nil, nil)
+	if status != http.StatusOK {
+		t.Fatalf("dora %d %s", status, body)
+	}
+	page := string(body)
+	for _, want := range []string{"1.500000", "90.000", "0.500", "2026-12-01", "not computed", "DORA"} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("page missing %q:\n%s", want, page)
 		}

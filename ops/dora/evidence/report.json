@@ -1,0 +1,71 @@
+{
+  "deployments": 11,
+  "window_start": "2026-12-07T05:39:10Z",
+  "window_end": "2026-12-08T01:57:11Z",
+  "window_seconds": 73081,
+  "deploys_per_day": 13.004748156155499,
+  "lead_time_seconds": 10242.363636363636,
+  "lead_time_count": 11,
+  "leads": [
+    {
+      "version": "pr-11",
+      "seconds": 2135
+    },
+    {
+      "version": "pr-12",
+      "seconds": 37307
+    },
+    {
+      "version": "pr-13",
+      "seconds": 42854
+    },
+    {
+      "version": "pr-14",
+      "seconds": 12116
+    },
+    {
+      "version": "pr-15",
+      "seconds": 1193
+    },
+    {
+      "version": "pr-16",
+      "seconds": 1837
+    },
+    {
+      "version": "pr-17",
+      "seconds": 2660
+    },
+    {
+      "version": "pr-18",
+      "seconds": 7325
+    },
+    {
+      "version": "pr-19",
+      "seconds": 1282
+    },
+    {
+      "version": "pr-20",
+      "seconds": 1742
+    },
+    {
+      "version": "pr-21",
+      "seconds": 2215
+    }
+  ],
+  "failed_releases": 0,
+  "change_failure_rate": 0,
+  "incidents": 0,
+  "restored": 0,
+  "mttr_computed": false,
+  "mttr_seconds": 0,
+  "days": [
+    {
+      "day": "2026-12-07",
+      "deployments": 7
+    },
+    {
+      "day": "2026-12-08",
+      "deployments": 4
+    }
+  ]
+}

@@ -23,6 +23,7 @@
         <a href="/spend">Spend</a>
         <a href="/kill-switch">Kill switch</a>
         <a href="/deployments">Deployments</a>
+        <a href="/dora">DORA</a>
       </nav>
       <form method="post" action="/logout">
         <input type="hidden" name="csrf_token" value="{{.CSRF}}">
@@ -104,6 +105,39 @@
     </tbody>
   </table>
   </div>
+{{end}}
+
+{{if eq .Page "dora"}}
+  <h1>DORA</h1>
+  <p class="lede">Deployment frequency, lead time, change failure rate, and MTTR. Definitions are in docs/dora.md. A failed check run is not a change failure. MTTR is omitted when no incident was restored.</p>
+  {{if not .DORA}}<p class="empty">No DORA report loaded.</p>{{end}}
+  {{if .DORA}}
+  <div class="table-wrap" id="dora-metrics">
+  <table>
+    <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td>Deployments</td><td>{{.DORA.Deployments}}</td></tr>
+      <tr><td>Window</td><td>{{.DORA.WindowStart}} to {{.DORA.WindowEnd}}</td></tr>
+      <tr><td>Deploys per day</td><td>{{printf "%.6f" .DORA.DeploysPerDay}}</td></tr>
+      <tr><td>Lead time seconds</td><td>{{printf "%.3f" .DORA.LeadTimeSeconds}}</td></tr>
+      <tr><td>Change failure rate</td><td>{{printf "%.3f" .DORA.ChangeFailureRate}}</td></tr>
+      <tr><td>Failed releases</td><td>{{.DORA.FailedReleases}}</td></tr>
+      <tr><td>MTTR</td><td>{{if .DORA.MTTRComputed}}{{printf "%.3f" .DORA.MTTRSeconds}} seconds{{else}}not computed{{end}}</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <h2>Deployments by day</h2>
+  <div class="table-wrap" id="dora-days">
+  <table>
+    <thead><tr><th>Day</th><th>Deployments</th></tr></thead>
+    <tbody>
+    {{range .DORA.Days}}
+      <tr><td>{{.Day}}</td><td>{{.Deployments}}</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{end}}
 {{end}}
 
 {{if eq .Page "mcp"}}
