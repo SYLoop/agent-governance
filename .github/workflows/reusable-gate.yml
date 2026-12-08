@@ -1,0 +1,366 @@
+# pipeline-standard-version: 1
+name: reusable-gate
+
+on:
+  workflow_call:
+    inputs:
+      gate:
+        description: Which standard gate to run
+        required: true
+        type: string
+
+jobs:
+  format:
+    name: format
+    if: inputs.gate == 'format'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - name: gofmt
+        run: make fmt-check
+
+  lint:
+    name: lint
+    if: inputs.gate == 'lint'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - name: Download modules
+        run: go mod download
+      - name: Install golangci-lint
+        uses: golangci/golangci-lint-action@v9.3.0
+        with:
+          version: v2.15.0
+          install-only: true
+      - name: Lint modules
+        run: make lint
+
+  unit-tests:
+    name: unit-tests
+    if: inputs.gate == 'unit-tests'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - name: Unit tests
+        run: make test
+
+  integration-tests:
+    name: integration-tests
+    if: inputs.gate == 'integration-tests'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: governance
+          POSTGRES_PASSWORD: governance
+          POSTGRES_DB: governance
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U governance -d governance"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - name: Integration tests
+        env:
+          GOVERNANCE_TEST_DATABASE_URL: postgres://governance:governance@localhost:5432/governance?sslmode=disable
+        run: make integration
+
+  install-e2e:
+    name: install-e2e
+    if: inputs.gate == 'install-e2e'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - name: Install from scratch and enrol an endpoint
+        run: bash deploy/e2e/install_and_enrol.sh
+
+  e2e:
+    name: e2e
+    if: inputs.gate == 'e2e'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: governance
+          POSTGRES_PASSWORD: governance
+          POSTGRES_DB: governance
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U governance -d governance"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - name: Setup Node
+        uses: actions/setup-node@v6.5.0
+        with:
+          node-version: 22
+      - name: Browser end-to-end tests
+        env:
+          GOVERNANCE_TEST_DATABASE_URL: postgres://governance:governance@localhost:5432/governance?sslmode=disable
+        run: make e2e
+
+  live-rig:
+    name: live-rig
+    if: inputs.gate == 'live-rig'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: governance
+          POSTGRES_PASSWORD: governance
+          POSTGRES_DB: governance
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U governance -d governance"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - name: Setup Node
+        uses: actions/setup-node@v6.5.0
+        with:
+          node-version: 22
+      - name: Credential-free live-agent rig
+        env:
+          GOVERNANCE_TEST_DATABASE_URL: postgres://governance:governance@localhost:5432/governance?sslmode=disable
+        run: make live-rig
+      - name: Model checks skipped without credentials are not passes
+        run: go run ./testrig/cmd/assert-skips --dir testrig/out
+
+  perf-smoke:
+    name: perf-smoke
+    if: inputs.gate == 'perf-smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - name: Performance smoke
+        run: bash acceptance/perf/smoke.sh
+
+  user-journeys:
+    name: user-journeys
+    if: inputs.gate == 'user-journeys'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - name: Setup Node
+        uses: actions/setup-node@v6.5.0
+        with:
+          node-version: 22
+      - name: Operator journeys
+        env:
+          PLAYWRIGHT_WITH_DEPS: "1"
+        run: bash acceptance/journeys/operator.sh
+
+  secret-scan:
+    name: secret-scan
+    if: inputs.gate == 'secret-scan'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: bash scripts/install-scanners.sh gitleaks
+      - name: Scan the tree and git history
+        run: bash scripts/secret-scan.sh
+
+  supply-chain:
+    name: supply-chain
+    if: inputs.gate == 'supply-chain'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - name: Setup Node
+        uses: actions/setup-node@v6.5.0
+        with:
+          node-version: 22
+      - name: Install syft and grype
+        run: bash scripts/install-scanners.sh syft grype
+      - name: SBOM, vulnerability scan, and npm audit
+        run: bash scripts/supply-chain.sh
+
+  # Permissions stay on the caller job. A nested permissions block is
+  # checked for every caller, including callers that skip this job, and
+  # that mismatch fails the whole workflow at startup.
+  gitguardian:
+    name: gitguardian
+    if: inputs.gate == 'gitguardian'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require a clean GitGuardian result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          MERGE_SHA: ${{ github.sha }}
+        run: bash scripts/require-gitguardian.sh
+
+  iac:
+    name: iac
+    if: inputs.gate == 'iac'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install OpenTofu, Terragrunt, TFLint, Trivy, and Helm
+        run: bash deploy/terragrunt/scripts/install-tools.sh
+      - name: Offline Terragrunt checks
+        run: bash deploy/terragrunt/scripts/install.sh
+
+  gate-selected:
+    name: gate-selected
+    needs:
+      - format
+      - lint
+      - unit-tests
+      - integration-tests
+      - install-e2e
+      - e2e
+      - live-rig
+      - perf-smoke
+      - user-journeys
+      - secret-scan
+      - supply-chain
+      - gitguardian
+      - iac
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: The requested gate must have succeeded
+        env:
+          GATE: ${{ inputs.gate }}
+          FORMAT: ${{ needs.format.result }}
+          LINT: ${{ needs.lint.result }}
+          UNIT_TESTS: ${{ needs.unit-tests.result }}
+          INTEGRATION_TESTS: ${{ needs.integration-tests.result }}
+          INSTALL_E2E: ${{ needs.install-e2e.result }}
+          E2E: ${{ needs.e2e.result }}
+          LIVE_RIG: ${{ needs.live-rig.result }}
+          PERF_SMOKE: ${{ needs.perf-smoke.result }}
+          USER_JOURNEYS: ${{ needs.user-journeys.result }}
+          SECRET_SCAN: ${{ needs.secret-scan.result }}
+          SUPPLY_CHAIN: ${{ needs.supply-chain.result }}
+          GITGUARDIAN: ${{ needs.gitguardian.result }}
+          IAC: ${{ needs.iac.result }}
+        run: |
+          set -eu
+          case "$GATE" in
+            format) test "$FORMAT" = success ;;
+            lint) test "$LINT" = success ;;
+            unit-tests) test "$UNIT_TESTS" = success ;;
+            integration-tests) test "$INTEGRATION_TESTS" = success ;;
+            install-e2e) test "$INSTALL_E2E" = success ;;
+            e2e) test "$E2E" = success ;;
+            live-rig) test "$LIVE_RIG" = success ;;
+            perf-smoke) test "$PERF_SMOKE" = success ;;
+            user-journeys) test "$USER_JOURNEYS" = success ;;
+            secret-scan) test "$SECRET_SCAN" = success ;;
+            supply-chain) test "$SUPPLY_CHAIN" = success ;;
+            gitguardian) test "$GITGUARDIAN" = success ;;
+            iac) test "$IAC" = success ;;
+            *) echo "unknown gate: $GATE"; exit 1 ;;
+          esac
