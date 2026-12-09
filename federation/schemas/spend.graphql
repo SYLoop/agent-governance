@@ -8,6 +8,8 @@ The tenant comes from the verified token's tenant_id claim.
 """
 type AgentEndpoint @key(fields: "id") {
   id: ID!
+  "INTENTIONAL CONFLICT for the composition demo; reverted in the next commit."
+  hostname: Int!
   "Totals for this endpoint over the last `days` days. Needs a known product role. Null with an error when the spend service is down (partial data)."
   spend(days: Int = 30): EndpointSpend
 }
