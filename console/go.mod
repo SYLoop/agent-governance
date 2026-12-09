@@ -3,6 +3,7 @@ module github.com/SYProds/agent-governance/console
 go 1.27
 
 require (
+	github.com/SYProds/agent-governance/auth v0.0.0
 	github.com/SYProds/agent-governance/contracts/control v0.0.0
 	github.com/SYProds/agent-governance/contracts/inventory v0.0.0
 	github.com/SYProds/agent-governance/contracts/rbac v0.0.0
@@ -48,6 +49,7 @@ require (
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/cenkalti/backoff/v7 v7.0.3 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
+	github.com/go-jose/go-jose/v4 v4.1.9 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/google/uuid v1.6.0 // indirect
@@ -126,3 +128,5 @@ replace github.com/SYProds/agent-governance/observability => ../observability
 replace github.com/SYProds/agent-governance/ops/dora => ../ops/dora
 
 replace github.com/SYProds/agent-governance/endpoint/agent => ../endpoint/agent
+
+replace github.com/SYProds/agent-governance/auth => ../auth

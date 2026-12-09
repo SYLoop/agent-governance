@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SYProds/agent-governance/auth"
 	"github.com/SYProds/agent-governance/observability"
 	"github.com/SYProds/agent-governance/services/api"
 	"github.com/SYProds/agent-governance/services/messaging"
@@ -61,6 +62,15 @@ func main() {
 	apiSrv := api.NewServer(db, metrics.New())
 	apiSrv.CAFile = os.Getenv("GATEWAY_CA_FILE")
 	apiSrv.Spend = spend.Handler(ledger)
+	if iss := os.Getenv("AUTH_ISSUER"); iss != "" {
+		v, err := auth.NewVerifier(auth.Config{Issuer: iss, Audience: os.Getenv("AUTH_AUDIENCE"), JWKSURL: os.Getenv("AUTH_JWKS_URL")})
+		if err != nil {
+			log.Fatal(err)
+		}
+		apiSrv.Verifier = v
+		apiSrv.AllowLegacyHeaders = os.Getenv("GOVERNANCE_AUTH_ALLOW_LEGACY") == "true"
+		log.Printf("bearer auth on (issuer %s), legacy headers allowed: %v", iss, apiSrv.AllowLegacyHeaders)
+	}
 	if backend := strings.TrimSpace(os.Getenv("GOVERNANCE_MESSAGING_BACKEND")); backend != "" {
 		bus, err := messaging.Open(ctx, messaging.Config{
 			Backend: backend,

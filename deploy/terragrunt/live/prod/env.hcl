@@ -24,4 +24,12 @@ locals {
   messaging_visibility_timeout_seconds = 60
   messaging_retention_seconds          = 1209600
   messaging_dlq_retention_seconds      = 1209600
+
+  # Auth0 (deploy/terragrunt/modules/auth0). Placeholders until the user
+  # creates the tenant; replace the domain and URLs with the real ones then.
+  # M2M clients are added per docs/auth-migration.md once product tenants exist.
+  auth0_domain         = "agent-governance.us.auth0.com"
+  auth0_api_identifier = "https://api.agent-governance.example"
+  console_base_url     = "https://console.agent-governance.example"
+  auth0_m2m_clients    = {}
 }

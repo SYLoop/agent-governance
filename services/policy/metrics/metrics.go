@@ -16,6 +16,7 @@ type Metrics struct {
 	push    *prometheus.CounterVec
 	prop    prometheus.Histogram
 	pending prometheus.Gauge
+	auth    *prometheus.CounterVec
 }
 
 // New registers the policy-push collectors.
@@ -34,8 +35,12 @@ func New() *Metrics {
 		Name: "governance_policy_push_pending",
 		Help: "Push receipts this process created that have not been acked.",
 	})
-	reg.MustRegister(push, prop, pending)
-	return &Metrics{reg: reg, push: push, prop: prop, pending: pending}
+	auth := prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "governance_api_auth_requests_total",
+		Help: "Authenticated API requests by method (jwt or legacy_header). Drives the API-key/header migration.",
+	}, []string{"method"})
+	reg.MustRegister(push, prop, pending, auth)
+	return &Metrics{reg: reg, push: push, prop: prop, pending: pending, auth: auth}
 }
 
 // Handler serves this registry in Prometheus text format.
@@ -50,6 +55,11 @@ func (m *Metrics) PushOK(n int) {
 	}
 	m.push.WithLabelValues("ok").Add(float64(n))
 	m.pending.Add(float64(n))
+}
+
+// AuthRequest counts one request authenticated by method.
+func (m *Metrics) AuthRequest(method string) {
+	m.auth.WithLabelValues(method).Inc()
 }
 
 // PushError counts a failed push attempt.

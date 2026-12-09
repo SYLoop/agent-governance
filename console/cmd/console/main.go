@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SYProds/agent-governance/auth"
 	"github.com/SYProds/agent-governance/console"
 	"github.com/SYProds/agent-governance/console/accounts"
 	"github.com/SYProds/agent-governance/console/catalog"
@@ -126,11 +127,7 @@ func main() {
 		Accounts: acc, Plane: plane.NewPostgres(db), Catalog: cat,
 		SpendURL: spendURL, ControlURL: controlURL,
 		SecureCookie: os.Getenv("CONSOLE_COOKIE_SECURE") == "1",
-		OIDC: console.OIDCSettings{
-			Issuer:      os.Getenv("CONSOLE_OIDC_ISSUER"),
-			ClientID:    os.Getenv("CONSOLE_OIDC_CLIENT_ID"),
-			RedirectURL: os.Getenv("CONSOLE_OIDC_REDIRECT_URL"),
-		},
+		OIDC:         oidcSettings(),
 	})
 	if err != nil {
 		log.Fatal(err)
@@ -261,4 +258,25 @@ func prepareAppRole(ctx context.Context, adminDSN, role string) (string, error) 
 	}
 	u.User = url.UserPassword(role, role)
 	return u.String(), nil
+}
+
+// oidcSettings reads the Auth0 login settings. The access token is verified
+// against AUTH_JWKS_URL with CONSOLE_OIDC_AUDIENCE as the expected audience.
+func oidcSettings() console.OIDCSettings {
+	o := console.OIDCSettings{
+		Issuer:       os.Getenv("CONSOLE_OIDC_ISSUER"),
+		ClientID:     os.Getenv("CONSOLE_OIDC_CLIENT_ID"),
+		ClientSecret: os.Getenv("CONSOLE_OIDC_CLIENT_SECRET"),
+		RedirectURL:  os.Getenv("CONSOLE_OIDC_REDIRECT_URL"),
+		Audience:     os.Getenv("CONSOLE_OIDC_AUDIENCE"),
+	}
+	if !o.Enabled() {
+		return o
+	}
+	v, err := auth.NewVerifier(auth.Config{Issuer: o.Issuer, Audience: o.Audience, JWKSURL: os.Getenv("AUTH_JWKS_URL")})
+	if err != nil {
+		log.Fatalf("console oidc: %v", err)
+	}
+	o.Verifier = v
+	return o
 }
