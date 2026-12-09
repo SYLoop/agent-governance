@@ -1,0 +1,28 @@
+schema:
+  - ../schemas/retrieval.graphql
+exec:
+  filename: generated.go
+  package: retrieval
+federation:
+  filename: federation.go
+  package: retrieval
+  version: 2
+model:
+  filename: models_gen.go
+  package: retrieval
+resolver:
+  layout: follow-schema
+  dir: .
+  filename_template: "{name}.resolvers.go"
+  package: retrieval
+  type: Resolver
+autobind: []
+models:
+  ID:
+    model: github.com/99designs/gqlgen/graphql.ID
+  Int:
+    model: github.com/99designs/gqlgen/graphql.Int64
+  AgentEndpoint:
+    fields:
+      documents:
+        resolver: true

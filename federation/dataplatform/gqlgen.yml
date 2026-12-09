@@ -1,0 +1,24 @@
+schema:
+  - ../schemas/dataplatform.graphql
+exec:
+  filename: generated.go
+  package: dataplatform
+federation:
+  filename: federation.go
+  package: dataplatform
+  version: 2
+model:
+  filename: models_gen.go
+  package: dataplatform
+resolver:
+  layout: follow-schema
+  dir: .
+  filename_template: "{name}.resolvers.go"
+  package: dataplatform
+  type: Resolver
+autobind: []
+models:
+  ID:
+    model: github.com/99designs/gqlgen/graphql.ID
+  Int:
+    model: github.com/99designs/gqlgen/graphql.Int64

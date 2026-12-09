@@ -168,6 +168,37 @@ wait_http "http://$SPG/healthz"
 gql spend-recovered "http://$EDGE/" "$admin_tok"
 check spend-recovered 's == 200 and not r.get("errors") and r["data"]["endpoints"][0]["spend"]["inputTokens"] == 120000'
 
+# Cross-system scenarios need the two upstreams outside this repo (Agentic
+# Retrieval Platform POST /query, Real-Time Data Platform read API). CI has no
+# access to them, so this part runs only when their URLs are given.
+if [[ -n "${RETRIEVAL_URL:-}" && -n "${DATA_PLATFORM_URL:-}" ]]; then
+	echo "== cross-system: retrieval and data-platform subgraphs"
+	: "${DATA_PLATFORM_API_KEY:?DATA_PLATFORM_API_KEY is required with DATA_PLATFORM_URL}"
+	RAGSG=127.0.0.1:4003 DPSG=127.0.0.1:4004
+	start_rag() { RETRIEVAL_URL=$RETRIEVAL_URL LISTEN_ADDR=$RAGSG start ragsg "$work/bin/federation" retrieval; }
+	start_rag
+	DATA_PLATFORM_TENANT_ID=$tenant LISTEN_ADDR=$DPSG start dpsg "$work/bin/federation" dataplatform
+	wait_http "http://$RAGSG/healthz"
+	wait_http "http://$DPSG/healthz"
+	Q='{"query":"{ endpoints { id hostname harnesses { family } documents(limit: 2) { id title score } } search(question: \"How do I roll back a deployment?\", limit: 2) { backend documents { id title score } } dailyRevenue(days: 3650) { date currency orders capturedRevenue highRiskPayments } }"}'
+	gql cross-system-admin "http://$EDGE/" "$admin_tok"
+	check cross-system-admin 's == 200 and not r.get("errors") and r["data"]["endpoints"][0]["hostname"] == "build-01" and r["data"]["endpoints"][0]["harnesses"][0]["family"] == "claude-code" and len(r["data"]["endpoints"][0]["documents"]) == 2 and len(r["data"]["search"]["documents"]) == 2 and len(r["data"]["dailyRevenue"]) >= 1'
+	gql cross-system-viewer "http://$EDGE/" "$viewer_tok"
+	check cross-system-viewer 's == 200 and r["data"]["dailyRevenue"] is None and r["data"]["search"]["documents"] and r["data"]["endpoints"][0]["documents"] and len(errs("FORBIDDEN", "dataplatform")) == len(r["errors"]) == 1'
+	gql cross-system-other-tenant "http://$EDGE/" "$other_tok"
+	check cross-system-other-tenant 's == 200 and r["data"]["dailyRevenue"] is None and r["data"]["endpoints"] == [] and len(errs("FORBIDDEN", "dataplatform")) == len(r["errors"]) == 1'
+	kill "$pid_ragsg"
+	wait "$pid_ragsg" 2>/dev/null || true
+	gql retrieval-outage "http://$EDGE/" "$admin_tok"
+	check retrieval-outage 's == 200 and r["data"]["endpoints"][0]["hostname"] == "build-01" and r["data"]["endpoints"][0]["documents"] is None and r["data"]["search"] is None and len(r["data"]["dailyRevenue"]) >= 1 and r.get("errors") and len(errs("SUBREQUEST_HTTP_ERROR", "retrieval")) == len(r["errors"])'
+	start_rag
+	wait_http "http://$RAGSG/healthz"
+	gql retrieval-recovered "http://$EDGE/" "$admin_tok"
+	check retrieval-recovered 's == 200 and not r.get("errors") and r["data"]["endpoints"][0]["documents"]'
+else
+	echo "== cross-system: skipped (set RETRIEVAL_URL, DATA_PLATFORM_URL and DATA_PLATFORM_API_KEY to run it)"
+fi
+
 echo "== latency"
 TOKEN=$admin_tok "$work/bin/latency" -graphql "http://$EDGE/" -control-plane "http://$CP" -spend "http://$SP" -tenant "$tenant" -n "${LATENCY_N:-200}" \
 	| python3 -c 'import json,sys; d=json.load(sys.stdin); json.dump(d, open(sys.argv[1],"w"), indent=2, sort_keys=True); print(json.dumps(d))' "$evidence/latency.json"

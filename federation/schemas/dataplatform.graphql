@@ -1,0 +1,25 @@
+extend schema
+  @link(url: "https://specs.apollo.dev/federation/v2.5", import: ["@key"])
+
+# Data-platform subgraph: a read adapter over the Real-Time Data Platform read
+# API (GET /v1/daily-revenue). The mart is company data, not per product
+# tenant, so only the one product tenant set in DATA_PLATFORM_TENANT_ID may
+# read it, and only with role admin or auditor.
+type Query {
+  "Daily revenue mart rows, newest first. Null with a FORBIDDEN error for other tenants or roles; null with an error when the data platform is down."
+  dailyRevenue(days: Int = 30, currency: String): [DailyRevenue!]
+}
+
+type DailyRevenue {
+  "YYYY-MM-DD."
+  date: String!
+  "ISO 4217 code."
+  currency: String!
+  orders: Int!
+  "Decimal amounts exactly as the data platform returns them."
+  capturedRevenue: String!
+  refundedAmount: String!
+  avgOrderValue: String!
+  failedPayments: Int!
+  highRiskPayments: Int!
+}
