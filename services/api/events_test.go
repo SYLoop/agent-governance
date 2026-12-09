@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/yansigit/agent-governance/services/messaging"
+	"github.com/SYProds/agent-governance/services/messaging"
 )
 
 type recordPublisher struct {

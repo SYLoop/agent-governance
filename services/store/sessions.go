@@ -9,8 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/yansigit/agent-governance/contracts/control"
-	"github.com/yansigit/agent-governance/contracts/harness"
+	"github.com/SYProds/agent-governance/contracts/control"
+	"github.com/SYProds/agent-governance/contracts/harness"
 )
 
 // OpenSession records a running harness session unless a tenant or endpoint kill is active.

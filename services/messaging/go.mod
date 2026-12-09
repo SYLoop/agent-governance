@@ -1,4 +1,4 @@
-module github.com/yansigit/agent-governance/services/messaging
+module github.com/SYProds/agent-governance/services/messaging
 
 go 1.27
 

@@ -1,3 +1,3 @@
-module github.com/yansigit/agent-governance/contracts/audit
+module github.com/SYProds/agent-governance/contracts/audit
 
 go 1.27

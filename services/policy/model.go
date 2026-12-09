@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/yansigit/agent-governance/contracts/harness"
+	"github.com/SYProds/agent-governance/contracts/harness"
 )
 
 const (

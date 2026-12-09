@@ -10,8 +10,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/yansigit/agent-governance/observability"
-	"github.com/yansigit/agent-governance/services/spend"
+	"github.com/SYProds/agent-governance/observability"
+	"github.com/SYProds/agent-governance/services/spend"
 )
 
 func main() {

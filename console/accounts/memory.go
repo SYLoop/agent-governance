@@ -5,7 +5,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/yansigit/agent-governance/contracts/rbac"
+	"github.com/SYProds/agent-governance/contracts/rbac"
 	"golang.org/x/crypto/bcrypt"
 )
 

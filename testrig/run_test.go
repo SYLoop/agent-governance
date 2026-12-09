@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yansigit/agent-governance/contracts/control"
-	"github.com/yansigit/agent-governance/endpoint/agent/runtime"
+	"github.com/SYProds/agent-governance/contracts/control"
+	"github.com/SYProds/agent-governance/endpoint/agent/runtime"
 )
 
 func TestCredentialFreeStubDoesNotPassLiveChecks(t *testing.T) {

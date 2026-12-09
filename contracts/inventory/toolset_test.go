@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/yansigit/agent-governance/contracts/inventory"
+	"github.com/SYProds/agent-governance/contracts/inventory"
 )
 
 func sampleTools() []inventory.Tool {

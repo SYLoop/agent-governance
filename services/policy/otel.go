@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/yansigit/agent-governance/contracts/inventory"
-	"github.com/yansigit/agent-governance/observability"
+	"github.com/SYProds/agent-governance/contracts/inventory"
+	"github.com/SYProds/agent-governance/observability"
 	"go.opentelemetry.io/otel/attribute"
 )
 
