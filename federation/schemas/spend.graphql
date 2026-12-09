@@ -1,0 +1,24 @@
+extend schema
+  @link(url: "https://specs.apollo.dev/federation/v2.5", import: ["@key"])
+
+"""
+Spend subgraph: a read adapter over the spend service's rollup API
+(GET /v1/rollups?group=endpoint). It contributes AgentEndpoint.spend.
+The tenant comes from the verified token's tenant_id claim.
+"""
+type AgentEndpoint @key(fields: "id") {
+  id: ID!
+  "Totals for this endpoint over the last `days` days. Needs a known product role. Null with an error when the spend service is down (partial data)."
+  spend(days: Int = 30): EndpointSpend
+}
+
+type EndpointSpend {
+  "Priced API-key usage only, decimal USD."
+  costUSD: String!
+  inputTokens: Int!
+  outputTokens: Int!
+  cacheTokens: Int!
+  apiKeyEvents: Int!
+  "Subscription-seat events; their tokens are not in costUSD."
+  unmeteredEvents: Int!
+}

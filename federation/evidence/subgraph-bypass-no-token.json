@@ -1,0 +1,18 @@
+{
+  "http_status": 401,
+  "ids": {
+    "endpoint": "7309d786-b1f5-4f0a-9c3a-13d8f7881acb",
+    "other_tenant": "a80e9154-69e8-4436-81d1-8c0458ea9697",
+    "tenant": "85d6ae73-995e-4160-babe-cc718e4b34a9"
+  },
+  "response": {
+    "errors": [
+      {
+        "extensions": {
+          "code": "UNAUTHENTICATED"
+        },
+        "message": "missing bearer token"
+      }
+    ]
+  }
+}

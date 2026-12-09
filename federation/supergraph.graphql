@@ -1,0 +1,121 @@
+schema
+  @link(url: "https://specs.apollo.dev/link/v1.0")
+  @link(url: "https://specs.apollo.dev/join/v0.3", for: EXECUTION)
+{
+  query: Query
+}
+
+directive @join__enumValue(graph: join__Graph!) repeatable on ENUM_VALUE
+
+directive @join__field(graph: join__Graph, requires: join__FieldSet, provides: join__FieldSet, type: String, external: Boolean, override: String, usedOverridden: Boolean) repeatable on FIELD_DEFINITION | INPUT_FIELD_DEFINITION
+
+directive @join__graph(name: String!, url: String!) on ENUM_VALUE
+
+directive @join__implements(graph: join__Graph!, interface: String!) repeatable on OBJECT | INTERFACE
+
+directive @join__type(graph: join__Graph!, key: join__FieldSet, extension: Boolean! = false, resolvable: Boolean! = true, isInterfaceObject: Boolean! = false) repeatable on OBJECT | INTERFACE | UNION | ENUM | INPUT_OBJECT | SCALAR
+
+directive @join__unionMember(graph: join__Graph!, member: String!) repeatable on UNION
+
+directive @link(url: String, as: String, for: link__Purpose, import: [link__Import]) repeatable on SCHEMA
+
+"""
+Spend subgraph: a read adapter over the spend service's rollup API
+(GET /v1/rollups?group=endpoint). It contributes AgentEndpoint.spend.
+The tenant comes from the verified token's tenant_id claim.
+"""
+type AgentEndpoint
+  @join__type(graph: GOVERNANCE, key: "id")
+  @join__type(graph: SPEND, key: "id")
+{
+  id: ID!
+  hostname: String! @join__field(graph: GOVERNANCE)
+  os: String! @join__field(graph: GOVERNANCE)
+
+  """Endpoint agent version."""
+  version: String! @join__field(graph: GOVERNANCE)
+  enrolledAt: String! @join__field(graph: GOVERNANCE)
+  lastSeenAt: String! @join__field(graph: GOVERNANCE)
+  harnesses: [Harness!]! @join__field(graph: GOVERNANCE)
+
+  """
+  Audit entries whose target is this endpoint. Requires admin or auditor. Null with a FORBIDDEN error otherwise.
+  """
+  auditEvents(limit: Int = 20): [AuditEvent!] @join__field(graph: GOVERNANCE)
+
+  """
+  Totals for this endpoint over the last `days` days. Needs a known product role. Null with an error when the spend service is down (partial data).
+  """
+  spend(days: Int = 30): EndpointSpend @join__field(graph: SPEND)
+}
+
+type AuditEvent
+  @join__type(graph: GOVERNANCE)
+{
+  id: ID!
+  seq: Int!
+  at: String!
+  actor: String!
+  action: String!
+}
+
+type EndpointSpend
+  @join__type(graph: SPEND)
+{
+  """Priced API-key usage only, decimal USD."""
+  costUSD: String!
+  inputTokens: Int!
+  outputTokens: Int!
+  cacheTokens: Int!
+  apiKeyEvents: Int!
+
+  """Subscription-seat events; their tokens are not in costUSD."""
+  unmeteredEvents: Int!
+}
+
+type Harness
+  @join__type(graph: GOVERNANCE)
+{
+  id: ID!
+  family: String!
+  version: String!
+  discoveredAt: String!
+}
+
+scalar join__FieldSet
+
+enum join__Graph {
+  GOVERNANCE @join__graph(name: "governance", url: "http://127.0.0.1:4001/query")
+  SPEND @join__graph(name: "spend", url: "http://127.0.0.1:4002/query")
+}
+
+scalar link__Import
+
+enum link__Purpose {
+  """
+  `SECURITY` features provide metadata necessary to securely resolve fields.
+  """
+  SECURITY
+
+  """
+  `EXECUTION` features provide metadata necessary for operation execution.
+  """
+  EXECUTION
+}
+
+"""
+Governance subgraph: a read adapter over the control-plane API
+(/v1/tenants/{tenant}/endpoints, .../harnesses, .../audit). It owns no data.
+The tenant always comes from the verified token's tenant_id claim.
+Every field needs a known product role (admin, approver, viewer, auditor).
+"""
+type Query
+  @join__type(graph: GOVERNANCE)
+  @join__type(graph: SPEND)
+{
+  """Endpoints enrolled in the caller's tenant."""
+  endpoints: [AgentEndpoint!]! @join__field(graph: GOVERNANCE)
+
+  """One endpoint in the caller's tenant, or null."""
+  endpoint(id: ID!): AgentEndpoint @join__field(graph: GOVERNANCE)
+}

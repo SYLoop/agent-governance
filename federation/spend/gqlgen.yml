@@ -1,0 +1,28 @@
+schema:
+  - ../schemas/spend.graphql
+exec:
+  filename: generated.go
+  package: spend
+federation:
+  filename: federation.go
+  package: spend
+  version: 2
+model:
+  filename: models_gen.go
+  package: spend
+resolver:
+  layout: follow-schema
+  dir: .
+  filename_template: "{name}.resolvers.go"
+  package: spend
+  type: Resolver
+autobind: []
+models:
+  ID:
+    model: github.com/99designs/gqlgen/graphql.ID
+  Int:
+    model: github.com/99designs/gqlgen/graphql.Int64
+  AgentEndpoint:
+    fields:
+      spend:
+        resolver: true

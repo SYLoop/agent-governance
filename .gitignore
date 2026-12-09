@@ -62,3 +62,6 @@ deploy/terragrunt/iac-out/
 .vscode/
 *.swp
 .DS_Store
+
+# Federation tool binaries (federation/scripts/install-tools.sh)
+federation/.bin/

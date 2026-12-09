@@ -1,0 +1,28 @@
+# Apollo Router, no GraphOS license. JWT validation is in the edge process in
+# front of the Router (the Router's JWT plugin is licensed); this config only
+# forwards the token so each subgraph re-validates it.
+supergraph:
+  listen: 127.0.0.1:4000
+  introspection: false
+homepage:
+  enabled: false
+health_check:
+  listen: 127.0.0.1:8088
+headers:
+  all:
+    request:
+      - propagate:
+          named: Authorization
+include_subgraph_errors:
+  all: true
+# Operation depth/complexity limits (limits.max_depth, demand control) are
+# licensed. Free parser limits apply here; each subgraph adds a gqlgen
+# complexity limit of 500.
+limits:
+  http_max_request_bytes: 1000000
+  parser_max_recursion: 100
+  parser_max_tokens: 5000
+telemetry:
+  instrumentation:
+    spans:
+      mode: spec_compliant

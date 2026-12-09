@@ -1,0 +1,43 @@
+extend schema
+  @link(url: "https://specs.apollo.dev/federation/v2.5", import: ["@key"])
+
+"""
+Governance subgraph: a read adapter over the control-plane API
+(/v1/tenants/{tenant}/endpoints, .../harnesses, .../audit). It owns no data.
+The tenant always comes from the verified token's tenant_id claim.
+Every field needs a known product role (admin, approver, viewer, auditor).
+"""
+type Query {
+  "Endpoints enrolled in the caller's tenant."
+  endpoints: [AgentEndpoint!]!
+  "One endpoint in the caller's tenant, or null."
+  endpoint(id: ID!): AgentEndpoint
+}
+
+type AgentEndpoint @key(fields: "id") {
+  id: ID!
+  hostname: String!
+  os: String!
+  "Endpoint agent version."
+  version: String!
+  enrolledAt: String!
+  lastSeenAt: String!
+  harnesses: [Harness!]!
+  "Audit entries whose target is this endpoint. Requires admin or auditor. Null with a FORBIDDEN error otherwise."
+  auditEvents(limit: Int = 20): [AuditEvent!]
+}
+
+type Harness {
+  id: ID!
+  family: String!
+  version: String!
+  discoveredAt: String!
+}
+
+type AuditEvent {
+  id: ID!
+  seq: Int!
+  at: String!
+  actor: String!
+  action: String!
+}
