@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yansigit/agent-governance/contracts/policy"
-	"github.com/yansigit/agent-governance/services/policy/metrics"
+	"github.com/SYProds/agent-governance/contracts/policy"
+	"github.com/SYProds/agent-governance/services/policy/metrics"
 )
 
 type fake struct {

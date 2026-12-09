@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/yansigit/agent-governance/services/spend"
+	"github.com/SYProds/agent-governance/services/spend"
 )
 
 func TestParsePricingExampleHasNoSecrets(t *testing.T) {

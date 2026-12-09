@@ -7,9 +7,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/yansigit/agent-governance/contracts/registry"
-	"github.com/yansigit/agent-governance/services/audit"
-	"github.com/yansigit/agent-governance/services/policy"
+	"github.com/SYProds/agent-governance/contracts/registry"
+	"github.com/SYProds/agent-governance/services/audit"
+	"github.com/SYProds/agent-governance/services/policy"
 )
 
 // Memory is an in-memory control plane. Data is keyed by tenant.

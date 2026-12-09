@@ -1,3 +1,3 @@
-module github.com/yansigit/agent-governance/ops/dora
+module github.com/SYProds/agent-governance/ops/dora
 
 go 1.27

@@ -7,14 +7,14 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/yansigit/agent-governance/console/access"
-	"github.com/yansigit/agent-governance/console/catalog"
-	"github.com/yansigit/agent-governance/console/plane"
-	"github.com/yansigit/agent-governance/contracts/control"
-	"github.com/yansigit/agent-governance/contracts/rbac"
-	"github.com/yansigit/agent-governance/contracts/registry"
-	"github.com/yansigit/agent-governance/ops/dora"
-	"github.com/yansigit/agent-governance/services/policy"
+	"github.com/SYProds/agent-governance/console/access"
+	"github.com/SYProds/agent-governance/console/catalog"
+	"github.com/SYProds/agent-governance/console/plane"
+	"github.com/SYProds/agent-governance/contracts/control"
+	"github.com/SYProds/agent-governance/contracts/rbac"
+	"github.com/SYProds/agent-governance/contracts/registry"
+	"github.com/SYProds/agent-governance/ops/dora"
+	"github.com/SYProds/agent-governance/services/policy"
 )
 
 //go:embed web/pages.html web/app.css

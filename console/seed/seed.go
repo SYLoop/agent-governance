@@ -6,12 +6,12 @@ import (
 	"context"
 	"time"
 
-	"github.com/yansigit/agent-governance/console/accounts"
-	"github.com/yansigit/agent-governance/console/catalog"
-	"github.com/yansigit/agent-governance/contracts/inventory"
-	"github.com/yansigit/agent-governance/contracts/registry"
-	"github.com/yansigit/agent-governance/services/policy"
-	"github.com/yansigit/agent-governance/services/store"
+	"github.com/SYProds/agent-governance/console/accounts"
+	"github.com/SYProds/agent-governance/console/catalog"
+	"github.com/SYProds/agent-governance/contracts/inventory"
+	"github.com/SYProds/agent-governance/contracts/registry"
+	"github.com/SYProds/agent-governance/services/policy"
+	"github.com/SYProds/agent-governance/services/store"
 )
 
 // Password is the shared fixture for the seeded accounts. It is not a credential.

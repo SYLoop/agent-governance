@@ -8,13 +8,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/yansigit/agent-governance/console/catalog"
-	"github.com/yansigit/agent-governance/console/plane"
-	"github.com/yansigit/agent-governance/contracts/control"
-	"github.com/yansigit/agent-governance/contracts/inventory"
-	"github.com/yansigit/agent-governance/contracts/spend"
-	"github.com/yansigit/agent-governance/services/audit"
-	"github.com/yansigit/agent-governance/services/policy"
+	"github.com/SYProds/agent-governance/console/catalog"
+	"github.com/SYProds/agent-governance/console/plane"
+	"github.com/SYProds/agent-governance/contracts/control"
+	"github.com/SYProds/agent-governance/contracts/inventory"
+	"github.com/SYProds/agent-governance/contracts/spend"
+	"github.com/SYProds/agent-governance/services/audit"
+	"github.com/SYProds/agent-governance/services/policy"
 )
 
 type auditJSON struct {

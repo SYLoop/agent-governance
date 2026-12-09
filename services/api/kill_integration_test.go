@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yansigit/agent-governance/contracts/control"
+	"github.com/SYProds/agent-governance/contracts/control"
 )
 
 func TestTeamKillIsScopedToTheTeam(t *testing.T) {

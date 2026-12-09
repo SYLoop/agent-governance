@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/yansigit/agent-governance/contracts/redact"
+	"github.com/SYProds/agent-governance/contracts/redact"
 	"go.opentelemetry.io/otel/attribute"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/trace"

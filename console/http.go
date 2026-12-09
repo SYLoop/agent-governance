@@ -8,14 +8,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/yansigit/agent-governance/console/access"
-	"github.com/yansigit/agent-governance/console/accounts"
-	"github.com/yansigit/agent-governance/console/catalog"
-	"github.com/yansigit/agent-governance/console/plane"
-	"github.com/yansigit/agent-governance/contracts/spend"
-	"github.com/yansigit/agent-governance/observability"
-	"github.com/yansigit/agent-governance/ops/dora"
-	"github.com/yansigit/agent-governance/services/audit"
+	"github.com/SYProds/agent-governance/console/access"
+	"github.com/SYProds/agent-governance/console/accounts"
+	"github.com/SYProds/agent-governance/console/catalog"
+	"github.com/SYProds/agent-governance/console/plane"
+	"github.com/SYProds/agent-governance/contracts/spend"
+	"github.com/SYProds/agent-governance/observability"
+	"github.com/SYProds/agent-governance/ops/dora"
+	"github.com/SYProds/agent-governance/services/audit"
 )
 
 const (

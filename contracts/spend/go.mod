@@ -1,3 +1,3 @@
-module github.com/yansigit/agent-governance/contracts/spend
+module github.com/SYProds/agent-governance/contracts/spend
 
 go 1.27

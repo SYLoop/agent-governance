@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yansigit/agent-governance/contracts/inventory"
-	"github.com/yansigit/agent-governance/observability"
+	"github.com/SYProds/agent-governance/contracts/inventory"
+	"github.com/SYProds/agent-governance/observability"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric/metricdata"
 )
 

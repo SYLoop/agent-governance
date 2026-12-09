@@ -18,9 +18,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yansigit/agent-governance/services/api"
-	"github.com/yansigit/agent-governance/services/policy/metrics"
-	"github.com/yansigit/agent-governance/services/store"
+	"github.com/SYProds/agent-governance/services/api"
+	"github.com/SYProds/agent-governance/services/policy/metrics"
+	"github.com/SYProds/agent-governance/services/store"
 )
 
 var (

@@ -1,17 +1,22 @@
-module github.com/yansigit/agent-governance/testrig
+module github.com/SYProds/agent-governance/testrig
 
 go 1.27
 
 require (
+	github.com/SYProds/agent-governance/contracts/control v0.0.0
+	github.com/SYProds/agent-governance/contracts/harness v0.0.0
+	github.com/SYProds/agent-governance/contracts/inventory v0.0.0
+	github.com/SYProds/agent-governance/endpoint/agent v0.0.0
 	github.com/jackc/pgx/v5 v5.13.0
-	github.com/yansigit/agent-governance/contracts/control v0.0.0
-	github.com/yansigit/agent-governance/contracts/harness v0.0.0
-	github.com/yansigit/agent-governance/contracts/inventory v0.0.0
-	github.com/yansigit/agent-governance/endpoint/agent v0.0.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 
 require (
+	github.com/SYProds/agent-governance/contracts/audit v0.0.0 // indirect
+	github.com/SYProds/agent-governance/contracts/redact v0.0.0 // indirect
+	github.com/SYProds/agent-governance/observability v0.0.0 // indirect
+	github.com/SYProds/agent-governance/services/audit v0.0.0 // indirect
+	github.com/SYProds/agent-governance/services/policy v0.0.0 // indirect
 	github.com/cenkalti/backoff/v7 v7.0.3 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
@@ -23,11 +28,6 @@ require (
 	github.com/kr/pretty v0.3.1 // indirect
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
 	github.com/rogpeppe/go-internal v1.16.0 // indirect
-	github.com/yansigit/agent-governance/contracts/audit v0.0.0 // indirect
-	github.com/yansigit/agent-governance/contracts/redact v0.0.0 // indirect
-	github.com/yansigit/agent-governance/observability v0.0.0 // indirect
-	github.com/yansigit/agent-governance/services/audit v0.0.0 // indirect
-	github.com/yansigit/agent-governance/services/policy v0.0.0 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
 	go.opentelemetry.io/contrib/bridges/otelslog v0.21.1 // indirect
 	go.opentelemetry.io/otel v1.48.0 // indirect
@@ -51,22 +51,22 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 )
 
-replace github.com/yansigit/agent-governance/contracts/audit => ../contracts/audit
+replace github.com/SYProds/agent-governance/contracts/audit => ../contracts/audit
 
-replace github.com/yansigit/agent-governance/contracts/control => ../contracts/control
+replace github.com/SYProds/agent-governance/contracts/control => ../contracts/control
 
-replace github.com/yansigit/agent-governance/contracts/enrolment => ../contracts/enrolment
+replace github.com/SYProds/agent-governance/contracts/enrolment => ../contracts/enrolment
 
-replace github.com/yansigit/agent-governance/contracts/harness => ../contracts/harness
+replace github.com/SYProds/agent-governance/contracts/harness => ../contracts/harness
 
-replace github.com/yansigit/agent-governance/contracts/inventory => ../contracts/inventory
+replace github.com/SYProds/agent-governance/contracts/inventory => ../contracts/inventory
 
-replace github.com/yansigit/agent-governance/contracts/redact => ../contracts/redact
+replace github.com/SYProds/agent-governance/contracts/redact => ../contracts/redact
 
-replace github.com/yansigit/agent-governance/endpoint/agent => ../endpoint/agent
+replace github.com/SYProds/agent-governance/endpoint/agent => ../endpoint/agent
 
-replace github.com/yansigit/agent-governance/services/audit => ../services/audit
+replace github.com/SYProds/agent-governance/services/audit => ../services/audit
 
-replace github.com/yansigit/agent-governance/services/policy => ../services/policy
+replace github.com/SYProds/agent-governance/services/policy => ../services/policy
 
-replace github.com/yansigit/agent-governance/observability => ../observability
+replace github.com/SYProds/agent-governance/observability => ../observability

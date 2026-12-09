@@ -11,12 +11,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/yansigit/agent-governance/observability"
-	"github.com/yansigit/agent-governance/services/api"
-	"github.com/yansigit/agent-governance/services/messaging"
-	"github.com/yansigit/agent-governance/services/policy/metrics"
-	"github.com/yansigit/agent-governance/services/spend"
-	"github.com/yansigit/agent-governance/services/store"
+	"github.com/SYProds/agent-governance/observability"
+	"github.com/SYProds/agent-governance/services/api"
+	"github.com/SYProds/agent-governance/services/messaging"
+	"github.com/SYProds/agent-governance/services/policy/metrics"
+	"github.com/SYProds/agent-governance/services/spend"
+	"github.com/SYProds/agent-governance/services/store"
 )
 
 func main() {
