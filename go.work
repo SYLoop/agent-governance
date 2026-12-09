@@ -2,6 +2,7 @@ go 1.27
 
 use (
 	./acceptance/perf
+	./auth
 	./console
 	./ops/release
 	./contracts/audit
@@ -15,6 +16,7 @@ use (
 	./contracts/registry
 	./contracts/spend
 	./endpoint/agent
+	./federation
 	./observability
 	./ops/datastore
 	./ops/dora

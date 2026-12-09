@@ -1,0 +1,45 @@
+{
+  "http_status": 200,
+  "ids": {
+    "endpoint": "7309d786-b1f5-4f0a-9c3a-13d8f7881acb",
+    "other_tenant": "a80e9154-69e8-4436-81d1-8c0458ea9697",
+    "tenant": "85d6ae73-995e-4160-babe-cc718e4b34a9"
+  },
+  "response": {
+    "data": {
+      "endpoints": [
+        {
+          "auditEvents": [
+            {
+              "action": "endpoint.enroll",
+              "actor": "e2e"
+            },
+            {
+              "action": "harness.report",
+              "actor": "e2e"
+            },
+            {
+              "action": "endpoint.touch",
+              "actor": "system"
+            }
+          ],
+          "harnesses": [
+            {
+              "family": "claude-code",
+              "version": "2.1.0"
+            }
+          ],
+          "hostname": "build-01",
+          "id": "7309d786-b1f5-4f0a-9c3a-13d8f7881acb",
+          "spend": {
+            "apiKeyEvents": 1,
+            "costUSD": "0.480000",
+            "inputTokens": 120000,
+            "outputTokens": 8000
+          },
+          "version": "1.4.2"
+        }
+      ]
+    }
+  }
+}

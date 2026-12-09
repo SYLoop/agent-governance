@@ -1,0 +1,30 @@
+schema:
+  - ../schemas/governance.graphql
+exec:
+  filename: generated.go
+  package: governance
+federation:
+  filename: federation.go
+  package: governance
+  version: 2
+model:
+  filename: models_gen.go
+  package: governance
+resolver:
+  layout: follow-schema
+  dir: .
+  filename_template: "{name}.resolvers.go"
+  package: governance
+  type: Resolver
+autobind: []
+models:
+  ID:
+    model: github.com/99designs/gqlgen/graphql.ID
+  Int:
+    model: github.com/99designs/gqlgen/graphql.Int64
+  AgentEndpoint:
+    fields:
+      harnesses:
+        resolver: true
+      auditEvents:
+        resolver: true
