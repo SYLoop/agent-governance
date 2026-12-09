@@ -16,6 +16,14 @@ resource "auth0_tenant" "this" {
   friendly_name         = "Agent Governance (${var.environment})"
   session_lifetime      = 24
   idle_session_lifetime = 8
+  # Universal Login looks users up here, not in the tenant's default database.
+  default_directory = auth0_connection.db.name
+
+  # New tenants enable every connection (including the open-signup default
+  # database and Google) on every new client. Clients get only what we grant.
+  flags {
+    enable_client_connections = false
+  }
 }
 
 resource "auth0_resource_server" "api" {
@@ -37,6 +45,8 @@ resource "auth0_role" "product" {
 # The console renders on the server, so it is a regular web app: tokens stay
 # in the server-side session and never reach browser storage.
 resource "auth0_client" "console" {
+  depends_on = [auth0_tenant.this] # the flag above must be off before the client exists
+
   name                = "agent-governance console (${var.environment})"
   app_type            = "regular_web"
   is_first_party      = true
@@ -67,6 +77,8 @@ resource "auth0_client_credentials" "console" {
 }
 
 resource "auth0_client" "m2m" {
+  depends_on = [auth0_tenant.this] # the flag above must be off before the client exists
+
   for_each        = var.m2m_clients
   name            = "agent-governance ${each.key} (${var.environment})"
   description     = each.value.description
@@ -156,6 +168,11 @@ resource "auth0_action" "credentials_exchange" {
   runtime = "node22"
   deploy  = true
   code    = file("${path.module}/actions/credentials-exchange.js")
+
+  secrets {
+    name  = "API_IDENTIFIER"
+    value = var.api_identifier
+  }
 
   supported_triggers {
     id      = "credentials-exchange"

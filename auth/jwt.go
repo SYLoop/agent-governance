@@ -27,7 +27,7 @@ var ErrUnauthenticated = errors.New("unauthenticated")
 type Claims struct {
 	Subject  string   `json:"sub"`
 	TenantID string   `json:"tenant_id"`
-	Roles    []string `json:"roles"`
+	Roles    []string `json:"https://agent-governance/roles"` // Auth0 drops a plain "roles" claim
 }
 
 // HasAny reports whether the token carries at least one of roles.

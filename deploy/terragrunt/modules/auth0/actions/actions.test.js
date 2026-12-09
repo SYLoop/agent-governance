@@ -17,14 +17,14 @@ function fakeApi() {
 test("post-login adds tenant_id and roles", async () => {
   const api = fakeApi();
   await onExecutePostLogin({ user: { app_metadata: { tenant_id: "t-1" } }, authorization: { roles: ["viewer"] } }, api);
-  assert.deepStrictEqual(api.calls.access, [["tenant_id", "t-1"], ["roles", ["viewer"]]]);
+  assert.deepStrictEqual(api.calls.access, [["tenant_id", "t-1"], ["https://agent-governance/roles", ["viewer"]]]);
   assert.strictEqual(api.calls.denied, null);
 });
 
 test("post-login with no roles issues an empty roles claim", async () => {
   const api = fakeApi();
   await onExecutePostLogin({ user: { app_metadata: { tenant_id: "t-1" } } }, api);
-  assert.deepStrictEqual(api.calls.access, [["tenant_id", "t-1"], ["roles", []]]);
+  assert.deepStrictEqual(api.calls.access, [["tenant_id", "t-1"], ["https://agent-governance/roles", []]]);
 });
 
 test("post-login denies a user without a product tenant", async () => {
@@ -36,15 +36,25 @@ test("post-login denies a user without a product tenant", async () => {
   }
 });
 
+const forApi = { secrets: { API_IDENTIFIER: "https://api.test" }, resource_server: { identifier: "https://api.test" } };
+
 test("credentials-exchange adds claims from client metadata", async () => {
   const api = fakeApi();
-  await onExecuteCredentialsExchange({ client: { metadata: { tenant_id: "t-2", roles: "service, viewer" } } }, api);
-  assert.deepStrictEqual(api.calls.access, [["tenant_id", "t-2"], ["roles", ["service", "viewer"]]]);
+  await onExecuteCredentialsExchange({ ...forApi, client: { metadata: { tenant_id: "t-2", roles: "service, viewer" } } }, api);
+  assert.deepStrictEqual(api.calls.access, [["tenant_id", "t-2"], ["https://agent-governance/roles", ["service", "viewer"]]]);
 });
 
 test("credentials-exchange denies a client without a tenant", async () => {
   const api = fakeApi();
-  await onExecuteCredentialsExchange({ client: { metadata: { roles: "service" } } }, api);
+  await onExecuteCredentialsExchange({ ...forApi, client: { metadata: { roles: "service" } } }, api);
   assert.deepStrictEqual(api.calls.denied, ["invalid_request", "client has no product tenant"]);
+  assert.deepStrictEqual(api.calls.access, []);
+});
+
+test("credentials-exchange leaves other audiences alone", async () => {
+  // The Terraform client asks for Management API tokens and has no product tenant.
+  const api = fakeApi();
+  await onExecuteCredentialsExchange({ secrets: { API_IDENTIFIER: "https://api.test" }, resource_server: { identifier: "https://tenant.auth0.com/api/v2/" }, client: { metadata: {} } }, api);
+  assert.strictEqual(api.calls.denied, null);
   assert.deepStrictEqual(api.calls.access, []);
 });

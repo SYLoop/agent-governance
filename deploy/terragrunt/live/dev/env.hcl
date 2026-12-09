@@ -25,11 +25,18 @@ locals {
   messaging_retention_seconds          = 345600
   messaging_dlq_retention_seconds      = 1209600
 
-  # Auth0 (deploy/terragrunt/modules/auth0). Placeholders until the user
-  # creates the tenant; replace the domain and URLs with the real ones then.
-  # M2M clients are added per docs/auth-migration.md once product tenants exist.
-  auth0_domain         = "agent-governance-dev.us.auth0.com"
+  # Auth0 (deploy/terragrunt/modules/auth0). Dev tenant created 2026-12-09.
+  # M2M clients are added per docs/auth-migration.md.
+  auth0_domain         = "dev-q7pl11xaw2kn55eo.us.auth0.com"
   auth0_api_identifier = "https://api.dev.agent-governance.example"
   console_base_url     = "http://localhost:8090"
-  auth0_m2m_clients    = {}
+  auth0_m2m_clients = {
+    # First migrated client (docs/auth-migration.md). tenant_id is the product
+    # tenant created on the dev control plane for the Auth0 drill.
+    endpoint-agent = {
+      description = "Endpoint agent (service role)"
+      tenant_id   = "873f8246-704a-49ac-aaef-7609f4808dae"
+      roles       = ["service"]
+    }
+  }
 }

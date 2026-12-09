@@ -2,7 +2,9 @@
 
 Design: `docs/design-auth0-addon.md` on branch `docs/gap-addons-2026-12-07`.
 
-**Status: built up to the Auth0 tenant gate. Blocked.** No Auth0 tenant exists. Creating one is a user step, and the builder did not create it. Every acceptance criterion that needs a live tenant is marked below as blocked, not claimed.
+**Status: done in dev.** All acceptance criteria were checked live on 2026-12-09 against the Auth0 dev tenant `dev-q7pl11xaw2kn55eo.us.auth0.com` (US). The tenant was created with the user's approval and applied from this module with OpenTofu. Prod is not created.
+
+Live setup: control plane on `127.0.0.1:19280` with `AUTH_ISSUER=https://dev-q7pl11xaw2kn55eo.us.auth0.com/`, `AUTH_AUDIENCE=https://api.dev.agent-governance.example`, `GOVERNANCE_AUTH_ALLOW_LEGACY=true`. Console on `localhost:8090` with OIDC on. Both read the JWKS through a local pass-through proxy to Auth0, so the drill could cut it off. Product tenant `873f8246-704a-49ac-aaef-7609f4808dae`.
 
 ## What was built
 
@@ -21,19 +23,27 @@ Design: `docs/design-auth0-addon.md` on branch `docs/gap-addons-2026-12-07`.
 
 | Criterion | Status | Evidence |
 |---|---|---|
-| A real user signs in through Universal Login, and the token carries `tenant_id` and `roles` | **Blocked: needs a tenant.** The code path is tested against a fake IdP. | `console/oidc_test.go` `TestOIDCLoginCreatesSessionFromClaims`: `/auth/login` redirects with `code_challenge_method=S256`. The fake token endpoint checks the verifier against the challenge. The session shows the tenant and the highest console role. State is single use. |
-| API rejects wrong audience, expired token, wrong role, and no token | **Done** (tests) | `services/api/authz_test.go` `TestBearerRejections`, 15 cases: no token → 401, wrong audience → 401, expired → 401, forged signature → 401, no tenant claim → 403, viewer writes policy → 403, viewer reads audit → 403, unknown role → 403, service engages kill switch → 403, other tenant in path or query → 403, valid viewer → 200. Console: `TestOIDCLoginRejections` covers unknown state, bad code, wrong audience, expired, no tenant, and no console role. |
-| One service client uses M2M tokens and calls the API | **Blocked: needs a tenant.** Tested with a locally signed token that has the same claims. | `services/api/auth_integration_test.go` `TestBearerAuthEndToEnd` runs against Postgres. A `service` token for `endpoint-agent@clients` enrols an endpoint, and the audit actor equals the token subject. |
-| Migration log records at least one client moved, and the header path is removed or its users are named with dates | **Blocked.** 0 moved. Remaining users are named, with the date "TBD after tenant exists". | `docs/auth-migration.md`. The dual mode is tested in `TestLegacyHeadersDuringMigration`: header-only calls are counted as `legacy_header`, and a bad bearer token is never downgraded to the header path. |
-| Login and failed login appear in the audit log, correlated by user id | **Done for the console path** (tests). Auth0's own failed-login log export needs a tenant. | `TestOIDCLoginCreatesSessionFromClaims` checks the `auth.login` actor `auth0\|alice`. `TestOIDCLoginRejections` checks for one `auth.login_denied` entry. |
-| Auth0 outage drill: a cached-key token succeeds and a new-key token fails closed | **Done against a local JWKS server.** Against real Auth0 it is blocked. | `auth/jwt_test.go` `TestKeyRotationAndOutage`. `TestBearerAuthEndToEnd` outage step with the JWKS server stopped: cached kid → 200, new kid → 401. |
+| A real user signs in through Universal Login, and the token carries `tenant_id` and `roles` | **Done (live)** | Playwright drove `localhost:8090/auth/login` → Universal Login → `/auth/callback` → `/` for `console-admin@example.com` (role `admin`, `app_metadata.tenant_id` set). The console shows subject `auth0\|6b19823a5337196bc0bf052c`, role `admin`, and the endpoint enrolled below. Auth0 log: `s` "Successful login event", then `seacft`. Tests: `TestOIDCLoginCreatesSessionFromClaims`. |
+| API rejects wrong audience, expired token, wrong role, and no token | **Done** (tests, plus live 401 and 403 below) | `services/api/authz_test.go` `TestBearerRejections`, 15 cases. Console: `TestOIDCLoginRejections`. Live: the M2M token with no roles claim got 403 `requires one of roles [service admin]`, and an unknown-key token got 401. |
+| One service client uses M2M tokens and calls the API | **Done (live)** | Client `endpoint-agent` (`xkQ934OMKJIeu7u10D1JLQFNRjY3cIaU`). Token claims: `sub` `xkQ934OMKJIeu7u10D1JLQFNRjY3cIaU@clients`, `tenant_id` `873f8246-…`, `https://agent-governance/roles` `["service"]`. `POST /v1/tenants/873f8246-…/endpoints` → 201, endpoint `1343a470-4acc-4a51-a4b5-00546e437ef7`. Audit row `endpoint.enroll`, actor `xkQ934OMKJIeu7u10D1JLQFNRjY3cIaU@clients`. Then the real agent binary (`endpoint/agent`, new `-token-url` flags) polled the control plane for 20 s: `governance_api_auth_requests_total{method="jwt"}` 7 → 16, no `legacy_header` series. |
+| Migration log records at least one client moved, and the header path is removed or its users are named with dates | **Done** | `docs/auth-migration.md`: endpoint agent `done (dev)` on 2026-12-09 with evidence. Remaining header users are named. Their dates are TBD, because no owner has scheduled them. |
+| Login and failed login appear in the audit log, correlated by user id | **Done (live)** | Auth0 logs, in order: `s` console-admin (success); `fp` "Wrong email or password." console-admin; `f` "This account has no product tenant. Ask an admin to provision it." no-tenant@example.com (post-login Action deny). Console audit: `auth.login` actor `auth0\|6b19823a5337196bc0bf052c` `{"detail":"admin","method":"oidc"}`; `auth.login_denied` actor `auth0\|6b19823b3a69775c18dedf8c` `{"detail":"no console role","method":"oidc"}` (a user with a tenant and no role). A user with no tenant is denied at Auth0 and has no product tenant to audit under. The console shows "The identity provider refused the sign-in." for them. |
+| Auth0 outage drill: a cached-key token succeeds and a new-key token fails closed | **Done (live)** | 1. token A, kid `2yy6N7w0EsNl6v2t5yA4x`, JWKS up → 200. 2. JWKS cut off. 3. token A → 200 (cached). 4. `POST /api/v2/keys/signing/rotate`. 5. token B, kid `DmnwyNJSb3Ejoe5R9bzBm` → 200: Auth0 had already published this next key, so it was cached. 7. JWKS still cut off; second rotation. 9. token C, kid `JeGID8BhIzquAVjoNZeYX`, never cached → **401**. 10. JWKS back → token C 200 within the 1-minute refetch limit. Tests: `TestKeyRotationAndOutage`, `TestBearerAuthEndToEnd`. |
+
+## Bugs the live run found (fixed here)
+
+1. **Auth0 drops a claim named `roles`.** A plain `roles` claim never reached the token, so every token had no roles (403). Fix: the claim is `https://agent-governance/roles` in both Actions, `auth/jwt.go` and `auth/authtest`.
+2. **The credentials-exchange Action denied Terraform.** It ran for Terraform's own Management API token, found no product tenant, and denied it, which locked Terraform out. Fix: the Action acts only when the audience equals the Action secret `API_IDENTIFIER`. Recovery on the live tenant: the trigger binding was removed once in the dashboard, then re-applied by Terraform.
+3. **Default connections were enabled on our clients.** A new Auth0 tenant enables `Username-Password-Authentication` (open sign-up) and `google-oauth2` on every client and makes that database the default directory. Universal Login therefore looked users up in the wrong database ("Wrong email or password", then "Invalid connection"). Fix: tenant `flags.enable_client_connections = false`, `default_directory = agent-governance-users`, and clients depend on the tenant. The two default connections were removed from the console and M2M clients on the live tenant once, with the Management API. See `auth/RUNBOOK.md`.
 
 ## Commands run (local, this branch)
 
 ```
 go test ./auth/... ./console/... ./services/api/... ./testrig/... -count=1                         ok
 GOVERNANCE_TEST_DATABASE_URL=... go test -tags integration ./services/api/ ./console/ -count=1      ok
-node --test deploy/terragrunt/modules/auth0/actions/actions.test.js                                  5/5 pass
+node --test deploy/terragrunt/modules/auth0/actions/actions.test.js                                  6/6 pass
+go test ./endpoint/agent/... -count=1                                                                ok
+tofu apply (auth0 provider 1.63.0) on the dev tenant, then tofu plan                                 No changes
 deploy/terragrunt/scripts/check.sh   auth0 module: tofu validate ok, tofu test 6/6 pass; fmt, dev/prod parity ok
 golangci-lint v2.15.0 run (auth, console, services/api, services/policy)                             0 issues
 GOWORK=off go build/vet in auth, console, services/api, services/policy                              ok
@@ -53,11 +63,9 @@ CI results are linked in the pull request.
 - **One console role per session.** The console session holds one role, the highest console role in the token. This matches the existing console session model.
 - **In-memory login state.** In-flight login state lives in process memory, like console sessions. A restart drops logins that are in progress.
 
-## User steps to unblock
+## State and follow-ups
 
-1. Create the Auth0 tenant(s): `agent-governance-dev` (and prod when wanted).
-2. Create a Management API M2M application for Terraform. Export `AUTH0_CLIENT_ID` and `AUTH0_CLIENT_SECRET` in the shell, and never commit them.
-3. Replace the placeholder `auth0_domain`, `auth0_api_identifier` and `console_base_url` values in `deploy/terragrunt/live/<env>/env.hcl`.
-4. Run `terragrunt plan`, then `terragrunt apply`, from `deploy/terragrunt/live/dev/auth0`. See `auth/RUNBOOK.md`.
-
-After that, the builder can finish the blocked rows: a real login, M2M for the endpoint agent, the first migration log entry, and the outage drill against Auth0.
+- **Terraform state is local.** The terragrunt S3 backend does not exist yet, so the dev tenant was applied from a copy of the module with local state in the builder's session scratchpad. Before anyone else runs Terraform on this tenant, create the backend and `terragrunt import` the resources, or run `tofu state push` with that state file.
+- The Auth0 account password and Terraform client secret are in the builder's session scratchpad only. Change the account password, and rotate the Terraform client secret, before the session ends.
+- Test users `console-admin@example.com` (admin) and `no-tenant@example.com` (tenant, no role) exist in `agent-governance-users`. Delete them when they are no longer needed.
+- Not done: prod tenant, `deploy/install.sh` passing the agent's M2M flags, turning local console passwords off, and the federation gateway on Auth0. All are listed in `docs/auth-migration.md`.
