@@ -42,7 +42,8 @@ PR [#30](https://github.com/SYProds/agent-governance/pull/30).
 | Commit | What | integration-tests |
 |---|---|---|
 | `ab56e98` | Intentional conflict: `AgentEndpoint.hostname: Int!` in the spend schema (`String!` in governance) | **failure**, as intended: [run 48204097180, job 147963692344](https://github.com/SYProds/agent-governance/actions/runs/48204097180/job/147963692344). Log: `--- FAIL: TestSupergraphComposes`, `FIELD_TYPE_MISMATCH: Type of field "AgentEndpoint.hostname" is incompatible across subgraphs`, `INVALID_FIELD_SHARING`, `supergraph composition failed: the subgraph schemas conflict` |
-| `1b88bce` | Revert of the conflict | see the green run on the PR head |
+| `1b88bce` | Revert of the conflict | success |
+| `3263b9b` | `GOWORK=off` go.sum fix (supply-chain) | **success**. All 12 product jobs passed in [run 48205490067](https://github.com/SYProds/agent-governance/actions/runs/48205490067). `ci-gate` fails only because of `gitguardian=failure`: `format=success lint=success unit-tests=success integration-tests=success install-e2e=success e2e=success live-rig=success perf-smoke=success user-journeys=success secret-scan=success supply-chain=success gitguardian=failure iac=success`. The GitGuardian app never reports on this repository; that is an external blocker tracked in [#28](https://github.com/SYProds/agent-governance/issues/28). |
 
 ## Deviations from the design (and why)
 
