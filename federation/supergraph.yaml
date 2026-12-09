@@ -10,3 +10,11 @@ subgraphs:
     routing_url: http://127.0.0.1:4002/query
     schema:
       file: ./schemas/spend.graphql
+  retrieval:
+    routing_url: http://127.0.0.1:4003/query
+    schema:
+      file: ./schemas/retrieval.graphql
+  dataplatform:
+    routing_url: http://127.0.0.1:4004/query
+    schema:
+      file: ./schemas/dataplatform.graphql

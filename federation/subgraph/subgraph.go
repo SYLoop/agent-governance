@@ -1,8 +1,9 @@
-// Package subgraph holds what both subgraphs share: the role model, the
+// Package subgraph holds what the subgraphs share: the role model, the
 // tenant from the token, upstream JSON calls, and the HTTP server wiring.
 package subgraph
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -59,7 +60,21 @@ func NewUpstream(base string) Upstream {
 
 // Get decodes GET BaseURL+path into dst. 404 returns found=false.
 func (u Upstream) Get(ctx context.Context, path string, hdr map[string]string, dst any) (found bool, err error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.BaseURL+path, nil)
+	return u.do(ctx, http.MethodGet, path, nil, hdr, dst)
+}
+
+// Post sends body as JSON to BaseURL+path and decodes the 200 response into dst.
+func (u Upstream) Post(ctx context.Context, path string, body, dst any) error {
+	raw, err := json.Marshal(body)
+	if err != nil {
+		return err
+	}
+	_, err = u.do(ctx, http.MethodPost, path, bytes.NewReader(raw), map[string]string{"Content-Type": "application/json"}, dst)
+	return err
+}
+
+func (u Upstream) do(ctx context.Context, method, path string, body io.Reader, hdr map[string]string, dst any) (found bool, err error) {
+	req, err := http.NewRequestWithContext(ctx, method, u.BaseURL+path, body)
 	if err != nil {
 		return false, err
 	}

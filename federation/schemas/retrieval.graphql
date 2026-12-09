@@ -1,0 +1,34 @@
+extend schema
+  @link(url: "https://specs.apollo.dev/federation/v2.5", import: ["@key", "@external", "@requires"])
+
+# Retrieval subgraph: a read adapter over the Agentic Retrieval Platform query
+# API (POST /query). The corpus is shared reference documentation, not tenant
+# data. Every field needs a known product role (admin, approver, viewer, auditor).
+type Query {
+  "Ask the retrieval platform. Documents are ranked best first. Null with an error when retrieval is down (partial data)."
+  search(question: String!, limit: Int = 5): SearchResult
+}
+
+type SearchResult {
+  "The platform's generated answer."
+  answer: String!
+  "postgres (hybrid search in pgvector) or local-fallback (database unreachable)."
+  backend: String!
+  documents: [Document!]!
+}
+
+type Document {
+  id: ID!
+  title: String!
+  content: String!
+  "Hybrid score; higher is better."
+  score: Float!
+}
+
+type AgentEndpoint @key(fields: "id") {
+  id: ID!
+  hostname: String! @external
+  os: String! @external
+  "Documents the retrieval platform ranks for this endpoint's hostname and OS. Null with an error when retrieval is down (partial data)."
+  documents(limit: Int = 3): [Document!] @requires(fields: "hostname os")
+}

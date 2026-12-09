@@ -2,9 +2,12 @@
 //
 //	federation governance   governance subgraph (CONTROL_PLANE_URL)
 //	federation spend        spend subgraph (SPEND_URL)
+//	federation retrieval    retrieval subgraph (RETRIEVAL_URL)
+//	federation dataplatform data-platform subgraph (DATA_PLATFORM_URL,
+//	                        DATA_PLATFORM_API_KEY, DATA_PLATFORM_TENANT_ID)
 //	federation edge         JWT edge in front of the Apollo Router (ROUTER_URL)
 //
-// All three read AUTH_ISSUER, AUTH_AUDIENCE, AUTH_JWKS_URL and LISTEN_ADDR.
+// All of them read AUTH_ISSUER, AUTH_AUDIENCE, AUTH_JWKS_URL and LISTEN_ADDR.
 // The edge exists because the Router's own JWT plugin needs a GraphOS
 // license; validation here keeps the gateway free of Apollo cloud.
 package main
@@ -18,14 +21,16 @@ import (
 	"time"
 
 	"github.com/SYProds/agent-governance/auth"
+	"github.com/SYProds/agent-governance/federation/dataplatform"
 	"github.com/SYProds/agent-governance/federation/governance"
+	"github.com/SYProds/agent-governance/federation/retrieval"
 	"github.com/SYProds/agent-governance/federation/spend"
 	"github.com/SYProds/agent-governance/federation/subgraph"
 )
 
 func main() {
 	if len(os.Args) != 2 {
-		log.Fatal("usage: federation governance|spend|edge")
+		log.Fatal("usage: federation governance|spend|retrieval|dataplatform|edge")
 	}
 	v, err := auth.NewVerifier(auth.Config{
 		Issuer:   os.Getenv("AUTH_ISSUER"),
@@ -43,6 +48,13 @@ func main() {
 	case "spend":
 		r := &spend.Resolver{Rollups: subgraph.NewUpstream(need("SPEND_URL"))}
 		h = subgraph.Handler(spend.NewExecutableSchema(spend.Config{Resolvers: r}), v)
+	case "retrieval":
+		r := &retrieval.Resolver{RAG: subgraph.NewUpstream(need("RETRIEVAL_URL"))}
+		r.RAG.Client.Timeout = 30 * time.Second // the platform generates and grades an answer per query
+		h = subgraph.Handler(retrieval.NewExecutableSchema(retrieval.Config{Resolvers: r}), v)
+	case "dataplatform":
+		r := &dataplatform.Resolver{Read: subgraph.NewUpstream(need("DATA_PLATFORM_URL")), APIKey: need("DATA_PLATFORM_API_KEY"), TenantID: need("DATA_PLATFORM_TENANT_ID")}
+		h = subgraph.Handler(dataplatform.NewExecutableSchema(dataplatform.Config{Resolvers: r}), v)
 	case "edge":
 		target, err := url.Parse(need("ROUTER_URL"))
 		if err != nil {

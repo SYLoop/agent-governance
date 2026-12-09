@@ -26,11 +26,12 @@ The tenant comes from the verified token's tenant_id claim.
 """
 type AgentEndpoint
   @join__type(graph: GOVERNANCE, key: "id")
+  @join__type(graph: RETRIEVAL, key: "id")
   @join__type(graph: SPEND, key: "id")
 {
   id: ID!
-  hostname: String! @join__field(graph: GOVERNANCE)
-  os: String! @join__field(graph: GOVERNANCE)
+  hostname: String! @join__field(graph: GOVERNANCE) @join__field(graph: RETRIEVAL, external: true)
+  os: String! @join__field(graph: GOVERNANCE) @join__field(graph: RETRIEVAL, external: true)
 
   """Endpoint agent version."""
   version: String! @join__field(graph: GOVERNANCE)
@@ -42,6 +43,11 @@ type AgentEndpoint
   Audit entries whose target is this endpoint. Requires admin or auditor. Null with a FORBIDDEN error otherwise.
   """
   auditEvents(limit: Int = 20): [AuditEvent!] @join__field(graph: GOVERNANCE)
+
+  """
+  Documents the retrieval platform ranks for this endpoint's hostname and OS. Null with an error when retrieval is down (partial data).
+  """
+  documents(limit: Int = 3): [Document!] @join__field(graph: RETRIEVAL, requires: "hostname os")
 
   """
   Totals for this endpoint over the last `days` days. Needs a known product role. Null with an error when the spend service is down (partial data).
@@ -57,6 +63,35 @@ type AuditEvent
   at: String!
   actor: String!
   action: String!
+}
+
+type DailyRevenue
+  @join__type(graph: DATAPLATFORM)
+{
+  """YYYY-MM-DD."""
+  date: String!
+
+  """ISO 4217 code."""
+  currency: String!
+  orders: Int!
+
+  """Decimal amounts exactly as the data platform returns them."""
+  capturedRevenue: String!
+  refundedAmount: String!
+  avgOrderValue: String!
+  failedPayments: Int!
+  highRiskPayments: Int!
+}
+
+type Document
+  @join__type(graph: RETRIEVAL)
+{
+  id: ID!
+  title: String!
+  content: String!
+
+  """Hybrid score; higher is better."""
+  score: Float!
 }
 
 type EndpointSpend
@@ -85,7 +120,9 @@ type Harness
 scalar join__FieldSet
 
 enum join__Graph {
+  DATAPLATFORM @join__graph(name: "dataplatform", url: "http://127.0.0.1:4004/query")
   GOVERNANCE @join__graph(name: "governance", url: "http://127.0.0.1:4001/query")
+  RETRIEVAL @join__graph(name: "retrieval", url: "http://127.0.0.1:4003/query")
   SPEND @join__graph(name: "spend", url: "http://127.0.0.1:4002/query")
 }
 
@@ -110,12 +147,37 @@ The tenant always comes from the verified token's tenant_id claim.
 Every field needs a known product role (admin, approver, viewer, auditor).
 """
 type Query
+  @join__type(graph: DATAPLATFORM)
   @join__type(graph: GOVERNANCE)
+  @join__type(graph: RETRIEVAL)
   @join__type(graph: SPEND)
 {
+  """
+  Daily revenue mart rows, newest first. Null with a FORBIDDEN error for other tenants or roles; null with an error when the data platform is down.
+  """
+  dailyRevenue(days: Int = 30, currency: String): [DailyRevenue!] @join__field(graph: DATAPLATFORM)
+
   """Endpoints enrolled in the caller's tenant."""
   endpoints: [AgentEndpoint!]! @join__field(graph: GOVERNANCE)
 
   """One endpoint in the caller's tenant, or null."""
   endpoint(id: ID!): AgentEndpoint @join__field(graph: GOVERNANCE)
+
+  """
+  Ask the retrieval platform. Documents are ranked best first. Null with an error when retrieval is down (partial data).
+  """
+  search(question: String!, limit: Int = 5): SearchResult @join__field(graph: RETRIEVAL)
+}
+
+type SearchResult
+  @join__type(graph: RETRIEVAL)
+{
+  """The platform's generated answer."""
+  answer: String!
+
+  """
+  postgres (hybrid search in pgvector) or local-fallback (database unreachable).
+  """
+  backend: String!
+  documents: [Document!]!
 }
