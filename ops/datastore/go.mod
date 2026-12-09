@@ -1,4 +1,4 @@
-module github.com/yansigit/agent-governance/ops/datastore
+module github.com/SYProds/agent-governance/ops/datastore
 
 go 1.27
 

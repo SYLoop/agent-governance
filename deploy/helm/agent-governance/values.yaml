@@ -1,7 +1,7 @@
 nameOverride: ""
 
 image:
-  registry: ghcr.io/yansigit/agent-governance
+  registry: ghcr.io/syprods/agent-governance
   tag: latest
   pullPolicy: IfNotPresent
 

@@ -13,17 +13,17 @@ import (
 	"time"
 
 	"github.com/SYProds/agent-governance/auth"
+	"github.com/SYProds/agent-governance/console"
+	"github.com/SYProds/agent-governance/console/accounts"
+	"github.com/SYProds/agent-governance/console/catalog"
+	"github.com/SYProds/agent-governance/console/plane"
+	"github.com/SYProds/agent-governance/console/seed"
+	spendc "github.com/SYProds/agent-governance/contracts/spend"
+	"github.com/SYProds/agent-governance/observability"
+	"github.com/SYProds/agent-governance/services/api"
+	"github.com/SYProds/agent-governance/services/spend"
+	"github.com/SYProds/agent-governance/services/store"
 	"github.com/jackc/pgx/v5"
-	"github.com/yansigit/agent-governance/console"
-	"github.com/yansigit/agent-governance/console/accounts"
-	"github.com/yansigit/agent-governance/console/catalog"
-	"github.com/yansigit/agent-governance/console/plane"
-	"github.com/yansigit/agent-governance/console/seed"
-	spendc "github.com/yansigit/agent-governance/contracts/spend"
-	"github.com/yansigit/agent-governance/observability"
-	"github.com/yansigit/agent-governance/services/api"
-	"github.com/yansigit/agent-governance/services/spend"
-	"github.com/yansigit/agent-governance/services/store"
 )
 
 func main() {

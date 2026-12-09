@@ -15,9 +15,9 @@ import (
 
 	"github.com/SYProds/agent-governance/auth"
 	"github.com/SYProds/agent-governance/auth/authtest"
-	"github.com/yansigit/agent-governance/console"
-	"github.com/yansigit/agent-governance/console/accounts"
-	"github.com/yansigit/agent-governance/console/plane"
+	"github.com/SYProds/agent-governance/console"
+	"github.com/SYProds/agent-governance/console/accounts"
+	"github.com/SYProds/agent-governance/console/plane"
 )
 
 const oidcAudience = "https://api.agent-governance.test"

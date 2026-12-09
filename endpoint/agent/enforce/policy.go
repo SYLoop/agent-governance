@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/yansigit/agent-governance/services/policy"
+	"github.com/SYProds/agent-governance/services/policy"
 )
 
 // Snapshot is the policy version pushed to an endpoint.

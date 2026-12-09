@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/yansigit/agent-governance/ops/release"
+	"github.com/SYProds/agent-governance/ops/release"
 )
 
 func main() {

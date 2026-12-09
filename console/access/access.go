@@ -1,6 +1,6 @@
 package access
 
-import "github.com/yansigit/agent-governance/contracts/rbac"
+import "github.com/SYProds/agent-governance/contracts/rbac"
 
 // Permission is one console action enforced on the server.
 type Permission string

@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	auditlog "github.com/yansigit/agent-governance/services/audit"
+	auditlog "github.com/SYProds/agent-governance/services/audit"
 )
 
 // ChainFile is an append-only hash chain on disk.

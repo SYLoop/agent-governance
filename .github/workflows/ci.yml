@@ -17,7 +17,7 @@ concurrency:
 jobs:
   format:
     name: format
-    runs-on: ubuntu-latest
+    runs-on: ${{ (vars.SYPRODS_CI == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-latest' || 'syprods-local' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -33,7 +33,7 @@ jobs:
 
   lint:
     name: lint
-    runs-on: ubuntu-latest
+    runs-on: ${{ (vars.SYPRODS_CI == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-latest' || 'syprods-local' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -56,7 +56,7 @@ jobs:
 
   unit-tests:
     name: unit-tests
-    runs-on: ubuntu-latest
+    runs-on: ${{ (vars.SYPRODS_CI == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-latest' || 'syprods-local' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -72,6 +72,7 @@ jobs:
 
   integration-tests:
     name: integration-tests
+    # hosted: services: postgres
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -104,6 +105,7 @@ jobs:
 
   install-e2e:
     name: install-e2e
+    # hosted: deploy/install.sh runs docker compose
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -121,6 +123,7 @@ jobs:
 
   e2e:
     name: e2e
+    # hosted: services: postgres; playwright --with-deps uses apt
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -157,6 +160,7 @@ jobs:
 
   live-rig:
     name: live-rig
+    # hosted: services: postgres
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:
@@ -196,6 +200,7 @@ jobs:
 
   perf-smoke:
     name: perf-smoke
+    # hosted: acceptance/perf/run.sh starts postgres with docker
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -213,6 +218,7 @@ jobs:
 
   user-journeys:
     name: user-journeys
+    # hosted: deploy/install.sh runs docker compose; playwright --with-deps uses apt
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -236,6 +242,7 @@ jobs:
 
   secret-scan:
     name: secret-scan
+    # hosted: installs gitleaks to /usr/local/bin; syprods-local has no root (Permission denied)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -250,6 +257,7 @@ jobs:
 
   supply-chain:
     name: supply-chain
+    # hosted: installs syft/grype to /usr/local/bin; syprods-local has no root (Permission denied)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -272,7 +280,7 @@ jobs:
 
   gitguardian:
     name: gitguardian
-    runs-on: ubuntu-latest
+    runs-on: ${{ (vars.SYPRODS_CI == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-latest' || 'syprods-local' }}
     permissions:
       contents: read
       checks: read
@@ -291,6 +299,7 @@ jobs:
 
   iac:
     name: iac
+    # hosted: installs OpenTofu/Terragrunt/TFLint/Trivy/Helm to /usr/local/bin; syprods-local has no root (Permission denied)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -310,7 +319,7 @@ jobs:
 
   ci-gate:
     name: ci-gate
-    runs-on: ubuntu-latest
+    runs-on: ${{ (vars.SYPRODS_CI == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-latest' || 'syprods-local' }}
     needs:
       - format
       - lint

@@ -16,7 +16,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/yansigit/agent-governance/contracts/enrolment"
+	"github.com/SYProds/agent-governance/contracts/enrolment"
 )
 
 // State is the on-disk enrolment result. The key file is mode 0600.

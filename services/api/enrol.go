@@ -5,7 +5,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/yansigit/agent-governance/contracts/enrolment"
+	"github.com/SYProds/agent-governance/contracts/enrolment"
 )
 
 func (s *Server) health(w http.ResponseWriter, _ *http.Request) {

@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/yansigit/agent-governance/contracts/harness"
+	"github.com/SYProds/agent-governance/contracts/harness"
 )
 
 func TestAllFamilies(t *testing.T) {

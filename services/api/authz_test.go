@@ -10,8 +10,8 @@ import (
 
 	"github.com/SYProds/agent-governance/auth"
 	"github.com/SYProds/agent-governance/auth/authtest"
-	"github.com/yansigit/agent-governance/services/api"
-	"github.com/yansigit/agent-governance/services/policy/metrics"
+	"github.com/SYProds/agent-governance/services/api"
+	"github.com/SYProds/agent-governance/services/policy/metrics"
 )
 
 const (
