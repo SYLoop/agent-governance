@@ -1,0 +1,88 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: agentendpoints.fleet.agent-governance.dev
+spec:
+  group: fleet.agent-governance.dev
+  names:
+    kind: AgentEndpoint
+    listKind: AgentEndpointList
+    plural: agentendpoints
+    shortNames:
+    - aep
+    singular: agentendpoint
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .status.version
+      name: Version
+      type: string
+    - jsonPath: .status.since
+      name: Since
+      type: date
+    - jsonPath: .status.healthy
+      name: Healthy
+      type: boolean
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: AgentEndpoint is one endpoint in a fleet. The operator owns the
+          object.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: |-
+              AgentEndpointSpec identifies an endpoint the operator created.
+              Humans do not author these. Desired version is not a spec field.
+            properties:
+              fleet:
+                description: Fleet is the AgentFleet that owns this endpoint.
+                type: string
+            required:
+            - fleet
+            type: object
+          status:
+            description: AgentEndpointStatus is the endpoint's observed version, health,
+              and heartbeat.
+            properties:
+              healthy:
+                type: boolean
+              hostname:
+                type: string
+              lastHeartbeat:
+                format: date-time
+                type: string
+              release:
+                type: string
+              ring:
+                type: string
+              since:
+                format: date-time
+                type: string
+              version:
+                type: string
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

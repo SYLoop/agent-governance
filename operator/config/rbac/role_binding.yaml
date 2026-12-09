@@ -1,0 +1,15 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: agent-fleet-operator
+  namespace: agent-fleet-system
+  labels:
+    app.kubernetes.io/name: agent-fleet-operator
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: agent-fleet-operator
+subjects:
+  - kind: ServiceAccount
+    name: agent-fleet-operator
+    namespace: agent-fleet-system
