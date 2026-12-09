@@ -15,6 +15,7 @@ Scope: the control plane, the console, and the federation edge. Auth0 is the ide
 | `CONSOLE_OIDC_CLIENT_SECRET` | Console | From the console client in Auth0 | Never committed. Sent only to `/oauth/token`. |
 | `CONSOLE_OIDC_REDIRECT_URL` | Console | `<console_base_url>/auth/callback` | Must be an allowed callback on the console client. |
 | `CONSOLE_OIDC_AUDIENCE` | Console | `api_identifier` output | Same value as `AUTH_AUDIENCE`. The console verifies the access token against it. |
+| `-token-url`, `-client-id`, `-audience` flags; `AGENT_CLIENT_SECRET` env | Endpoint agent | `https://<auth0_domain>/oauth/token`, the agent's `m2m_client_ids` entry, `api_identifier` | With `-token-url` the agent gets client-credentials tokens and stops sending `X-Tenant-ID` and `X-Actor`. The secret is env only, never a flag. |
 | `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET` | Terraform only, from the shell | Management API client | Never committed. Used only for `terragrunt` runs. |
 
 The console reads these in `console/cmd/console/main.go` (`oidcSettings`). Local password sign-in keeps working while OIDC is on, until the console row in `docs/auth-migration.md` is done.
@@ -29,6 +30,10 @@ Signup is disabled. An admin creates every user.
 4. Ask the user to sign in at the console. Check that the console shows the expected role.
 
 If a user has more than one role, the console uses the most privileged one.
+
+Tokens carry `tenant_id` and `https://agent-governance/roles`. Auth0 silently drops a custom claim named plain `roles`, so the roles claim is namespaced.
+
+To create users with the Management API instead of the dashboard, the calling client must be enabled on `agent-governance-users`. The module does not enable the Terraform client. Enable it, create the user, then disable it again; `terragrunt plan` shows no drift afterwards.
 
 ## Login failure
 
@@ -78,7 +83,7 @@ Tests:
 ## Key rotation
 
 1. Rotate the tenant's signing key in the Auth0 dashboard. New tokens are signed with the new key.
-2. No product change is needed. The verifier sees the new key id on the first token that uses it and refetches the JWKS once.
+2. No product change is needed. Auth0 publishes the next key before it is used, so a rotation usually signs with a key already in the cached JWKS. The verifier sees the new key id on the first token that uses it and refetches the JWKS once.
 3. The refetch is rate limited to one per `RefreshEvery` (default 1 minute). A token with the new key id can get 401 `invalid token` until that window passes. The client retries and succeeds.
 4. Keep the previous key published for at least 15 minutes after new tokens start. Tokens signed with it expire within the 15-minute access token lifetime. Then remove the previous key in Auth0.
 
@@ -103,5 +108,9 @@ terragrunt apply
 ```
 
 Before applying, read the plan. The module manages the tenant itself (`auth0_tenant`), so check any change to the tenant's name or session settings on a tenant that already exists.
+
+On a tenant created before this module, Auth0 has already enabled the default `Username-Password-Authentication` database (open sign-up) and `google-oauth2` on every existing client. The module stops this for new clients (`enable_client_connections = false`) and points Universal Login at `agent-governance-users` (`default_directory`). It does not manage the default connections, so remove the console and M2M clients from them once, with the Management API: `PATCH /api/v2/connections/{id}/clients` with `[{"client_id": "<id>", "status": false}]`. Without this, Universal Login answers "Wrong email or password" or "Invalid connection" for real users.
+
+The credentials-exchange Action runs for every client-credentials token in the tenant, including Terraform's own Management API token. It only acts when the audience is the product API (Action secret `API_IDENTIFIER`). Before that check, it denied Terraform's token and locked Terraform out.
 
 After the apply, copy the outputs into the Configuration table: `api_identifier`, `console_client_id`, and `m2m_client_ids`. Client secrets stay in Auth0 and the secret store.

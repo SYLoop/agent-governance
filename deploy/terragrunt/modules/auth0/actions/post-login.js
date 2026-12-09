@@ -8,7 +8,7 @@ exports.onExecutePostLogin = async (event, api) => {
   }
   const roles = (event.authorization && event.authorization.roles) || [];
   api.accessToken.setCustomClaim("tenant_id", tenant);
-  api.accessToken.setCustomClaim("roles", roles);
+  api.accessToken.setCustomClaim("https://agent-governance/roles", roles);
   api.idToken.setCustomClaim("tenant_id", tenant);
-  api.idToken.setCustomClaim("roles", roles);
+  api.idToken.setCustomClaim("https://agent-governance/roles", roles);
 };

@@ -7,7 +7,7 @@
 - So "migration from API keys" in the design means two moves: off header trust for API callers, and off local console passwords for people.
 - Target: Auth0 issues RS256 access tokens. The API verifies them and takes the tenant and roles from the claims.
 - Roles are the product roles in `contracts/rbac`: `admin`, `approver`, `viewer`, `auditor`. Machine clients use `service`. The design's earlier names (`admin`, `writer`, `reader`) are not used.
-- Status: blocked. No Auth0 tenant exists. The user creates it. Until then no client has moved and no migration step has run.
+- Status: stage 1 (dual mode) runs against the dev tenant `dev-q7pl11xaw2kn55eo.us.auth0.com`. The endpoint agent has moved. The console signs in through Auth0, and local passwords still work.
 
 ## Stages
 
@@ -30,11 +30,11 @@ Status values: `not started`, `in progress`, `done`. A row is `done` only when i
 
 | Client | Old auth | New auth | Status | Date | Evidence |
 |---|---|---|---|---|---|
-| Endpoint agent (first) | `X-Tenant-ID` header | Auth0 M2M client, role `service` | not started, blocked on Auth0 tenant | TBD | none |
-| Console | Local email and password accounts | Auth0 Universal Login (regular web app) | not started, blocked on Auth0 tenant | TBD | none |
-| Federation gateway (edge and subgraphs) | Bearer JWT from the local dev issuer (`auth/cmd/devtoken`) | Same code, Auth0 values in `AUTH_ISSUER`, `AUTH_AUDIENCE`, `AUTH_JWKS_URL` | not started, blocked on Auth0 tenant | TBD | none |
+| Endpoint agent (first) | `X-Tenant-ID` header | Auth0 M2M client `endpoint-agent` (`xkQ934OMKJIeu7u10D1JLQFNRjY3cIaU`), role `service`, product tenant `873f8246-704a-49ac-aaef-7609f4808dae` | done (dev) | 2026-12-09 | Agent run with `-token-url` against the dev control plane, 16:38:51Z to 16:39:11Z: `governance_api_auth_requests_total{method="jwt"}` 7 → 16, no `legacy_header` series. `endpoint/agent/runtime` sends no `X-Tenant-ID` when a token transport is set (`TestTransportReplacesLegacyHeaders`). Enrol `POST /v1/tenants/{id}/endpoints` → 201, audit actor `xkQ934OMKJIeu7u10D1JLQFNRjY3cIaU@clients`. See `auth/BUILD-REPORT.md`. |
+| Console | Local email and password accounts | Auth0 Universal Login (regular web app) | in progress: Auth0 login works in dev, local passwords not yet turned off | 2026-12-09 | Universal Login user signed in as `admin`, audit `auth.login` with actor `auth0\|6b19823a5337196bc0bf052c`. See `auth/BUILD-REPORT.md`. |
+| Federation gateway (edge and subgraphs) | Bearer JWT from the local dev issuer (`auth/cmd/devtoken`) | Same code, Auth0 values in `AUTH_ISSUER`, `AUTH_AUDIENCE`, `AUTH_JWKS_URL` | not started | TBD | none |
 
-Completed moves: 0.
+Completed moves: 1 (endpoint agent, dev).
 
 ## Remaining legacy users
 
@@ -42,10 +42,10 @@ These callers still use the header. They are allowed while stage 1 is on.
 
 | User | Auth today | Next step | Date |
 |---|---|---|---|
-| Endpoint agent | `X-Tenant-ID` header | First migration (see the log above) | TBD after tenant exists |
-| testrig live rig | `X-Tenant-ID` header | Not yet assigned a client | TBD after tenant exists |
-| deploy/e2e scripts | `X-Tenant-ID` header | Not yet assigned a client | TBD after tenant exists |
-| Federation governance subgraph to control plane | `X-Tenant-ID` header set from the verified caller's claims | Forward the caller's bearer token instead | TBD after tenant exists |
+| Endpoint agent installs that are not started with `-token-url` | `X-Tenant-ID` header | Give each install its M2M flags; `deploy/install.sh` does not pass them yet | TBD |
+| testrig live rig | `X-Tenant-ID` header | Not yet assigned a client | TBD |
+| deploy/e2e scripts | `X-Tenant-ID` header | Not yet assigned a client | TBD |
+| Federation governance subgraph to control plane | `X-Tenant-ID` header set from the verified caller's claims | Forward the caller's bearer token instead | TBD |
 
 ## How to log a move
 

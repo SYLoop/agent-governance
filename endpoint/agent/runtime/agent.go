@@ -40,6 +40,10 @@ type Config struct {
 	AddrFile   string
 	BufferMax  int
 	WaitMS     int
+	// Transport, when set, authenticates every call (an Auth0 M2M bearer
+	// token). The control plane then takes tenant and actor from the token,
+	// so the legacy X-Tenant-ID and X-Actor headers are not sent.
+	Transport http.RoundTripper
 }
 
 // Agent polls the control plane for kill commands, stops local sessions,
@@ -105,7 +109,7 @@ func Start(parent context.Context, cfg Config) (*Agent, error) {
 		acked:   map[string]struct{}{},
 	}
 	wait := time.Duration(cfg.WaitMS) * time.Millisecond
-	a.client = &http.Client{Timeout: wait + 5*time.Second, Transport: observability.Transport("endpoint", nil)}
+	a.client = &http.Client{Timeout: wait + 5*time.Second, Transport: observability.Transport("endpoint", cfg.Transport)}
 	ln, err := net.Listen("tcp", cfg.ListenAddr)
 	if err != nil {
 		cancel()
@@ -429,8 +433,10 @@ func (a *Agent) do(ctx context.Context, method, url string, body any, dst any) (
 	if err != nil {
 		return 0, err
 	}
-	req.Header.Set("X-Tenant-ID", a.cfg.TenantID)
-	req.Header.Set("X-Actor", a.cfg.Actor)
+	if a.cfg.Transport == nil {
+		req.Header.Set("X-Tenant-ID", a.cfg.TenantID)
+		req.Header.Set("X-Actor", a.cfg.Actor)
+	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}

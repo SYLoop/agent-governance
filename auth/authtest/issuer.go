@@ -98,6 +98,6 @@ func (i *Issuer) Mint(t Token) (string, error) {
 		IssuedAt: jwt.NewNumericDate(now),
 		Expiry:   jwt.NewNumericDate(now.Add(t.TTL)),
 	}
-	custom := map[string]any{"tenant_id": t.TenantID, "roles": t.Roles}
+	custom := map[string]any{"tenant_id": t.TenantID, "https://agent-governance/roles": t.Roles}
 	return jwt.Signed(sig).Claims(std).Claims(custom).Serialize()
 }
