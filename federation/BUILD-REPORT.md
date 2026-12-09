@@ -20,8 +20,8 @@ Date: 2026-12-09
 
 | Criterion | Evidence | Result |
 |---|---|---|
-| One federated query returns data from at least two subgraphs, captured as a real response | [`evidence/federated-admin.json`](evidence/federated-admin.json): `hostname`, `version`, `harnesses`, `auditEvents` from the governance subgraph (control plane + Postgres) and `spend` (`inputTokens: 120000`, `costUSD: "0.48"`) from the spend subgraph, in one response | Met (two subgraphs; see deviations) |
-| Composition runs in CI and fails the build on a schema conflict, shown by one conflicting change then reverted | Conflict commit and revert on this PR; CI runs linked under "CI evidence" | See CI evidence |
+| One federated query returns data from at least two subgraphs, captured as a real response | [`evidence/federated-admin.json`](evidence/federated-admin.json): `hostname`, `version`, `harnesses`, `auditEvents` from the governance subgraph (control plane + Postgres) and `spend` (`inputTokens: 120000`, `costUSD: "0.480000"`) from the spend subgraph, in one response | Met (two subgraphs; see deviations) |
+| Composition runs in CI and fails the build on a schema conflict, shown by one conflicting change then reverted | `ab56e98` failed `integration-tests` on composition ([job 147963692344](https://github.com/SYProds/agent-governance/actions/runs/48204097180/job/147963692344)); reverted in `1b88bce` | Met |
 | No token → rejected at the gateway | [`evidence/no-token.json`](evidence/no-token.json): HTTP 401, `UNAUTHENTICATED`; [`evidence/expired-token.json`](evidence/expired-token.json): 401 | Met |
 | Valid token, wrong role for a subgraph field → rejected by that subgraph | [`evidence/viewer-audit-forbidden.json`](evidence/viewer-audit-forbidden.json): `viewer` token, `auditEvents` is `null` with `FORBIDDEN` from `service: governance`; hostname and spend still returned | Met |
 | Subgraph outage: governance data still returned, behavior matches the runbook | [`evidence/spend-outage.json`](evidence/spend-outage.json): spend subgraph killed, endpoint data intact, `spend: null`, `SUBREQUEST_HTTP_ERROR` from `service: spend` (RUNBOOK: partial data). [`evidence/spend-recovered.json`](evidence/spend-recovered.json) after restart | Met |
@@ -37,7 +37,12 @@ Extra checks in the same run: [`evidence/other-tenant.json`](evidence/other-tena
 
 ## CI evidence
 
-Filled in from the PR's runs below.
+PR [#30](https://github.com/SYProds/agent-governance/pull/30).
+
+| Commit | What | integration-tests |
+|---|---|---|
+| `ab56e98` | Intentional conflict: `AgentEndpoint.hostname: Int!` in the spend schema (`String!` in governance) | **failure**, as intended: [run 48204097180, job 147963692344](https://github.com/SYProds/agent-governance/actions/runs/48204097180/job/147963692344). Log: `--- FAIL: TestSupergraphComposes`, `FIELD_TYPE_MISMATCH: Type of field "AgentEndpoint.hostname" is incompatible across subgraphs`, `INVALID_FIELD_SHARING`, `supergraph composition failed: the subgraph schemas conflict` |
+| `1b88bce` | Revert of the conflict | see the green run on the PR head |
 
 ## Deviations from the design (and why)
 
