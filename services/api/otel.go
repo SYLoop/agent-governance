@@ -4,8 +4,8 @@ import (
 	"context"
 	"sync"
 
-	"github.com/yansigit/agent-governance/contracts/control"
-	"github.com/yansigit/agent-governance/observability"
+	"github.com/SYProds/agent-governance/contracts/control"
+	"github.com/SYProds/agent-governance/observability"
 )
 
 // traceLinks keeps the W3C traceparent of a kill command in this process.

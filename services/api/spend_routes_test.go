@@ -7,8 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	contract "github.com/yansigit/agent-governance/contracts/spend"
-	"github.com/yansigit/agent-governance/services/spend"
+	contract "github.com/SYProds/agent-governance/contracts/spend"
+	"github.com/SYProds/agent-governance/services/spend"
 )
 
 func TestSpendRoutesAreMountedWhenConfigured(t *testing.T) {

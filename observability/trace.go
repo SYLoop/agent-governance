@@ -4,14 +4,14 @@ import (
 	"context"
 	"strings"
 
-	"github.com/yansigit/agent-governance/contracts/redact"
+	"github.com/SYProds/agent-governance/contracts/redact"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/trace"
 )
 
-const scopeName = "github.com/yansigit/agent-governance/observability"
+const scopeName = "github.com/SYProds/agent-governance/observability"
 
 // Start begins a span. Attributes are filtered before they are recorded.
 // The returned context carries the filtering span, so a child span stays

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/yansigit/agent-governance/contracts/inventory"
+	"github.com/SYProds/agent-governance/contracts/inventory"
 )
 
 const (

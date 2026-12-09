@@ -9,9 +9,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/yansigit/agent-governance/contracts/harness"
-	"github.com/yansigit/agent-governance/contracts/rbac"
-	"github.com/yansigit/agent-governance/contracts/registry"
+	"github.com/SYProds/agent-governance/contracts/harness"
+	"github.com/SYProds/agent-governance/contracts/rbac"
+	"github.com/SYProds/agent-governance/contracts/registry"
 )
 
 // CreateTenant inserts a tenant and the first audit record.

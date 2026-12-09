@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/yansigit/agent-governance/contracts/registry"
+	"github.com/SYProds/agent-governance/contracts/registry"
 )
 
 // IssuedCert is the serial and validity the gateway records after it signs

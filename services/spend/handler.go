@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"time"
 
-	contract "github.com/yansigit/agent-governance/contracts/spend"
-	"github.com/yansigit/agent-governance/observability"
+	contract "github.com/SYProds/agent-governance/contracts/spend"
+	"github.com/SYProds/agent-governance/observability"
 )
 
 // Handler is the JSON API a later control-plane gateway can mount.
