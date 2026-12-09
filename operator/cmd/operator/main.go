@@ -11,8 +11,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	"sigs.k8s.io/controller-runtime/pkg/metrics/server"
 
-	"github.com/yansigit/agent-governance/operator/api/v1alpha1"
-	"github.com/yansigit/agent-governance/operator/internal/controller"
+	"github.com/SYProds/agent-governance/operator/api/v1alpha1"
+	"github.com/SYProds/agent-governance/operator/internal/controller"
 )
 
 func main() {

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/yansigit/agent-governance/ops/rollout"
+	"github.com/SYProds/agent-governance/ops/rollout"
 )
 
 const (

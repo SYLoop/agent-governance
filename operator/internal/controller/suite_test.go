@@ -13,7 +13,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
-	"github.com/yansigit/agent-governance/operator/api/v1alpha1"
+	"github.com/SYProds/agent-governance/operator/api/v1alpha1"
 )
 
 var (

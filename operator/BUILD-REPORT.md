@@ -54,10 +54,10 @@ cd operator && go test ./... -count=1 -timeout 20m -v
 `go test ./... -count=1 -timeout 20m -v` in `operator/` exited 0. Package lines:
 
 ```text
-ok  	github.com/yansigit/agent-governance/operator/internal/controller	8.304s
-ok  	github.com/yansigit/agent-governance/operator/internal/inventory	0.002s
-ok  	github.com/yansigit/agent-governance/operator/internal/manifest	0.003s
-ok  	github.com/yansigit/agent-governance/operator/internal/policy	0.007s
+ok  	github.com/SYProds/agent-governance/operator/internal/controller	8.304s
+ok  	github.com/SYProds/agent-governance/operator/internal/inventory	0.002s
+ok  	github.com/SYProds/agent-governance/operator/internal/manifest	0.003s
+ok  	github.com/SYProds/agent-governance/operator/internal/policy	0.007s
 ```
 
 ## Evidence

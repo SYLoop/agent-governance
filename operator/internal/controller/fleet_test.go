@@ -20,8 +20,8 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	"github.com/yansigit/agent-governance/operator/api/v1alpha1"
-	"github.com/yansigit/agent-governance/operator/internal/inventory"
+	"github.com/SYProds/agent-governance/operator/api/v1alpha1"
+	"github.com/SYProds/agent-governance/operator/internal/inventory"
 )
 
 var nsSeq atomic.Int64

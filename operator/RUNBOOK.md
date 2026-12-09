@@ -18,7 +18,7 @@ The manager watches one namespace (`--namespace`, defaulted from `POD_NAMESPACE`
 Build the image from the repo root:
 
 ```sh
-docker build -f operator/Dockerfile -t ghcr.io/yansigit/agent-governance/agent-fleet-operator:latest .
+docker build -f operator/Dockerfile -t ghcr.io/syprods/agent-governance/agent-fleet-operator:latest .
 ```
 
 ## Inventory

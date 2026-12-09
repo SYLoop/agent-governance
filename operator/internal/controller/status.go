@@ -8,8 +8,8 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	"github.com/yansigit/agent-governance/operator/api/v1alpha1"
-	"github.com/yansigit/agent-governance/operator/internal/policy"
+	"github.com/SYProds/agent-governance/operator/api/v1alpha1"
+	"github.com/SYProds/agent-governance/operator/internal/policy"
 )
 
 func (r *Reconciler) writeStatus(ctx context.Context, fleet *v1alpha1.AgentFleet, state policy.State, source string, beforeAbandoned int) error {
