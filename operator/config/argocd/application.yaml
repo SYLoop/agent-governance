@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: agent-fleet-operator
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/SYProds/agent-governance.git
+    targetRevision: main
+    path: operator/config
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: agent-fleet-system
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
