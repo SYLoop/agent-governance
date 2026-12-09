@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agent-fleet-system
+  labels:
+    app.kubernetes.io/name: agent-fleet-operator
+    app.kubernetes.io/managed-by: agent-fleet-operator

@@ -28,5 +28,6 @@ use (
 	./services/spend
 	./services/store
 	./ops/rollout
+	./operator
 	./testrig
 )
