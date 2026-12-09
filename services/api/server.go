@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SYProds/agent-governance/auth"
 	"github.com/yansigit/agent-governance/contracts/inventory"
 	policyc "github.com/yansigit/agent-governance/contracts/policy"
 	"github.com/yansigit/agent-governance/contracts/registry"
@@ -39,6 +40,11 @@ type Server struct {
 	// Publish errors are logged. They do not fail the HTTP request.
 	Events eventPublisher
 	traces traceLinks
+	// Verifier, when set, checks bearer tokens (Auth0 in production) and
+	// enforces routeRoles. AllowLegacyHeaders keeps header-only callers
+	// working during the migration; see docs/auth-migration.md.
+	Verifier           *auth.Verifier
+	AllowLegacyHeaders bool
 }
 
 // NewServer returns a server. metrics may be nil; push metrics are then skipped.
@@ -49,48 +55,52 @@ func NewServer(db *store.DB, m *metrics.Metrics) *Server {
 // Handler routes the registry, policy, and audit APIs plus /metrics.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /v1/tenants", s.createTenant)
-	mux.HandleFunc("GET /v1/tenants/{tenantID}", s.getTenant)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/users", s.createUser)
-	mux.HandleFunc("GET /v1/tenants/{tenantID}/users", s.listUsers)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/endpoints", s.enrollEndpoint)
-	mux.HandleFunc("GET /v1/tenants/{tenantID}/endpoints", s.listEndpoints)
-	mux.HandleFunc("GET /v1/tenants/{tenantID}/endpoints/{endpointID}", s.getEndpoint)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/touch", s.touchEndpoint)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/harnesses", s.reportHarnesses)
-	mux.HandleFunc("GET /v1/tenants/{tenantID}/endpoints/{endpointID}/harnesses", s.listHarnesses)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/policies", s.createPolicy)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/policies/{policyID}/versions", s.addVersion)
-	mux.HandleFunc("GET /v1/tenants/{tenantID}/policies/{policyID}/versions/{version}", s.getVersion)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/policies/{policyID}/evaluate", s.evaluate)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/policies/{policyID}/decisions/mcp", s.decideMCP)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/policies/{policyID}/decisions/models", s.decideModels)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/decisions/mcp", s.decideEndpointMCP)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/decisions/models", s.decideEndpointModels)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/assignments", s.assign)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/assignments/{assignmentID}/push", s.push)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/policy-acks", s.ack)
-	mux.HandleFunc("GET /v1/tenants/{tenantID}/propagation", s.propagation)
-	mux.HandleFunc("GET /v1/tenants/{tenantID}/effective/{endpointID}", s.effective)
-	mux.HandleFunc("GET /v1/tenants/{tenantID}/audit", s.listAudit)
-	mux.HandleFunc("GET /v1/tenants/{tenantID}/audit/verify", s.verifyAudit)
-	mux.HandleFunc("GET /v1/tenants/{tenantID}/audit/export", s.exportAudit)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/audit", s.appendAudit)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/kills", s.engageKill)
-	mux.HandleFunc("GET /v1/tenants/{tenantID}/kills", s.listKills)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/kills/{killID}/release", s.releaseKill)
-	mux.HandleFunc("GET /v1/tenants/{tenantID}/endpoints/{endpointID}/control", s.control)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/kill-acks", s.ackKill)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/sessions", s.openSession)
-	mux.HandleFunc("GET /v1/tenants/{tenantID}/endpoints/{endpointID}/sessions", s.listSessions)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/events", s.ingestEvents)
-	mux.HandleFunc("GET /v1/tenants/{tenantID}/endpoints/{endpointID}/events", s.listEvents)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/enrolment-tokens", s.createEnrolmentToken)
-	mux.HandleFunc("POST /v1/tenants/{tenantID}/certificates/{serial}/revoke", s.revokeCertificate)
-	mux.HandleFunc("GET /healthz", s.health)
-	mux.HandleFunc("GET /v1/ca", s.caCert)
+	handle := func(pattern string, h http.Handler) {
+		mustRoute(pattern)
+		mux.Handle(pattern, h)
+	}
+	handle("POST /v1/tenants", http.HandlerFunc(s.createTenant))
+	handle("GET /v1/tenants/{tenantID}", http.HandlerFunc(s.getTenant))
+	handle("POST /v1/tenants/{tenantID}/users", http.HandlerFunc(s.createUser))
+	handle("GET /v1/tenants/{tenantID}/users", http.HandlerFunc(s.listUsers))
+	handle("POST /v1/tenants/{tenantID}/endpoints", http.HandlerFunc(s.enrollEndpoint))
+	handle("GET /v1/tenants/{tenantID}/endpoints", http.HandlerFunc(s.listEndpoints))
+	handle("GET /v1/tenants/{tenantID}/endpoints/{endpointID}", http.HandlerFunc(s.getEndpoint))
+	handle("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/touch", http.HandlerFunc(s.touchEndpoint))
+	handle("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/harnesses", http.HandlerFunc(s.reportHarnesses))
+	handle("GET /v1/tenants/{tenantID}/endpoints/{endpointID}/harnesses", http.HandlerFunc(s.listHarnesses))
+	handle("POST /v1/tenants/{tenantID}/policies", http.HandlerFunc(s.createPolicy))
+	handle("POST /v1/tenants/{tenantID}/policies/{policyID}/versions", http.HandlerFunc(s.addVersion))
+	handle("GET /v1/tenants/{tenantID}/policies/{policyID}/versions/{version}", http.HandlerFunc(s.getVersion))
+	handle("POST /v1/tenants/{tenantID}/policies/{policyID}/evaluate", http.HandlerFunc(s.evaluate))
+	handle("POST /v1/tenants/{tenantID}/policies/{policyID}/decisions/mcp", http.HandlerFunc(s.decideMCP))
+	handle("POST /v1/tenants/{tenantID}/policies/{policyID}/decisions/models", http.HandlerFunc(s.decideModels))
+	handle("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/decisions/mcp", http.HandlerFunc(s.decideEndpointMCP))
+	handle("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/decisions/models", http.HandlerFunc(s.decideEndpointModels))
+	handle("POST /v1/tenants/{tenantID}/assignments", http.HandlerFunc(s.assign))
+	handle("POST /v1/tenants/{tenantID}/assignments/{assignmentID}/push", http.HandlerFunc(s.push))
+	handle("POST /v1/tenants/{tenantID}/policy-acks", http.HandlerFunc(s.ack))
+	handle("GET /v1/tenants/{tenantID}/propagation", http.HandlerFunc(s.propagation))
+	handle("GET /v1/tenants/{tenantID}/effective/{endpointID}", http.HandlerFunc(s.effective))
+	handle("GET /v1/tenants/{tenantID}/audit", http.HandlerFunc(s.listAudit))
+	handle("GET /v1/tenants/{tenantID}/audit/verify", http.HandlerFunc(s.verifyAudit))
+	handle("GET /v1/tenants/{tenantID}/audit/export", http.HandlerFunc(s.exportAudit))
+	handle("POST /v1/tenants/{tenantID}/audit", http.HandlerFunc(s.appendAudit))
+	handle("POST /v1/tenants/{tenantID}/kills", http.HandlerFunc(s.engageKill))
+	handle("GET /v1/tenants/{tenantID}/kills", http.HandlerFunc(s.listKills))
+	handle("POST /v1/tenants/{tenantID}/kills/{killID}/release", http.HandlerFunc(s.releaseKill))
+	handle("GET /v1/tenants/{tenantID}/endpoints/{endpointID}/control", http.HandlerFunc(s.control))
+	handle("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/kill-acks", http.HandlerFunc(s.ackKill))
+	handle("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/sessions", http.HandlerFunc(s.openSession))
+	handle("GET /v1/tenants/{tenantID}/endpoints/{endpointID}/sessions", http.HandlerFunc(s.listSessions))
+	handle("POST /v1/tenants/{tenantID}/endpoints/{endpointID}/events", http.HandlerFunc(s.ingestEvents))
+	handle("GET /v1/tenants/{tenantID}/endpoints/{endpointID}/events", http.HandlerFunc(s.listEvents))
+	handle("POST /v1/tenants/{tenantID}/enrolment-tokens", http.HandlerFunc(s.createEnrolmentToken))
+	handle("POST /v1/tenants/{tenantID}/certificates/{serial}/revoke", http.HandlerFunc(s.revokeCertificate))
+	handle("GET /healthz", http.HandlerFunc(s.health))
+	handle("GET /v1/ca", http.HandlerFunc(s.caCert))
 	if s.Metrics != nil {
-		mux.Handle("GET /metrics", s.Metrics.Handler())
+		handle("GET /metrics", s.Metrics.Handler())
 	}
 	if s.Spend != nil {
 		for _, pattern := range []string{
@@ -103,10 +113,10 @@ func (s *Server) Handler() http.Handler {
 			"GET /v1/rollups",
 			"POST /v1/overrides",
 		} {
-			mux.Handle(pattern, s.Spend)
+			handle(pattern, s.Spend)
 		}
 	}
-	return observability.Wrap("api", mux)
+	return observability.Wrap("api", s.authenticate(mux))
 }
 
 func (s *Server) now() time.Time {
@@ -611,6 +621,13 @@ func (s *Server) appendAudit(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) auth(w http.ResponseWriter, r *http.Request) (string, string, bool) {
 	pathID := r.PathValue("tenantID")
+	if c, ok := auth.FromContext(r.Context()); ok {
+		if c.TenantID != pathID {
+			writeError(w, http.StatusForbidden, "tenant denied")
+			return "", "", false
+		}
+		return c.TenantID, c.Subject, true
+	}
 	header := strings.TrimSpace(r.Header.Get("X-Tenant-ID"))
 	if header == "" {
 		writeError(w, http.StatusUnauthorized, "tenant required")
@@ -624,6 +641,9 @@ func (s *Server) auth(w http.ResponseWriter, r *http.Request) (string, string, b
 }
 
 func actorOf(r *http.Request) string {
+	if c, ok := auth.FromContext(r.Context()); ok {
+		return c.Subject
+	}
 	return strings.TrimSpace(r.Header.Get("X-Actor"))
 }
 

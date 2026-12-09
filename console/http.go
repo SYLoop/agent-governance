@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SYProds/agent-governance/auth"
 	"github.com/yansigit/agent-governance/console/access"
 	"github.com/yansigit/agent-governance/console/accounts"
 	"github.com/yansigit/agent-governance/console/catalog"
@@ -23,12 +24,15 @@ const (
 	maxBody                       = 1 << 20
 )
 
-// OIDCSettings is the hook for a future authorization-code login.
-// There is no client secret field. Exchange is not implemented.
+// OIDCSettings configures the authorization-code + PKCE login (oidc.go).
+// Verifier checks the access token the console receives from the issuer.
 type OIDCSettings struct {
-	Issuer      string
-	ClientID    string
-	RedirectURL string
+	Issuer       string
+	ClientID     string
+	ClientSecret string
+	RedirectURL  string
+	Audience     string
+	Verifier     *auth.Verifier
 }
 
 // Enabled reports whether an operator set an issuer, client id, and redirect URL.
@@ -73,6 +77,7 @@ type Server struct {
 	secureCookie bool
 	now          func() time.Time
 	sessions     *sessionStore
+	logins       pendingLogins
 	pages        *pageSet
 	deployments  []Deployment
 	dora         *dora.Report
@@ -113,6 +118,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/login", s.apiLogin)
 	mux.HandleFunc("GET /api/auth/oidc", s.apiOIDC)
 	mux.HandleFunc("POST /api/auth/oidc/start", s.apiOIDCStart)
+	mux.HandleFunc("GET /auth/login", s.authLogin)
+	mux.HandleFunc("GET /auth/callback", s.authCallback)
 	mux.HandleFunc("GET /static/app.css", s.serveCSS)
 
 	mux.HandleFunc("POST /logout", s.protected(permSession, false, s.pageLogout))
@@ -337,12 +344,12 @@ func (s *Server) apiOIDCStart(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotImplemented, map[string]string{"error": "oidc is not configured"})
 		return
 	}
-	writeJSON(w, http.StatusNotImplemented, map[string]string{"error": "oidc token exchange is not implemented"})
+	writeJSON(w, http.StatusOK, map[string]string{"redirect": "/auth/login"})
 }
 
 func (s *Server) oidcNote() string {
 	if s.oidc.Enabled() {
-		return "An OIDC issuer is set. This build still signs in with a local password."
+		return "Sign in with your organization account, or with a local password while the migration runs."
 	}
 	return "Local passwords are the sign-in method. OIDC is not configured."
 }

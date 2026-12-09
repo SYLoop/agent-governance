@@ -431,7 +431,7 @@ func TestOIDCDoesNotCreateASession(t *testing.T) {
 	t.Cleanup(ts.Close)
 	c.base = ts.URL
 	status, body, hdr = c.do(http.MethodPost, "/api/auth/oidc/start", map[string]string{}, nil)
-	if status != http.StatusNotImplemented || !strings.Contains(string(body), "not implemented") {
+	if status != http.StatusOK || !strings.Contains(string(body), `"/auth/login"`) {
 		t.Fatalf("configured start %d %s", status, body)
 	}
 	if hdr.Get("Set-Cookie") != "" {
