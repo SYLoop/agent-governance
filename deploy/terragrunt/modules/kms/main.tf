@@ -45,7 +45,7 @@ locals {
 
 resource "aws_kms_key" "this" {
   description             = var.description != "" ? var.description : "Encrypts ${var.name_prefix} control-plane data."
-  deletion_window_in_days = 30
+  deletion_window_in_days = var.ephemeral ? 7 : 30
   enable_key_rotation     = true
   policy                  = local.key_policy
   tags                    = merge(var.tags, { Name = "${var.name_prefix}-data" })

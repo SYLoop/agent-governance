@@ -47,3 +47,9 @@ variable "alb_ingress_cidrs" {
     error_message = "alb_ingress_cidrs must be specific IPv4 blocks. Do not open 443 to the internet."
   }
 }
+
+variable "data_client_security_group_ids" {
+  description = "Extra security groups allowed to reach PostgreSQL and Redis, e.g. the EKS node group (pods use the node security group)."
+  type        = list(string)
+  default     = []
+}

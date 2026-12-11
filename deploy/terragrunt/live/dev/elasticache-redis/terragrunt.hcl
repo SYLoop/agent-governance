@@ -46,4 +46,5 @@ inputs = {
   node_count              = local.env.redis_node_count
   snapshot_retention_days = local.env.backup_retention_days
   engine_version          = local.env.redis_engine_version
+  ephemeral               = local.env.ephemeral
 }

@@ -41,9 +41,9 @@ if grep -R -n -E '(^|[^0-9])[0-9]{12}([^0-9]|$)' \
   exit 1
 fi
 
-echo "== eks stays a stub"
-if grep -R -n -E 'resource[[:space:]]+"aws_eks_' "$tg/modules/eks"; then
-  echo "EKS resources belong to WP1b" >&2
+echo "== eks public API is never open to the internet"
+if grep -R -n -E '0\.0\.0\.0/0' "$tg/live" | grep -i eks; then
+  echo "EKS public endpoint CIDRs must not include 0.0.0.0/0" >&2
   exit 1
 fi
 
@@ -79,8 +79,8 @@ trivy config \
   --severity LOW,MEDIUM \
   --exit-code 0 \
   --skip-version-check \
-  --skip-dirs .terraform \
-  --skip-dirs .terragrunt-cache \
+  --skip-dirs '**/.terraform' \
+  --skip-dirs '**/.terragrunt-cache' \
   "$tg"
 
 echo "== trivy config (HIGH and CRITICAL fail the job)"
@@ -88,8 +88,8 @@ trivy config \
   --severity HIGH,CRITICAL \
   --exit-code 1 \
   --skip-version-check \
-  --skip-dirs .terraform \
-  --skip-dirs .terragrunt-cache \
+  --skip-dirs '**/.terraform' \
+  --skip-dirs '**/.terragrunt-cache' \
   "$tg"
 
 echo "== helm interface"

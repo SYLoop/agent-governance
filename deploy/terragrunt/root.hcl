@@ -4,6 +4,14 @@
 # and it needs AWS credentials this tree does not have.
 locals {
   env = read_terragrunt_config(find_in_parent_folders("env.hcl")).locals
+  # A lab run adds tags without committing them, e.g.
+  # TG_EXTRA_TAGS='{"purpose":"experience-build-2026-12-11"}'.
+  extra_tags = jsondecode(get_env("TG_EXTRA_TAGS", "{}"))
+  default_tags = merge({
+    Product     = "agent-governance"
+    Environment = local.env.environment
+    ManagedBy   = "terragrunt"
+  }, local.extra_tags)
 }
 
 remote_state {
@@ -29,11 +37,7 @@ provider "aws" {
   region = "${local.env.region}"
 
   default_tags {
-    tags = {
-      Product     = "agent-governance"
-      Environment = "${local.env.environment}"
-      ManagedBy   = "terragrunt"
-    }
+    tags = ${jsonencode(local.default_tags)}
   }
 }
 EOF

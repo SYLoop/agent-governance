@@ -11,13 +11,15 @@ resource "aws_kms_alias" "this" {
 }
 
 resource "aws_s3_bucket" "state" {
-  bucket = var.bucket_name
-  tags   = merge(var.tags, { Name = var.bucket_name })
+  bucket        = var.bucket_name
+  force_destroy = var.ephemeral
+  tags          = merge(var.tags, { Name = var.bucket_name })
 }
 
 resource "aws_s3_bucket" "logs" {
-  bucket = "${var.bucket_name}-logs"
-  tags   = merge(var.tags, { Name = "${var.bucket_name}-logs" })
+  bucket        = "${var.bucket_name}-logs"
+  force_destroy = var.ephemeral
+  tags          = merge(var.tags, { Name = "${var.bucket_name}-logs" })
 }
 
 resource "aws_s3_bucket_ownership_controls" "state" {

@@ -47,7 +47,7 @@ resource "aws_secretsmanager_secret" "auth" {
   name                    = "${var.name_prefix}/redis"
   description             = "Redis AUTH token. The token is not a Terraform output."
   kms_key_id              = var.kms_key_arn
-  recovery_window_in_days = 30
+  recovery_window_in_days = var.ephemeral ? 0 : 30
   tags                    = merge(var.tags, { Name = "${var.name_prefix}-redis" })
 }
 

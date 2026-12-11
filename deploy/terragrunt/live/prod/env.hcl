@@ -1,21 +1,22 @@
 locals {
-  environment                          = "prod"
-  region                               = "us-east-1"
-  name_prefix                          = "ag-prod"
-  vpc_cidr                             = "10.30.0.0/16"
-  azs                                  = ["us-east-1a", "us-east-1b", "us-east-1c"]
-  enable_nat_gateway                   = false
-  single_nat_gateway                   = false
-  log_retention_days                   = 90
-  rds_instance_class                   = "db.t4g.small"
-  rds_multi_az                         = true
-  rds_allocated_storage                = 50
-  rds_engine_version                   = "16.8"
-  backup_retention_days                = 14
-  redis_node_type                      = "cache.t4g.small"
-  redis_node_count                     = 2
-  redis_engine_version                 = "7.1"
-  kubernetes_version                   = "1.32"
+  environment           = "prod"
+  region                = "us-east-1"
+  name_prefix           = "ag-prod"
+  vpc_cidr              = "10.30.0.0/16"
+  azs                   = ["us-east-1a", "us-east-1b", "us-east-1c"]
+  enable_nat_gateway    = false
+  single_nat_gateway    = false
+  log_retention_days    = 90
+  rds_instance_class    = "db.t4g.small"
+  rds_multi_az          = true
+  rds_allocated_storage = 50
+  rds_engine_version    = "16.16"
+  backup_retention_days = 14
+  redis_node_type       = "cache.t4g.small"
+  redis_node_count      = 2
+  redis_engine_version  = "7.1"
+  # 1.32 is in EKS extended support (6x the control-plane hourly price).
+  kubernetes_version                   = "1.36"
   namespace                            = "agent-governance"
   gateway_dns_names                    = "localhost,gateway"
   image_registry                       = "ecr-placeholder.dkr.ecr.us-east-1.amazonaws.com/agent-governance"
@@ -24,6 +25,9 @@ locals {
   messaging_visibility_timeout_seconds = 60
   messaging_retention_seconds          = 1209600
   messaging_dlq_retention_seconds      = 1209600
+  ephemeral                            = false
+  eks_enabled                          = false
+  eks_public_access_cidrs              = []
 
   # Auth0 (deploy/terragrunt/modules/auth0). Placeholders until the user
   # creates the tenant; replace the domain and URLs with the real ones then.

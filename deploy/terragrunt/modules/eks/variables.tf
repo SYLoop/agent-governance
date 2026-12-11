@@ -41,25 +41,59 @@ variable "public_subnet_ids" {
 }
 
 variable "enabled" {
-  description = "WP1b sets this when it adds the cluster resources. WP1a rejects true."
+  description = "Create the cluster. false = no AWS resources and empty outputs (the WP1a plan-only shape)."
   type        = bool
   default     = false
-
-  validation {
-    condition     = var.enabled == false
-    error_message = "WP1a does not create the EKS cluster. Leave enabled false until WP1b."
-  }
 }
 
 variable "endpoint_public_access" {
-  description = "Requested public access for the Kubernetes API. WP1a rejects true."
+  description = "Public access to the Kubernetes API, limited to endpoint_public_access_cidrs."
   type        = bool
   default     = false
+}
+
+variable "endpoint_public_access_cidrs" {
+  description = "CIDRs allowed on the public API endpoint. Required (no 0.0.0.0/0) when endpoint_public_access is true."
+  type        = list(string)
+  default     = []
 
   validation {
-    condition     = var.endpoint_public_access == false
-    error_message = "WP1a does not expose the Kubernetes API. Leave endpoint_public_access false until WP1b."
+    condition     = !contains(var.endpoint_public_access_cidrs, "0.0.0.0/0")
+    error_message = "The public API endpoint must not be open to 0.0.0.0/0."
   }
+}
+
+variable "kms_key_arn" {
+  description = "KMS key for Secrets envelope encryption (the kms unit). Empty = the EKS module creates its own key."
+  type        = string
+  default     = ""
+}
+
+variable "log_retention_days" {
+  description = "Retention for the control-plane log group."
+  type        = number
+  default     = 30
+}
+
+variable "node_ami_type" {
+  description = "Managed node group AMI type. Must match the instance architecture."
+  type        = string
+  default     = "AL2023_x86_64_STANDARD"
+}
+
+variable "node_min_size" {
+  type    = number
+  default = 2
+}
+
+variable "node_max_size" {
+  type    = number
+  default = 3
+}
+
+variable "node_desired_size" {
+  type    = number
+  default = 2
 }
 
 variable "endpoint_private_access" {
@@ -71,5 +105,5 @@ variable "endpoint_private_access" {
 variable "node_instance_types" {
   description = "Instance types WP1b will use for the managed node group."
   type        = list(string)
-  default     = ["t4g.small"]
+  default     = ["t3.medium"]
 }

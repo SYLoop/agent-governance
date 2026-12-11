@@ -147,3 +147,23 @@ resource "aws_vpc_security_group_egress_rule" "alb_gateway" {
   to_port                      = 8443
   referenced_security_group_id = aws_security_group.control_plane.id
 }
+
+resource "aws_vpc_security_group_ingress_rule" "postgres_clients" {
+  for_each                     = toset(var.data_client_security_group_ids)
+  security_group_id            = aws_security_group.postgres.id
+  description                  = "PostgreSQL from an extra client group"
+  ip_protocol                  = "tcp"
+  from_port                    = 5432
+  to_port                      = 5432
+  referenced_security_group_id = each.key
+}
+
+resource "aws_vpc_security_group_ingress_rule" "redis_clients" {
+  for_each                     = toset(var.data_client_security_group_ids)
+  security_group_id            = aws_security_group.redis.id
+  description                  = "Redis from an extra client group"
+  ip_protocol                  = "tcp"
+  from_port                    = 6379
+  to_port                      = 6379
+  referenced_security_group_id = each.key
+}
