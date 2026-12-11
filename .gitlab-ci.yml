@@ -94,11 +94,17 @@ unit-tests:
   extends:
     - .gate_job
     - .go
+  before_script:
+    # auth/ tests run the Auth0 Actions with node; ubuntu-latest has it, golang images do not.
+    - bash deploy/gitlab/prelude.sh node
   script:
     - make test
 
 integration-tests:
   extends: .with_postgres
+  before_script:
+    - bash deploy/gitlab/prelude.sh postgres-loopback
+    - bash deploy/gitlab/prelude.sh node
   script:
     - make integration
 
