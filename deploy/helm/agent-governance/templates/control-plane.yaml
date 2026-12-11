@@ -76,6 +76,13 @@ spec:
               value: /var/lib/agent-governance
             - name: GATEWAY_DNS_NAMES
               value: {{ .Values.gateway.dnsNames | quote }}
+            # Same as Compose: the gateway consumes enrolment tokens and
+            # records endpoints through the app role.
+            - name: GOVERNANCE_APP_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ag.dbSecret" . }}
+                  key: app-dsn
           ports:
             - containerPort: 8443
           readinessProbe:

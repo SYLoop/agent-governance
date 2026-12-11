@@ -163,8 +163,9 @@ resource "aws_security_group" "endpoints" {
   vpc_id      = aws_vpc.this.id
   tags        = merge(var.tags, { Name = "${var.name_prefix}-endpoints" })
 
-  ingress = []
-  egress  = []
+  # No inline ingress/egress blocks: rules are standalone resources below.
+  # Inline "ingress = []" made the provider delete them on the next apply
+  # (found on the first live run: nodes could not reach ECR).
 }
 
 resource "aws_vpc_security_group_ingress_rule" "endpoints" {

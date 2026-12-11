@@ -1,0 +1,87 @@
+== nodes
+NAME                                           STATUS   ROLES    AGE   VERSION               INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                     
+ip-10-20-16-89.ca-central-1.compute.internal   Ready    <none>   61m   v1.36.7-eks-ea69a9e   10.20.16.89   <none>        Amazon Linux 2023.12.20261209
+ip-10-20-17-30.ca-central-1.compute.internal   Ready    <none>   61m   v1.36.7-eks-ea69a9e   10.20.17.30   <none>        Amazon Linux 2023.12.20261209
+== agent-governance
+NAME                                                  READY   STATUS      RESTARTS      AGE     IP             NODE                                           NOMINATED NO
+pod/agent-governance-console-77d6bcdbcb-h7vfj         1/1     Running     0             11m     10.20.16.179   ip-10-20-16-89.ca-central-1.compute.internal   <none>      
+pod/agent-governance-control-plane-54cfdfcf9f-66lkt   2/2     Running     0             2m40s   10.20.17.175   ip-10-20-17-30.ca-central-1.compute.internal   <none>      
+pod/agent-governance-grafana-7d47d9d4c5-nj98c         1/1     Running     0             21m     10.20.16.241   ip-10-20-16-89.ca-central-1.compute.internal   <none>      
+pod/agent-governance-loki-6884ffd878-wsglp            1/1     Running     0             21m     10.20.16.71    ip-10-20-16-89.ca-central-1.compute.internal   <none>      
+pod/agent-governance-nats-548978d4c4-qzlnd            1/1     Running     7 (15m ago)   21m     10.20.17.178   ip-10-20-17-30.ca-central-1.compute.internal   <none>      
+pod/agent-governance-nats-streams-wf76h               0/1     Completed   4 (12m ago)   21m     10.20.16.112   ip-10-20-16-89.ca-central-1.compute.internal   <none>      
+pod/agent-governance-otel-5fd4c56f78-8xxm4            1/1     Running     0             21m     10.20.17.145   ip-10-20-17-30.ca-central-1.compute.internal   <none>      
+pod/agent-governance-prometheus-586b7c5777-rxqt9      1/1     Running     0             21m     10.20.16.213   ip-10-20-16-89.ca-central-1.compute.internal   <none>      
+pod/agent-governance-tempo-85ff8f57f-hx7ns            1/1     Running     0             21m     10.20.17.37    ip-10-20-17-30.ca-central-1.compute.internal   <none>      
+
+NAME                                  TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)                      AGE   SELECTOR
+service/agent-governance-api          ClusterIP   172.20.159.119   <none>        8080/TCP                     21m   app=agent-governance-control-plane
+service/agent-governance-console      ClusterIP   172.20.151.213   <none>        8080/TCP                     21m   app=agent-governance-console
+service/agent-governance-gateway      ClusterIP   172.20.129.64    <none>        8443/TCP                     21m   app=agent-governance-control-plane
+service/agent-governance-grafana      ClusterIP   172.20.129.31    <none>        3000/TCP                     21m   app=agent-governance-grafana
+service/agent-governance-loki         ClusterIP   172.20.108.228   <none>        3100/TCP                     21m   app=agent-governance-loki
+service/agent-governance-nats         ClusterIP   172.20.114.21    <none>        4222/TCP                     21m   app=agent-governance-nats
+service/agent-governance-otel         ClusterIP   172.20.176.174   <none>        4317/TCP,4318/TCP,8889/TCP   21m   app=agent-governance-otel
+service/agent-governance-prometheus   ClusterIP   172.20.225.189   <none>        9090/TCP                     21m   app=agent-governance-prometheus
+service/agent-governance-tempo        ClusterIP   172.20.78.162    <none>        4317/TCP,3200/TCP            21m   app=agent-governance-tempo
+
+NAME                                             STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE 
+persistentvolumeclaim/agent-governance-gateway   Bound    pvc-d88bbe68-71d9-4a28-8752-34de2c17b177   1Gi        RWO            gp3            <unset>                 21m 
+persistentvolumeclaim/agent-governance-nats      Bound    pvc-d517f2fd-6c6a-4713-8683-c832eb51b847   1Gi        RWO            gp3            <unset>                 21m 
+
+NAME                                CLASS   HOSTS   ADDRESS                                                                    PORTS   AGE
+ingress.networking.k8s.io/console   alb     *       <alb-hostname>   80      2m25s
+== kube-system add-ons
+NAME                                           READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/aws-load-balancer-controller   2/2     2            2           30m
+deployment.apps/coredns                        2/2     2            2           42m
+deployment.apps/ebs-csi-controller             2/2     2            2           42m
+
+NAME                                  DESIRED   CURRENT   READY   UP-TO-DATE   AVAILABLE   NODE SELECTOR              AG
+daemonset.apps/aws-node               2         2         2       2            2           <none>                     62
+daemonset.apps/ebs-csi-node           2         2         2       2            2           kubernetes.io/os=linux     42
+daemonset.apps/ebs-csi-node-windows   0         0         0       0            0           kubernetes.io/os=windows   42
+daemonset.apps/kube-proxy             2         2         2       2            2           <none>                     42
+== IRSA service accounts
+aws-load-balancer-controller -> arn:aws:iam::<acct>:role/ag-dev-aws-lbc-db55c350cb99603b43e9225091
+ebs-csi-controller-sa -> arn:aws:iam::<acct>:role/ag-dev-ebs-csi-d594558dfbffaaa18d44ead021
+== api /healthz via port-forward
+{"status":"ok"}
+ HTTP 200
+== NATS JetStream streams (job log)
+error: error from server (NotFound): jobs.batch "agent-governance-nats-streams" not found in namespace "agent-governance"
+== NATS JetStream streams (job pod log)
+error: error from server (NotFound): pods "agent-governance-nats-streams-wf76h" not found in namespace "agent-governance"
+== EKS
+{
+    "version": "1.36",
+    "platform": "eks.19",
+    "status": "ACTIVE",
+    "endpointPublic": true,
+    "endpointPrivate": true,
+    "publicCidrs": [
+        "<operator-ip>/32"
+    ],
+    "encryption": [
+        "secrets"
+    ]
+}
+ADDONS	aws-ebs-csi-driver
+ADDONS	coredns
+ADDONS	kube-proxy
+ADDONS	vpc-cni
+== SNS FIFO -> SQS FIFO round trip (messaging unit)
+published MessageId=0a7b372e-a666-55ff-9254-54b8f4001196 to ag-dev-audit.fifo
+received on 'ag-dev-audit.fifo' SNS MessageId None body {"kind":"audit","test":"wp1b-1797017637"}
+deleted
+warning: couldn't attach to pod/nats-check, falling back to streaming logs: unable to upgrade connection: container nats-check not found in pod nats-check_agent-governance
+╭───────────────────────────────────────────────────────────────────────────────────────╮
+│                                        Streams                                        │
+├──────────────────┬─────────────┬─────────────────────┬──────────┬──────┬──────────────┤
+│ Name             │ Description │ Created             │ Messages │ Size │ Last Message │
+├──────────────────┼─────────────┼─────────────────────┼──────────┼──────┼──────────────┤
+│ AGENT_EVENTS     │             │ 2026-12-11 19:23:33 │ 0        │ 0 B  │ never        │
+│ AGENT_EVENTS_DLQ │             │ 2026-12-11 19:23:33 │ 0        │ 0 B  │ never        │
+╰──────────────────┴─────────────┴─────────────────────┴──────────┴──────┴──────────────╯
+
+
