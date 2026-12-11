@@ -77,3 +77,26 @@ func TestLookup(t *testing.T) {
 		})
 	}
 }
+
+func TestSDKFamiliesAreUsageOnly(t *testing.T) {
+	if _, ok := harness.Lookup("langgraph"); ok {
+		t.Fatal("SDK family must not be an endpoint harness (inventory scans All)")
+	}
+	got, ok := harness.LookupUsage("langgraph")
+	if !ok || got.ID != "langgraph" {
+		t.Fatalf("LookupUsage(langgraph) = %#v, %v", got, ok)
+	}
+	if got, ok := harness.LookupUsage("cursor"); !ok || got.ID != "grok" {
+		t.Fatalf("LookupUsage(cursor) = %#v, %v", got, ok)
+	}
+	if _, ok := harness.LookupUsage("gemini-cli"); ok {
+		t.Fatal("gemini-cli must stay unknown")
+	}
+	for _, f := range harness.SDK() {
+		for _, e := range harness.All() {
+			if f.ID == e.ID {
+				t.Fatalf("SDK id %q collides with endpoint family", f.ID)
+			}
+		}
+	}
+}

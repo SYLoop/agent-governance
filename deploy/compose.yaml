@@ -52,8 +52,12 @@ services:
       GATEWAY_CA_FILE: /var/lib/agent-governance/ca.crt
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
       OTEL_SERVICE_NAME: api
+      # Operator pricing table for the spend ledger (WP3b: includes the
+      # self-hosted model at a shadow price). Unset = built-in example table.
+      GOVERNANCE_PRICING_FILE: /etc/agent-governance/pricing.json
     volumes:
       - gateway-state:/var/lib/agent-governance:ro
+      - ${GOVERNANCE_PRICING_HOST_FILE:-./pricing/llm-pricing.json}:/etc/agent-governance/pricing.json:ro
     ports:
       - "${API_PORT:-8080}:8080"
     depends_on:
@@ -166,6 +170,7 @@ services:
       - --storage.tsdb.path=/prometheus
     volumes:
       - ./helm/agent-governance/files/otel/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+      - ./helm/agent-governance/files/otel/alerts.yaml:/etc/prometheus/rules/alerts.yaml:ro
       - prometheus-data:/prometheus
     restart: unless-stopped
 

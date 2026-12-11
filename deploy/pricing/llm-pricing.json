@@ -1,0 +1,22 @@
+{
+  "models": [
+    {
+      "model": "qwen2.5-0.5b-instruct",
+      "input_usd_per_mtok": "0.10",
+      "output_usd_per_mtok": "0.40",
+      "cache_usd_per_mtok": "0.01"
+    },
+    {
+      "model": "example-fast",
+      "input_usd_per_mtok": "1.00",
+      "output_usd_per_mtok": "2.00",
+      "cache_usd_per_mtok": "0.10"
+    },
+    {
+      "model": "example-large",
+      "input_usd_per_mtok": "3.00",
+      "output_usd_per_mtok": "15.00",
+      "cache_usd_per_mtok": "0.30"
+    }
+  ]
+}
