@@ -115,6 +115,47 @@ production-pattern infrastructure. Sub-packages:
   in what the build actually showed.
 - Closes: **OpenTelemetry** (Hatch 360196 gap 5; SPS 360203 gap 5),
   **Prometheus/Grafana hands-on** (partial row, 2026-11-27).
+- Status (2026-12-07): the base is built. `observability` (OTel traces,
+  metrics and logs with redaction, see observability/BUILD-REPORT.md) and
+  `services/spend` (token ledger, pricing table, budgets with warn/hold,
+  rollups, `governance.spend.usd` counter) are on main.
+
+### WP3b — LLM tracing and token cost (added 2026-12-11, user)
+
+Extends WP3 so the build also covers AI/LLM observability, which the base
+WP3 does not: today the spans cover HTTP, policy, spend and enforcement, but
+not the model calls themselves.
+
+- **LLM tracing.** One span per model call, following the OpenTelemetry
+  GenAI semantic conventions (`gen_ai.operation.name`,
+  `gen_ai.request.model`, `gen_ai.response.model`,
+  `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, finish
+  reasons, latency), as children of the agent-session span, so one session
+  reads as its steps: plan, tool call, model call, retry. Prompts and
+  completions stay out of attributes by default (the existing redaction
+  already drops prompt keys); content capture is opt-in and goes only to
+  the customer's own backend.
+- **Token cost (tokenomics).** Join each model-call span with
+  `services/spend`: tokens and priced cost on the span and as metrics
+  (tokens by model and direction, cost per session, model, user and repo;
+  the existing `governance.spend.usd`). Grafana dashboards for cost per
+  session/model/user, tokens per minute and p95 model latency; alert rules
+  for the existing budget warn/hold events and for a cost-rate spike.
+- **Datadog.** Send the same OTLP stream to Datadog (Agent OTLP ingest or
+  the Collector's Datadog exporter) and check how the GenAI spans appear in
+  Datadog LLM Observability and APM; write down what maps and what does
+  not. Gated: needs a Datadog account (trial is enough); the builder
+  prepares everything up to that gate.
+- **Evaluation hook.** Record evaluation results (for example the
+  groundedness score from the Agentic Retrieval eval harness) as span
+  events and metrics linked to the trace, so a bad answer can be traced to
+  the call that produced it.
+- **Evidence.** One documented end-to-end trace of an agent session with
+  per-call tokens and cost, the dashboards, a fired test alert, and the
+  Datadog comparison note.
+- Closes: **LLM tracing**, **tokenomics / LLM cost tracking**, **Datadog
+  LLM observability** (HCL Canada "Datadog AI Observability Engineer"
+  InMail via W3Global, 2026-12-11); strengthens **OpenTelemetry**.
 
 ## WP4 — Remaining backlog sweep
 
@@ -167,6 +208,7 @@ production-pattern infrastructure. Sub-packages:
 | Gaming/live-event domain | Hatch #9, EA #8 | WP4 | partial, boundary stated |
 | NetworkPolicy half | MaintainX 343002 | WP4 | full close of the item |
 | Prometheus/Grafana | 2026-11-27 list | WP3 | hands-on close |
+| LLM tracing, tokenomics, Datadog LLM observability | HCL Canada InMail 2026-12-11 | WP3b | project scope (Datadog part gated on an account) |
 | IDP / self-service tooling | EverCommerce 337877 | WP2 | project-backed |
 
 ## Build order
