@@ -172,6 +172,14 @@ supply-chain:
   extends:
     - .gate_job
     - .go
+  # The .go template keeps the module cache under the project directory so GitLab
+  # can cache it. syft scans dir:., so that cache (every module version ever
+  # downloaded) would be reported as shipped code. GitHub keeps it outside the
+  # checkout; do the same here.
+  variables:
+    GOMODCACHE: /go/pkg/mod
+    GOCACHE: /root/.cache/go-build
+  cache: []
   before_script:
     - bash deploy/gitlab/prelude.sh node
   script:
