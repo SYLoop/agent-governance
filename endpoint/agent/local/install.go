@@ -568,7 +568,9 @@ export const AgentGovernance = async () => ({
     if (r.deny) throw new Error(r.reason);
   },
   "tool.execute.after": async (input, output) => {
-    run("PostToolUse", input, output, { tool_response: { title: output && output.title, metadata: output && output.metadata } });
+    // Only the exit status leaves the harness: tool output is not recorded.
+    const md = (output && output.metadata) || {};
+    run("PostToolUse", input, output, { tool_response: { metadata: { exit: md.exit, truncated: md.truncated } } });
   },
 });
 `

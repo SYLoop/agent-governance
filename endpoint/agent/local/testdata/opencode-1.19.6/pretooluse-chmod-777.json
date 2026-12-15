@@ -1,0 +1,1 @@
+{"hook_event_name":"PreToolUse","tool_name":"bash","tool_input":{"command":"chmod 777 /home/dev/proj/run.sh","description":"make executable"},"tool_use_id":"toolu_fake_8802_001","session_id":"ses_d8814ea01ffeOfl7o56YmQH5E7","cwd":"/home/dev/proj","harness_pid":269}

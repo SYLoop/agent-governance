@@ -1,0 +1,1 @@
+{"hook_event_name":"PreToolUse","tool_name":"bash","tool_input":{"command":"terraform destroy -auto-approve","description":"tear down"},"tool_use_id":"toolu_fake_8801_002","session_id":"ses_d88160e78ffeeSSr8cOQ8C6ObT","cwd":"/home/dev/proj","harness_pid":66}

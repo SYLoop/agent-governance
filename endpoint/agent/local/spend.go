@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"time"
 
@@ -34,9 +33,13 @@ type Usage struct {
 }
 
 // Budget is ~/.agov/budget.json. Zero means no cap.
+// Token caps count every token the harness reported (input, output, cache
+// reads and writes); they need no price table, so they work mid-session.
 type Budget struct {
-	SessionUSD float64 `json:"session_usd,omitempty"`
-	DailyUSD   float64 `json:"daily_usd,omitempty"`
+	SessionUSD    float64 `json:"session_usd,omitempty"`
+	DailyUSD      float64 `json:"daily_usd,omitempty"`
+	SessionTokens int64   `json:"session_tokens,omitempty"`
+	DailyTokens   int64   `json:"daily_tokens,omitempty"`
 }
 
 const spendSchema = `
@@ -109,16 +112,24 @@ FROM usage GROUP BY session, harness ORDER BY MAX(at) DESC`)
 	return out, rows.Err()
 }
 
-// Totals returns the session's cost and today's cost (sessions with any
-// usage recorded since local midnight; a session that started yesterday
-// counts in full: an approximation, stated in agov spend).
-func (s *Spend) Totals(ctx context.Context, session string, now time.Time) (sessionUSD, dayUSD float64, err error) {
-	if err = s.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(cost_usd),0) FROM usage WHERE session=?`, session).Scan(&sessionUSD); err != nil {
+// Total is cost and tokens for one scope.
+type Total struct {
+	USD    float64
+	Tokens int64
+}
+
+const tokenSum = `COALESCE(SUM(input+output+cache_read+cache_write),0)`
+
+// Totals returns the session's and today's totals (sessions with any usage
+// recorded since local midnight; a session that started yesterday counts in
+// full: an approximation, stated in agov spend).
+func (s *Spend) Totals(ctx context.Context, session string, now time.Time) (sess, day Total, err error) {
+	if err = s.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(cost_usd),0), `+tokenSum+` FROM usage WHERE session=?`, session).Scan(&sess.USD, &sess.Tokens); err != nil {
 		return
 	}
 	y, m, d := now.Local().Date()
 	midnight := time.Date(y, m, d, 0, 0, 0, 0, time.Local).UnixNano()
-	err = s.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(cost_usd),0) FROM usage WHERE session IN (SELECT session FROM usage WHERE at >= ?)`, midnight).Scan(&dayUSD)
+	err = s.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(cost_usd),0), `+tokenSum+` FROM usage WHERE session IN (SELECT session FROM usage WHERE at >= ?)`, midnight).Scan(&day.USD, &day.Tokens)
 	return
 }
 
@@ -177,7 +188,7 @@ func (c *SpendCheck) Check(ctx context.Context, p enforce.Proposal) (policy.Effe
 	if err != nil {
 		return "", "", err
 	}
-	if b.SessionUSD <= 0 && b.DailyUSD <= 0 {
+	if b.SessionUSD <= 0 && b.DailyUSD <= 0 && b.SessionTokens <= 0 && b.DailyTokens <= 0 {
 		return "", "", nil
 	}
 	sp, err := OpenSpend(c.Home.Ledger())
@@ -194,23 +205,32 @@ func (c *SpendCheck) Check(ctx context.Context, p enforce.Proposal) (policy.Effe
 		return "", "", err
 	}
 	type scope struct {
-		name       string
+		name, unit string
 		used, capv float64
 		key        string
 	}
+	dayKey := "day:" + now.Local().Format("2006-01-02")
 	scopes := []scope{
-		{"session", sess, b.SessionUSD, "session:" + p.SessionID},
-		{"daily", day, b.DailyUSD, "day:" + now.Local().Format("2006-01-02")},
+		{"session", "usd", sess.USD, b.SessionUSD, "session:" + p.SessionID},
+		{"daily", "usd", day.USD, b.DailyUSD, dayKey},
+		{"session", "tokens", float64(sess.Tokens), float64(b.SessionTokens), "session-tokens:" + p.SessionID},
+		{"daily", "tokens", float64(day.Tokens), float64(b.DailyTokens), dayKey + ":tokens"},
+	}
+	show := func(sc scope, v float64) string {
+		if sc.unit == "usd" {
+			return fmt.Sprintf("$%.4f", v)
+		}
+		return fmt.Sprintf("%.0f tokens", v)
 	}
 	for _, sc := range scopes {
 		if sc.capv <= 0 {
 			continue
 		}
 		if sc.used >= sc.capv {
-			return policy.EffectHold, fmt.Sprintf("%s budget reached: $%.2f of $%.2f (harness-reported estimate)", sc.name, sc.used, sc.capv), nil
+			return policy.EffectHold, fmt.Sprintf("%s budget reached: %s of %s (harness-reported)", sc.name, show(sc, sc.used), show(sc, sc.capv)), nil
 		}
 		if sc.used >= 0.8*sc.capv && sp.alertOnce(ctx, "warn80:"+sc.key, now) && c.Ledger != nil {
-			body, _ := json.Marshal(map[string]any{"scope": sc.name, "used_usd": sc.used, "cap_usd": sc.capv, "session_id": p.SessionID, "estimate": true})
+			body, _ := json.Marshal(map[string]any{"scope": sc.name, "unit": sc.unit, "used": sc.used, "cap": sc.capv, "session_id": p.SessionID})
 			_ = c.Ledger.Append(ctx, TenantID, "agov-hook:"+c.Harness, "spend.warn", sc.key, body, now)
 		}
 	}
@@ -231,8 +251,27 @@ type costState struct {
 	} `json:"modelUsage"`
 }
 
-// ClaudeTranscriptUsage returns the last cost-state record in a Claude Code
-// transcript, or ok=false when there is none yet.
+type transcriptLine struct {
+	Type      string `json:"type"`
+	SessionID string `json:"sessionId"`
+	Message   struct {
+		ID    string `json:"id"`
+		Model string `json:"model"`
+		Usage *struct {
+			Input      int64 `json:"input_tokens"`
+			Output     int64 `json:"output_tokens"`
+			CacheRead  int64 `json:"cache_read_input_tokens"`
+			CacheWrite int64 `json:"cache_creation_input_tokens"`
+		} `json:"usage"`
+	} `json:"message"`
+}
+
+// ClaudeTranscriptUsage reads a Claude Code transcript. Tokens are the sum
+// of the API-reported usage of each distinct assistant message (written
+// about a second after the response, so the newest turn may be missing).
+// Cost is Claude Code's own estimate from its last cost-state record; that
+// record is written at the end of a print-mode session, so mid-session the
+// cost is unknown (0) and token caps are the ones that act.
 func ClaudeTranscriptUsage(path string) (Usage, bool, error) {
 	f, err := os.Open(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -242,40 +281,59 @@ func ClaudeTranscriptUsage(path string) (Usage, bool, error) {
 		return Usage{}, false, err
 	}
 	defer func() { _ = f.Close() }()
-	// Cost-state lines are near the end; read at most the last 4 MiB.
-	if st, err := f.Stat(); err == nil && st.Size() > 4<<20 {
-		if _, err := f.Seek(st.Size()-4<<20, io.SeekStart); err != nil {
-			return Usage{}, false, err
-		}
-	}
 	var last *costState
+	u := Usage{Harness: "claude-code"}
+	seen := map[string]bool{}
 	sc := bufio.NewScanner(f)
-	sc.Buffer(make([]byte, 0, 1<<20), 16<<20)
+	sc.Buffer(make([]byte, 0, 1<<20), 64<<20)
 	for sc.Scan() {
 		line := sc.Bytes()
-		if !bytes.Contains(line, []byte(`"cost-state"`)) {
-			continue
-		}
-		var cs costState
-		if json.Unmarshal(line, &cs) == nil && cs.Type == "cost-state" {
-			last = &cs
+		switch {
+		case bytes.Contains(line, []byte(`"cost-state"`)):
+			var cs costState
+			if json.Unmarshal(line, &cs) == nil && cs.Type == "cost-state" {
+				last = &cs
+			}
+		case bytes.Contains(line, []byte(`"usage"`)) && bytes.Contains(line, []byte(`"assistant"`)):
+			var tl transcriptLine
+			if json.Unmarshal(line, &tl) != nil || tl.Type != "assistant" || tl.Message.Usage == nil || seen[tl.Message.ID] {
+				continue
+			}
+			seen[tl.Message.ID] = true
+			if tl.SessionID != "" {
+				u.SessionID = tl.SessionID
+			}
+			if tl.Message.Model != "" {
+				u.Model = tl.Message.Model
+			}
+			u.InputTokens += tl.Message.Usage.Input
+			u.OutputTokens += tl.Message.Usage.Output
+			u.CacheRead += tl.Message.Usage.CacheRead
+			u.CacheWrite += tl.Message.Usage.CacheWrite
 		}
 	}
 	if err := sc.Err(); err != nil {
 		return Usage{}, false, err
 	}
-	if last == nil {
+	u.Source = "claude-code transcript usage (tokens); no cost reported yet"
+	if last != nil {
+		u.SessionID = last.SessionID
+		u.CostUSD = last.TotalCostUSD
+		u.Source = "claude-code transcript cost-state (harness estimate)"
+		var in, out, cr, cw int64
+		for model, mu := range last.ModelUsage {
+			if u.Model == "" {
+				u.Model = model
+			}
+			in, out, cr, cw = in+mu.InputTokens, out+mu.OutputTokens, cr+mu.CacheReadInputTokens, cw+mu.CacheCreationInputTokens
+		}
+		if in+out+cr+cw >= u.InputTokens+u.OutputTokens+u.CacheRead+u.CacheWrite {
+			u.InputTokens, u.OutputTokens, u.CacheRead, u.CacheWrite = in, out, cr, cw
+		}
+	}
+	if u.SessionID == "" || len(seen) == 0 && last == nil {
 		return Usage{}, false, nil
 	}
-	u := Usage{Key: "claude-code:" + last.SessionID, SessionID: last.SessionID, Harness: "claude-code", CostUSD: last.TotalCostUSD, Source: "claude-code transcript cost-state (harness estimate)"}
-	for model, mu := range last.ModelUsage {
-		if u.Model == "" || mu.OutputTokens > 0 {
-			u.Model = model
-		}
-		u.InputTokens += mu.InputTokens
-		u.OutputTokens += mu.OutputTokens
-		u.CacheRead += mu.CacheReadInputTokens
-		u.CacheWrite += mu.CacheCreationInputTokens
-	}
+	u.Key = "claude-code:" + u.SessionID
 	return u, true, nil
 }

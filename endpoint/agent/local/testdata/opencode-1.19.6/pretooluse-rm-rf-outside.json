@@ -1,0 +1,1 @@
+{"hook_event_name":"PreToolUse","tool_name":"bash","tool_input":{"command":"rm -rf /home/dev/important","description":"cleanup"},"tool_use_id":"toolu_fake_8801_001","session_id":"ses_d88160e78ffeeSSr8cOQ8C6ObT","cwd":"/home/dev/proj","harness_pid":66}

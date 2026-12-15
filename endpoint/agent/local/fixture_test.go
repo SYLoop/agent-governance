@@ -85,3 +85,33 @@ func TestClaudeCodeRecordedPayloadsThroughHook(t *testing.T) {
 		t.Errorf("unapproved hold: %s %s", got, reason)
 	}
 }
+
+func TestOpenCodeRecordedPayloads(t *testing.T) {
+	const dir = "opencode-1.19.6"
+	h, env := installed(t)
+	k := &Hook{Home: h, Harness: "opencode", Env: env, PID: 1}
+	for name, want := range map[string]string{
+		"pretooluse-rm-rf-outside.json":     "deny",
+		"pretooluse-terraform-destroy.json": "deny",
+		"pretooluse-git-status.json":        "allow",
+	} {
+		raw := readFixture(t, dir, name)
+		p, err := enforce.Parse(raw)
+		if err != nil || p.Tool != "bash" || p.SessionID == "" || p.ToolUseID == "" || p.CWD == "" {
+			t.Fatalf("%s: %+v %v", name, p, err)
+		}
+		if got, reason := decision(t, k.Run(context.Background(), raw)); got != want {
+			t.Errorf("%s: %s (%s), want %s", name, got, reason, want)
+		}
+	}
+	var post HookInput
+	if err := json.Unmarshal(readFixture(t, dir, "posttooluse-git-status.json"), &post); err != nil {
+		t.Fatal(err)
+	}
+	if got := summarizeResponse(post.ToolResponse); got["exit_code"] != float64(0) {
+		t.Errorf("opencode exit status not read: %v", got)
+	}
+	if post.HarnessPID <= 0 {
+		t.Error("plugin did not send the OpenCode pid")
+	}
+}

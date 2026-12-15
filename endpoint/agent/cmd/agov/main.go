@@ -563,15 +563,15 @@ func (c *cli) spend([]string) int {
 		return c.fail(err)
 	}
 	tw := tabwriter.NewWriter(c.out, 0, 2, 2, ' ', 0)
-	pl(tw, "SESSION\tHARNESS\tMODEL\tIN TOKENS\tOUT TOKENS\tCOST USD (EST)")
+	pl(tw, "SESSION\tHARNESS\tMODEL\tIN TOKENS\tOUT TOKENS\tCOST USD (EST)\tSOURCE")
 	total := 0.0
 	for _, t := range list {
 		total += t.CostUSD
-		pf(tw, "%s\t%s\t%s\t%d\t%d\t%.4f\n", t.SessionID, t.Harness, t.Model, t.InputTokens, t.OutputTokens, t.CostUSD)
+		pf(tw, "%s\t%s\t%s\t%d\t%d\t%.4f\t%s\n", t.SessionID, t.Harness, t.Model, t.InputTokens, t.OutputTokens, t.CostUSD, t.Source)
 	}
 	_ = tw.Flush()
 	pf(c.out, "total %.4f USD across %d sessions\n", total, len(list))
-	pf(c.out, "budget: session %s, daily %s (warn at 80%%, hold at 100%%)\n", capText(b.SessionUSD), capText(b.DailyUSD))
+	pf(c.out, "budget: session %s / %s, daily %s / %s (warn at 80%%, hold at 100%%)\n", capText(b.SessionUSD), tokText(b.SessionTokens), capText(b.DailyUSD), tokText(b.DailyTokens))
 	pl(c.out, "costs are the harnesses' own estimates from their price tables, not an invoice; subscription plans are not billed per token")
 	return 0
 }
@@ -583,11 +583,20 @@ func capText(v float64) string {
 	return fmt.Sprintf("$%.2f", v)
 }
 
+func tokText(v int64) string {
+	if v <= 0 {
+		return "no token cap"
+	}
+	return fmt.Sprintf("%d tokens", v)
+}
+
 func (c *cli) budget(args []string) int {
 	fs := flag.NewFlagSet("budget", flag.ContinueOnError)
 	fs.SetOutput(c.errw)
 	sess := fs.Float64("session-usd", -1, "per-session cap in USD (0 removes it)")
 	day := fs.Float64("daily-usd", -1, "per-day cap in USD (0 removes it)")
+	sessTok := fs.Int64("session-tokens", -1, "per-session cap in tokens (0 removes it)")
+	dayTok := fs.Int64("daily-tokens", -1, "per-day cap in tokens (0 removes it)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -600,6 +609,12 @@ func (c *cli) budget(args []string) int {
 	}
 	if *day >= 0 {
 		b.DailyUSD = *day
+	}
+	if *sessTok >= 0 {
+		b.SessionTokens = *sessTok
+	}
+	if *dayTok >= 0 {
+		b.DailyTokens = *dayTok
 	}
 	if err := local.SaveBudget(c.home, b); err != nil {
 		return c.fail(err)

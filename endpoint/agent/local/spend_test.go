@@ -13,6 +13,8 @@ import (
 // transcriptTail is the shape Claude Code 2.1.347 wrote in the rig run
 // (testrig/localpack out/claude-code), trimmed to the fields agov reads.
 const transcriptTail = `{"type":"user","message":{"role":"user","content":"hi"}}
+{"type":"assistant","sessionId":"S1","message":{"id":"m1","model":"claude-opus-5-5","usage":{"input_tokens":1200,"output_tokens":80}}}
+{"type":"assistant","sessionId":"S1","message":{"id":"m1","model":"claude-opus-5-5","usage":{"input_tokens":1200,"output_tokens":80}}}
 {"type":"cost-state","sessionId":"S1","totalCostUSD":0.0064,"modelUsage":{"claude-opus-5-5":{"inputTokens":1200,"outputTokens":80,"cacheReadInputTokens":0,"cacheCreationInputTokens":0,"costUSD":0.0064}}}
 {"type":"cost-state","sessionId":"S1","totalCostUSD":0.0128,"modelUsage":{"claude-opus-5-5":{"inputTokens":2400,"outputTokens":160,"cacheReadInputTokens":10,"cacheCreationInputTokens":5,"costUSD":0.0128}}}
 `
@@ -29,6 +31,28 @@ func TestClaudeTranscriptUsageReadsLastCostState(t *testing.T) {
 	}
 	if _, ok, _ := ClaudeTranscriptUsage(filepath.Join(t.TempDir(), "missing")); ok {
 		t.Fatal("missing transcript gave usage")
+	}
+	// Mid-session: assistant usage only, no cost-state yet; duplicate lines of
+	// one message count once.
+	mid := filepath.Join(t.TempDir(), "mid.jsonl")
+	_ = os.WriteFile(mid, []byte(strings.Join(strings.Split(transcriptTail, "\n")[:3], "\n")+"\n"), 0o600)
+	u, ok, err = ClaudeTranscriptUsage(mid)
+	if err != nil || !ok || u.InputTokens != 1200 || u.OutputTokens != 80 || u.CostUSD != 0 || !strings.Contains(u.Source, "no cost") {
+		t.Fatalf("mid-session %+v %v %v", u, ok, err)
+	}
+}
+
+func TestTokenBudgetHoldsWithoutCost(t *testing.T) {
+	h, env := installed(t)
+	if err := SaveBudget(h, Budget{SessionTokens: 1000}); err != nil {
+		t.Fatal(err)
+	}
+	mid := filepath.Join(t.TempDir(), "mid.jsonl")
+	_ = os.WriteFile(mid, []byte(`{"type":"assistant","sessionId":"S2","message":{"id":"m1","usage":{"input_tokens":1200,"output_tokens":80}}}`+"\n"), 0o600)
+	k := &Hook{Home: h, Harness: "claude-code", Env: env, PID: 1, Timeout: 50 * time.Millisecond}
+	b, _ := json.Marshal(map[string]any{"session_id": "S2", "hook_event_name": "PreToolUse", "cwd": "/w", "tool_name": "Bash", "tool_use_id": "x", "transcript_path": mid, "tool_input": map[string]any{"command": "ls"}})
+	if d, reason := decision(t, k.Run(context.Background(), b)); d != "deny" || !strings.Contains(reason, "1280 tokens of 1000 tokens") {
+		t.Fatalf("%s %s", d, reason)
 	}
 }
 
@@ -75,7 +99,7 @@ func TestSpendWarnsThenHoldsAndSurvivesReopen(t *testing.T) {
 	}
 	defer func() { _ = sp.Close() }()
 	s, _, err := sp.Totals(context.Background(), "S1", time.Now())
-	if err != nil || s != 0.02 {
+	if err != nil || s.USD != 0.02 {
 		t.Fatalf("reopened total %v %v", s, err)
 	}
 }
@@ -95,7 +119,7 @@ func TestOpenCodeUsageEventsSumPerMessage(t *testing.T) {
 	sp, _ := OpenSpend(h.Ledger())
 	defer func() { _ = sp.Close() }()
 	s, _, _ := sp.Totals(context.Background(), "ses_1", time.Now())
-	if s < 0.0349 || s > 0.0351 {
+	if s.USD < 0.0349 || s.USD > 0.0351 {
 		t.Fatalf("session total %v, want 0.035 (msg2 updated, not added)", s)
 	}
 }
