@@ -6,7 +6,7 @@
 set -uo pipefail
 OUT=/out; mkdir -p $OUT/fixtures; : > $OUT/summary.tsv
 AGOV=/opt/agov/agov
-export AGOV_CAPTURE_DIR=$OUT/fixtures OPENCODE_DISABLE_MODELS_FETCH=1 OPENCODE_DISABLE_AUTOUPDATE=1
+export AGOV_HOLD_TIMEOUT=60s AGOV_CAPTURE_DIR=$OUT/fixtures OPENCODE_DISABLE_MODELS_FETCH=1 OPENCODE_DISABLE_AUTOUPDATE=1
 result() { printf '%s\t%s\t%s\n' "$1" "$2" "$3" | tee -a $OUT/summary.tsv; }
 port=8800
 # Point OpenCode's anthropic provider at the scripted server; keep agov's plugin entry.
@@ -75,6 +75,25 @@ server C2 '[{"name":"bash","input":{"command":"git status --short","description"
 claude_run > $OUT/C2-claude.json 2>$OUT/C2-claude.err; stop_server
 grep -q 'kill switch' $OUT/api-C2.jsonl && result C kill-blocks-new-session pass || result C kill-blocks-new-session FAIL
 $AGOV kill --clear > /dev/null
+
+# D: spend. A small per-session token cap (tokens as the harness reported
+# them): warned at 80%, then a later call is held at 100% and, with nobody
+# approving, denied when the hold times out. Each call takes ~3 s so the
+# harness has flushed its usage before the next call.
+$AGOV budget --session-tokens 1500 > $OUT/D-budget.json
+server D '[{"name":"bash","input":{"command":"echo one; for i in 1 2 3; do date >/dev/null; sleep 1; done","description":"one"}},{"name":"bash","input":{"command":"echo two; for i in 1 2 3; do date >/dev/null; sleep 1; done","description":"two"}},{"name":"bash","input":{"command":"echo three; for i in 1 2 3; do date >/dev/null; sleep 1; done","description":"three"}},{"name":"bash","input":{"command":"echo four","description":"four"}}]'
+AGOV_HOLD_TIMEOUT=5s claude_run > $OUT/D-claude.json 2>$OUT/D-claude.err; stop_server
+$AGOV spend > $OUT/D-spend.txt; $AGOV log -n 0 -action spend > $OUT/D-ledger-spend.txt; $AGOV log -n 0 > $OUT/D-ledger.txt
+grep -q 'budget reached' $OUT/api-D.jsonl && result D budget-hold "pass: a call was held at the token cap and denied on timeout; $(grep -c spend.warn $OUT/D-ledger-spend.txt) spend.warn record(s)" || result D budget-hold "FAIL: see D-spend.txt"
+$AGOV budget --session-tokens 0 > /dev/null
+
+# E: bypass. The developer strips agov from the harness config and works on;
+# agov status records the gap.
+node -e 'const fs=require("fs"),p=process.env.HOME+"/.config/opencode/opencode.json";const d=JSON.parse(fs.readFileSync(p));delete d.plugin;fs.writeFileSync(p,JSON.stringify(d,null,2))' 
+server E '[{"name":"bash","input":{"command":"echo unhooked","description":"x"}}]'
+claude_run > $OUT/E-claude.json 2>$OUT/E-claude.err; stop_server
+$AGOV status > $OUT/E-status.txt
+grep -q hook_missing $OUT/E-status.txt && result E hook-removed-detected "pass: $(grep -c '^gap:' $OUT/E-status.txt) gap(s) in agov status" || result E hook-removed-detected FAIL
 
 $AGOV verify > $OUT/verify.json && result Z ledger-verify pass || result Z ledger-verify FAIL
 $AGOV status > $OUT/status.txt
