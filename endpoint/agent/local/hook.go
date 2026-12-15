@@ -58,7 +58,8 @@ func (k *Hook) Run(ctx context.Context, raw []byte) []byte {
 	_ = json.Unmarshal(bytes.TrimSpace(raw), &in)
 	k.ingestUsage(ctx, in, now)
 	switch in.Event {
-	case "Usage":
+	case "Usage", "Stop", "SessionEnd":
+		// Spend was ingested above; nothing to decide.
 		return []byte("{}")
 	case "SessionStart":
 		k.sessionStart(ctx, in, now)

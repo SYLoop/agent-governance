@@ -1,0 +1,1 @@
+{"hook_event_name":"Usage","tool_name":"","tool_input":{},"tool_use_id":"","session_id":"ses_d880c59e9ffe8GZ6PAkjVYnqnU","cwd":"/home/dev/proj","harness_pid":67,"message_id":"msg_277f3aa67001kmMgvZixhQeA8b","model":"anthropic/claude-sonnet-5-5","cost":0.0032,"tokens":{"input":1200,"output":80,"cache":{"read":0,"write":0}}}

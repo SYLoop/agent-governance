@@ -319,7 +319,7 @@ func withoutAgovPlugin(v any) []any {
 func hookEvents(harness string) []string {
 	switch harness {
 	case "claude-code":
-		return []string{"PreToolUse", "PostToolUse", "SessionStart"}
+		return []string{"PreToolUse", "PostToolUse", "SessionStart", "Stop", "SessionEnd"}
 	default:
 		return []string{"PreToolUse", "PostToolUse"}
 	}
@@ -334,7 +334,8 @@ func addManaged(doc map[string]any, harness, cmd string) {
 	for _, event := range hookEvents(harness) {
 		entry := map[string]any{"type": "command", "command": cmd, "timeout": hookTimeoutSeconds}
 		matcher := map[string]any{"hooks": []any{entry}}
-		if event != "SessionStart" {
+		switch event {
+		case "PreToolUse", "PostToolUse":
 			matcher["matcher"] = "*"
 		}
 		if harness == "claude-code" && event == "PreToolUse" {

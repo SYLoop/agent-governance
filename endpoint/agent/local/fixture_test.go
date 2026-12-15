@@ -115,3 +115,13 @@ func TestOpenCodeRecordedPayloads(t *testing.T) {
 		t.Error("plugin did not send the OpenCode pid")
 	}
 }
+
+func TestOpenCodeRecordedUsageEvent(t *testing.T) {
+	var in HookInput
+	if err := json.Unmarshal(readFixture(t, "opencode-1.19.6", "usage-message-updated.json"), &in); err != nil {
+		t.Fatal(err)
+	}
+	if in.Event != "Usage" || in.MessageID == "" || in.SessionID == "" || in.Tokens.Input == 0 || in.CostUSD <= 0 {
+		t.Fatalf("usage event %+v", in)
+	}
+}
