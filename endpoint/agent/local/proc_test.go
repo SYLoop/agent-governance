@@ -76,3 +76,34 @@ func TestHarnessProcessSkipsShells(t *testing.T) {
 		t.Fatalf("shell %d was not skipped", pid)
 	}
 }
+
+func TestKillStopsChildProcessesToo(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("reads /proc")
+	}
+	// A stand-in harness that, like OpenCode 1.19.6, leaves its tool command
+	// running when it gets SIGTERM: sh traps TERM and exits, the loop stays.
+	cmd := exec.Command("sh", "-c", `trap "exit 0" TERM; (while :; do sleep 1; done) & wait`)
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	go func() { _ = cmd.Wait(); close(done) }()
+	time.Sleep(200 * time.Millisecond)
+	kids := descendants(cmd.Process.Pid)
+	if len(kids) == 0 {
+		t.Fatal("no child found")
+	}
+	_, _, start, _ := procStat(cmd.Process.Pid)
+	how, err := Terminate(cmd.Process.Pid, start, time.Second)
+	if err != nil || !strings.Contains(how, "child processes") {
+		t.Fatalf("%q %v", how, err)
+	}
+	<-done
+	time.Sleep(200 * time.Millisecond)
+	for _, k := range kids {
+		if alive(k, "") {
+			t.Errorf("child %d survived", k)
+		}
+	}
+}

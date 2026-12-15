@@ -49,15 +49,16 @@ grep -q approval.decide $OUT/B-ledger-hold.txt && grep -q 'by user:dev' $OUT/B-l
 # C: kill a running Claude Code session; its process exits and the session is blocked.
 server C '[{"name":"Bash","input":{"command":"for i in $(seq 300); do date > /tmp/tick; sleep 1; done","description":"long task","timeout":600000}}]'
 claude_run > $OUT/C-claude.json 2>$OUT/C-claude.err & CL=$!
-sid=""; for _ in $(seq 900); do pgrep -x sleep >/dev/null && sid=$($AGOV sessions | awk 'NR==2{print $1}') && [ -n "$sid" ] && break; sleep 0.2; done
+rm -f /tmp/tick; sid=""; for _ in $(seq 900); do [ -s /tmp/tick ] && hp=$(pgrep -nx claude) && sid=$($AGOV sessions | awk -v p="$hp" '$3==p{print $1; exit}') && [ -n "$sid" ] && break; sleep 0.2; done
 $AGOV sessions > $OUT/C-sessions.txt; ps -eo pid,ppid,comm,args > $OUT/C-ps-before.txt
-pid=$(awk 'NR==2{print $3}' $OUT/C-sessions.txt)
+pid=$hp
 t0=$(date +%s%N); $AGOV kill --session "$sid" > $OUT/C-kill.json; t1=$(date +%s%N)
 wait $CL; echo "claude exit $?" >> $OUT/C-claude.err; ps -eo pid,ppid,comm,args > $OUT/C-ps-after.txt
 stop_server
 if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null && grep -q "pid $pid" $OUT/C-kill.json; then
   result C kill-real-process "pass: claude pid $pid gone; agov kill returned after $(( (t1-t0)/1000000 )) ms"
 else result C kill-real-process "FAIL: pid=$pid"; fi
+sleep 1; pgrep -f "date > /tmp/tick" >/dev/null && result C tool-children-stopped "FAIL: the long command survived the kill" || result C tool-children-stopped pass
 pkill -x sleep 2>/dev/null
 # A new call in the killed session id would be denied; a global kill blocks new sessions.
 $AGOV kill --all --grace 1s > $OUT/C-kill-all.json

@@ -61,6 +61,37 @@ func HarnessProcess(pid int) (int, string) {
 	return cur, ""
 }
 
+// descendants lists every process below pid (children, grandchildren, ...)
+// by scanning /proc. OpenCode 1.19.6 leaves its running tool commands behind
+// when it is terminated (seen in the live run), so kill must stop them too.
+func descendants(pid int) []int {
+	entries, err := os.ReadDir(procRoot)
+	if err != nil {
+		return nil
+	}
+	children := map[int][]int{}
+	for _, e := range entries {
+		n, err := strconv.Atoi(e.Name())
+		if err != nil {
+			continue
+		}
+		if _, ppid, _, err := procStat(n); err == nil {
+			children[ppid] = append(children[ppid], n)
+		}
+	}
+	var out []int
+	queue := []int{pid}
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+		for _, c := range children[cur] {
+			out = append(out, c)
+			queue = append(queue, c)
+		}
+	}
+	return out
+}
+
 // ErrProcessChanged means the pid now belongs to a different process.
 var ErrProcessChanged = errors.New("process changed since it was recorded")
 
@@ -80,25 +111,46 @@ func Terminate(pid int, start string, grace time.Duration) (string, error) {
 			return "", ErrProcessChanged
 		}
 	}
+	// Collect the tree first: once the harness exits, its children are
+	// re-parented and can no longer be found from its pid.
+	tree := descendants(pid)
 	if err := syscall.Kill(pid, syscall.SIGTERM); err != nil {
 		if errors.Is(err, syscall.ESRCH) {
 			return "already-exited", nil
 		}
 		return "", err
 	}
+	for _, c := range tree {
+		_ = syscall.Kill(c, syscall.SIGTERM)
+	}
+	how := "terminated"
 	deadline := time.Now().Add(grace)
-	for time.Now().Before(deadline) {
-		if !alive(pid, start) {
-			return "terminated", nil
-		}
+	for alive(pid, start) && time.Now().Before(deadline) {
 		time.Sleep(50 * time.Millisecond)
 	}
-	if err := syscall.Kill(pid, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
-		return "", err
+	if alive(pid, start) {
+		how = "killed"
+		if err := syscall.Kill(pid, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
+			return "", err
+		}
+	}
+	left := 0
+	for _, c := range tree {
+		if alive(c, "") {
+			_ = syscall.Kill(c, syscall.SIGKILL)
+			left++
+		}
 	}
 	for i := 0; i < 40; i++ {
 		if !alive(pid, start) {
-			return "killed", nil
+			if len(tree) > 0 {
+				how += fmt.Sprintf(" (+%d child processes", len(tree))
+				if left > 0 {
+					how += fmt.Sprintf(", %d needed SIGKILL", left)
+				}
+				how += ")"
+			}
+			return how, nil
 		}
 		time.Sleep(50 * time.Millisecond)
 	}

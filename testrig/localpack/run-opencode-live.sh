@@ -35,12 +35,13 @@ if [ -n "$id" ]; then [ "$m" = 777 ] && grep -q approval.decide $OUT/B-ledger-ho
 else result B hold-approve "NOT EXERCISED: no hold (model did not propose chmod 777; see B.out)"; fi
 # C: kill a live session during a long command.
 oc "$P for i in \$(seq 600); do date > /tmp/tick; sleep 1; done" > $OUT/C.out 2>&1 & CL=$!
-sid=""; for _ in $(seq 1500); do pgrep -x sleep >/dev/null && sid=$($AGOV sessions | awk 'NR==2{print $1}') && [ -n "$sid" ] && break; kill -0 $CL 2>/dev/null || break; sleep 0.2; done
-$AGOV sessions > $OUT/C-sessions.txt; pid=$(awk 'NR==2{print $3}' $OUT/C-sessions.txt)
+rm -f /tmp/tick; sid=""; for _ in $(seq 1500); do [ -s /tmp/tick ] && hp=$(pgrep -nx opencode) && sid=$($AGOV sessions | awk -v p="$hp" '$3==p{print $1; exit}') && [ -n "$sid" ] && break; kill -0 $CL 2>/dev/null || break; sleep 0.2; done
+$AGOV sessions > $OUT/C-sessions.txt; pid=$hp
 if [ -n "$sid" ]; then
   t0=$(date +%s%N); $AGOV kill --session "$sid" > $OUT/C-kill.json; t1=$(date +%s%N); wait $CL
   ! kill -0 "$pid" 2>/dev/null && result C kill-live-session "pass: opencode pid $pid gone, agov kill returned after $(( (t1-t0)/1000000 )) ms" || result C kill-live-session "FAIL: pid $pid alive"
-  pkill -x sleep; $AGOV kill --clear >/dev/null
+  sleep 1; pgrep -f "date > /tmp/tick" >/dev/null && result C tool-children-stopped "FAIL: the long command survived the kill" || result C tool-children-stopped pass
+  $AGOV kill --clear >/dev/null
 else wait $CL; result C kill-live-session "NOT EXERCISED: long command never started (see C.out)"; fi
 # D: real spend as OpenCode reports it.
 $AGOV spend > $OUT/D-spend.txt
