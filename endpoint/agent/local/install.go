@@ -547,7 +547,22 @@ function run(event, input, output, extra) {
   return { deny: true, reason: s.permissionDecisionReason || parsed.reason || "blocked by agov" };
 }
 
+function usage(info) {
+  if (!info || info.role !== "assistant" || !info.id) return;
+  const t = info.tokens || {};
+  run("Usage", { sessionID: info.sessionID }, {}, {
+    message_id: info.id, model: (info.providerID ? info.providerID + "/" : "") + (info.modelID || ""),
+    cost: Number(info.cost) || 0,
+    tokens: { input: t.input || 0, output: t.output || 0, cache: { read: (t.cache && t.cache.read) || 0, write: (t.cache && t.cache.write) || 0 } },
+  });
+}
+
 export const AgentGovernance = async () => ({
+  event: async ({ event }) => {
+    if (event && event.type === "message.updated" && event.properties && event.properties.info && event.properties.info.time && event.properties.info.time.completed) {
+      usage(event.properties.info);
+    }
+  },
   "tool.execute.before": async (input, output) => {
     const r = run("PreToolUse", input, output);
     if (r.deny) throw new Error(r.reason);

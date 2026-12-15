@@ -25,6 +25,18 @@ type HookInput struct {
 	Source       string          `json:"source"`
 	HarnessPID   int             `json:"harness_pid"`
 	ToolResponse json.RawMessage `json:"tool_response"`
+	Transcript   string          `json:"transcript_path"`
+	// OpenCode usage events (sent by the agov plugin on message.updated).
+	MessageID string  `json:"message_id"`
+	CostUSD   float64 `json:"cost"`
+	Tokens    struct {
+		Input  int64 `json:"input"`
+		Output int64 `json:"output"`
+		Cache  struct {
+			Read  int64 `json:"read"`
+			Write int64 `json:"write"`
+		} `json:"cache"`
+	} `json:"tokens"`
 }
 
 // Hook runs one harness hook call against the local state directory.
@@ -44,7 +56,10 @@ func (k *Hook) Run(ctx context.Context, raw []byte) []byte {
 	now := k.now()
 	var in HookInput
 	_ = json.Unmarshal(bytes.TrimSpace(raw), &in)
+	k.ingestUsage(ctx, in, now)
 	switch in.Event {
+	case "Usage":
+		return []byte("{}")
 	case "SessionStart":
 		k.sessionStart(ctx, in, now)
 		return []byte("{}")
@@ -92,7 +107,7 @@ func (k *Hook) preToolUse(ctx context.Context, raw []byte, in HookInput, now tim
 				Now:       k.Now,
 			},
 			&ModelCheck{Policy: pol, Sessions: sessions, Harness: k.Harness},
-			&SpendCheck{Home: k.Home, Harness: k.Harness, Now: k.Now},
+			&SpendCheck{Home: k.Home, Harness: k.Harness, Ledger: ledger, Now: k.Now},
 		},
 		Audit:    ledger,
 		TenantID: TenantID,
@@ -117,6 +132,40 @@ func (k *Hook) preToolUse(ctx context.Context, raw []byte, in HookInput, now tim
 		return deny("agov: decision could not be rendered")
 	}
 	return body
+}
+
+// ingestUsage records what the harness reports about spend: Claude Code's
+// transcript cost-state, or an OpenCode usage event. Errors are ignored: a
+// spend read failure must not block a tool call (the budget check then sees
+// the last stored value).
+func (k *Hook) ingestUsage(ctx context.Context, in HookInput, now time.Time) {
+	var u Usage
+	switch {
+	case k.Harness == "claude-code" && in.Transcript != "":
+		got, ok, err := ClaudeTranscriptUsage(in.Transcript)
+		if err != nil || !ok {
+			return
+		}
+		u = got
+	case in.Event == "Usage" && in.MessageID != "":
+		u = Usage{
+			Key: k.Harness + ":" + in.MessageID, SessionID: in.SessionID, Harness: k.Harness, Model: modelString(in.Model),
+			InputTokens: in.Tokens.Input, OutputTokens: in.Tokens.Output, CacheRead: in.Tokens.Cache.Read, CacheWrite: in.Tokens.Cache.Write,
+			CostUSD: in.CostUSD, Source: k.Harness + " message cost (harness estimate)",
+		}
+	default:
+		return
+	}
+	u.At = now
+	if err := k.Home.Ensure(); err != nil {
+		return
+	}
+	sp, err := OpenSpend(k.Home.Ledger())
+	if err != nil {
+		return
+	}
+	defer func() { _ = sp.Close() }()
+	_ = sp.Record(ctx, u)
 }
 
 func (k *Hook) sessionStart(ctx context.Context, in HookInput, now time.Time) {

@@ -304,7 +304,7 @@ func (e *Engine) hold(ctx context.Context, out Outcome) (Outcome, error) {
 		out.Final = "deny"
 		out.Result = "blocked"
 		out.DecidedBy = "timeout"
-		out.Reason = "approval hold timed out; denied by default"
+		out.Reason = "approval hold timed out (" + why + "); denied by default"
 		return e.finish(ctx, "enforcement.decision", out)
 	}
 	if err != nil {

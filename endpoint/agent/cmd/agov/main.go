@@ -9,6 +9,7 @@
 //	agov kill [--session ID | --all] | kill --clear local kill
 //	agov inventory                                  harnesses and MCP servers on this machine
 //	agov sessions                                   harness sessions the hook has seen
+//	agov spend | budget --session-usd N --daily-usd N  harness-reported spend and caps
 //
 // State lives in AGOV_HOME (default ~/.agov). Nothing here talks to a server.
 package main
@@ -97,7 +98,7 @@ func capture(dir, harness string, raw []byte) {
 
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		pl(stderr, "usage: agov install|uninstall|status|log|verify|export|holds|approve|deny|kill|inventory|sessions")
+		pl(stderr, "usage: agov install|uninstall|status|log|verify|export|holds|approve|deny|kill|inventory|sessions|spend|budget")
 		return 2
 	}
 	h, err := local.DefaultHome()
@@ -135,6 +136,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return c.inventory(rest)
 	case "sessions":
 		return c.sessions(rest)
+	case "spend":
+		return c.spend(rest)
+	case "budget":
+		return c.budget(rest)
 	}
 	pf(stderr, "agov: unknown command %q\n", cmd)
 	return 2
@@ -538,6 +543,71 @@ func (c *cli) sessions([]string) int {
 	}
 	_ = tw.Flush()
 	return 0
+}
+
+func (c *cli) spend([]string) int {
+	if _, err := os.Stat(c.home.Ledger()); err != nil {
+		return c.fail(fmt.Errorf("no ledger at %s (run agov install)", c.home.Ledger()))
+	}
+	sp, err := local.OpenSpend(c.home.Ledger())
+	if err != nil {
+		return c.fail(err)
+	}
+	defer func() { _ = sp.Close() }()
+	list, err := sp.Sessions(context.Background())
+	if err != nil {
+		return c.fail(err)
+	}
+	b, err := local.LoadBudget(c.home)
+	if err != nil {
+		return c.fail(err)
+	}
+	tw := tabwriter.NewWriter(c.out, 0, 2, 2, ' ', 0)
+	pl(tw, "SESSION\tHARNESS\tMODEL\tIN TOKENS\tOUT TOKENS\tCOST USD (EST)")
+	total := 0.0
+	for _, t := range list {
+		total += t.CostUSD
+		pf(tw, "%s\t%s\t%s\t%d\t%d\t%.4f\n", t.SessionID, t.Harness, t.Model, t.InputTokens, t.OutputTokens, t.CostUSD)
+	}
+	_ = tw.Flush()
+	pf(c.out, "total %.4f USD across %d sessions\n", total, len(list))
+	pf(c.out, "budget: session %s, daily %s (warn at 80%%, hold at 100%%)\n", capText(b.SessionUSD), capText(b.DailyUSD))
+	pl(c.out, "costs are the harnesses' own estimates from their price tables, not an invoice; subscription plans are not billed per token")
+	return 0
+}
+
+func capText(v float64) string {
+	if v <= 0 {
+		return "none"
+	}
+	return fmt.Sprintf("$%.2f", v)
+}
+
+func (c *cli) budget(args []string) int {
+	fs := flag.NewFlagSet("budget", flag.ContinueOnError)
+	fs.SetOutput(c.errw)
+	sess := fs.Float64("session-usd", -1, "per-session cap in USD (0 removes it)")
+	day := fs.Float64("daily-usd", -1, "per-day cap in USD (0 removes it)")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	b, err := local.LoadBudget(c.home)
+	if err != nil {
+		return c.fail(err)
+	}
+	if *sess >= 0 {
+		b.SessionUSD = *sess
+	}
+	if *day >= 0 {
+		b.DailyUSD = *day
+	}
+	if err := local.SaveBudget(c.home, b); err != nil {
+		return c.fail(err)
+	}
+	if err := c.appendLedger("budget", "budget", b); err != nil {
+		return c.fail(err)
+	}
+	return c.printJSON(b)
 }
 
 func (c *cli) inventory(args []string) int {

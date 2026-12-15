@@ -44,6 +44,7 @@ func (h Home) Kill() string     { return filepath.Join(h.Root, "kill.json") }
 func (h Home) State() string    { return filepath.Join(h.Root, "state.json") }
 func (h Home) Plugin() string   { return filepath.Join(h.Root, "opencode-plugin.js") }
 func (h Home) Sessions() string { return filepath.Join(h.Root, "sessions") }
+func (h Home) Budget() string   { return filepath.Join(h.Root, "budget.json") }
 
 // Ensure creates the state directory with owner-only permissions.
 func (h Home) Ensure() error {
