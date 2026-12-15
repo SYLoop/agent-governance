@@ -1,10 +1,61 @@
 # Agent Governance
 
-Self-hosted control plane for coding-agent fleets: inventory on the developer machine, policy before a tool call runs, spend caps, and an audit trail that stays in the customer's network.
+> **Status: experimental, private, not released.** This is a solo side project. It is not a security
+> boundary and has not been run against a real team. Do not deploy it to protect anything that matters.
 
-Product design: [`docs/design-agent-governance-product.md`](docs/design-agent-governance-product.md). Stack work packages: [`docs/design-unified-product-build.md`](docs/design-unified-product-build.md). Where those two disagree, the product design wins. This repository is `SYProds/agent-governance`. `platform-labs` is the lab repo for WP0 only.
+Agent Governance puts guardrails around AI coding agents (Claude Code, OpenCode, Codex, Grok Build) on a
+developer machine: it inventories the agents and their MCP servers, checks a tool call against a local
+policy before it runs, and records what happened on a tamper-evident ledger the developer can read.
 
-WP0.5 component 1 is the monorepo scaffold. Component 2 is the control plane in `services/`: registry, versioned policy, policy push, and the hash-chained audit log. Reports: `services/BUILD-REPORT.md`, `services/TEST-REPORT.md`, and `services/COMPLETION-REPORT.md`. Component 3 is endpoint inventory: `endpoint/agent/inventory` detects harnesses and MCP servers, and `contracts/inventory` is the report payload. Component 4 is pre-execution enforcement in `endpoint/agent/enforce`: each harness family's hook or plugin runs `governance-hook`, which evaluates the versioned policy before the tool call and records the decision on a hash chain. Reports: `endpoint/agent/enforce/BUILD-REPORT.md` and `endpoint/agent/enforce/TEST-REPORT.md`. Component 5 is the kill switch and redacted event stream: a tenant, endpoint, or harness-session kill propagates from the control plane to the endpoint agent, which stops the sessions it is tracking and blocks new ones at tenant and endpoint scope. Events are redacted on the endpoint before they are queued or sent. When `GOVERNANCE_KILL_FILE` points at the agent's `kill-block.json`, the hook denies a tool call that the kill covers, before policy. Reports: `services/gateway/BUILD-REPORT.md` and `services/gateway/TEST-REPORT.md`. Component 6 is spend tracking in `services/spend`. Reports: `services/spend/BUILD-REPORT.md` and `services/spend/TEST-REPORT.md`. The MCP allowlist and light model policy are in `services/policy`, with decision routes on `services/api`. Reports: `services/policy/BUILD-REPORT.md` and `services/policy/TEST-REPORT.md`. Component 8 is the console in `console/`: local sign-in and server-side RBAC over the control plane. Its kill-switch page is a separate in-memory control (tenant, user, or endpoint) and does not call the control-plane kill API. Reports: `console/BUILD-REPORT.md` and `console/TEST-REPORT.md`. Component 9 is the self-host install and endpoint enrolment: [`docs/quick-start.md`](docs/quick-start.md). Reports: `deploy/BUILD-REPORT.md` and `deploy/TEST-REPORT.md`. `deploy/install-endpoint.sh` enrols the machine and heartbeats. It does not register `governance-hook`, and it does not start the kill poller (`endpoint/agent/cmd/agent`). Component 10 is the live-agent rig in `testrig/`: it enrols an endpoint and checks inventory, enforcement, the MCP allowlist, and the kill switch against Claude Code, OpenCode, Codex, the Grok Build TUI, and Antigravity. The kill switch signals the process recorded for the session. Reports: `testrig/BUILD-REPORT.md` and `testrig/TEST-REPORT.md`. The manual live command is in [`testrig/README.md`](testrig/README.md). Component 11 is the operator journey and the load generator in `acceptance/`. `bash acceptance/journeys/operator.sh` installs the stack and walks enrolment, inventory, policy push, a blocked tool call, the spend cap, an MCP deny, the kill switch, and the audit chain through the CLI, the HTTP API, and the console. `bash acceptance/perf/smoke.sh` is the short load run. The full run is the manual `perf` workflow (`bash acceptance/perf/run.sh full`). Reports: `acceptance/BUILD-REPORT.md` and `acceptance/TEST-REPORT.md`.
+It guards against accidents (an agent running `rm -rf`, `terraform destroy`, a force-push) and keeps an
+audit trail. It does not stop a developer who wants to bypass it: hooks are opt-in and can be removed.
+What a hook can and cannot stop, and which bypasses are detected, is in
+[`docs/threat-model.md`](docs/threat-model.md).
+
+## Direction (2026-12-15)
+
+Two independent reviews found that the repository was a broad demo rather than an installable product,
+and that the core path was not wired end to end. The project is re-scoped to a **local-first endpoint
+pack** first and a thin single-tenant team server second. The plan is
+[`docs/plan-local-first.md`](docs/plan-local-first.md). Work that is out of that scope is frozen and
+listed in [`labs/README.md`](labs/README.md); it stays in the tree for history and is not maintained.
+
+## Works today / not wired yet
+
+"Works" means a test in this repository exercises it. Unless a row says "live", nothing was measured
+against a real harness process: the hook tests feed hand-written payloads.
+
+| Area | Works today | Not wired yet |
+|---|---|---|
+| Inventory | Detects Claude Code, OpenCode, Codex, Grok Build (and legacy Cursor), Antigravity from fixture home trees; parses MCP configs; flags a changed tool list against the first sighting (`endpoint/agent/inventory`) | Tool lists are supplied by the caller, not read from a running MCP server. `CLAUDE_CONFIG_DIR`, `XDG_CONFIG_HOME`, `CODEX_HOME` are not read. No live machine scan has been reported |
+| Pre-execution hook | `governance-hook` classifies a tool call (destructive shell, terraform destroy, production DB, force-push, secret read/exfil, egress, privileged ops) and returns allow/deny/hold from a local policy file (`endpoint/agent/enforce`) | No installer registers it: the operator pastes the config fragment by hand. The classifier is lexical, not a shell parser. The MCP allowlist and model rules are **not** evaluated in the hook |
+| Hold / approve | A held call waits on a file until `governance-hook decide` or a 2-minute timeout (deny) | Approver identity is a free-text flag, not authenticated. The console approvals queue is not fed by endpoint holds |
+| Local ledger | Decisions are appended to a hash chain in a JSONL file using the `services/audit` seal; the chain is verified on each append | No `log` / `verify` / `export` command for the developer. The file is rewritten on each append |
+| Spend | `services/spend` computes cap decisions (allow / warn / hold) from usage events | The ledger is process memory and is empty after a restart. Nothing reads real usage from a harness. No live invoice comparison |
+| Kill switch | The control plane can mark a session killed; `endpoint/agent/cmd/agent` long-polls and signals the PID it was given; the hook denies when a kill file covers the session | Only a synthetic process has been killed. `install-endpoint.sh` does not start the poller. The poller authenticates with `X-Tenant-ID`, not mTLS. The console kill page uses its in-memory catalog unless `CONSOLE_CONTROL_URL` is set |
+| MCP allowlist and model policy | `services/policy` evaluates both and the API exposes decision routes | Tool-call evaluation in the hook ignores both |
+| Control plane | Registry, versioned policy, push and ack, hash-chained audit in PostgreSQL (`services/`) | The endpoint does not pull policy; the operator journey writes the policy file itself |
+| Console | Local sign-in, RBAC roles, inventory, audit search (`console/`) | No SSO. Sessions live in the console process |
+| Self-host install | `deploy/install.sh` builds images and starts Compose; `install-endpoint.sh` enrols over mTLS and heartbeats | Not "one command" to a working endpoint: the hook and the kill poller are not installed. Helm is rendered, not installed. The Terragrunt/EKS path is a stub |
+| Live harness runs | The credential-free rig installs harnesses and records `SKIPPED-NO-CREDENTIALS` | **No live run with a model key has been executed for any harness** |
+
+Performance numbers in `BUILD-REPORT.md` and `acceptance/TEST-REPORT.md` are loopback measurements of one
+API process. They are component measurements, not evidence about a team deployment.
+
+## What this does not claim
+
+- Not a security boundary against a developer or a compromised machine.
+- Not compliance-ready: there is no control mapping, retention enforcement, WORM storage or external anchoring.
+- Not "remote kill in seconds" for real agents: only a synthetic process has been stopped.
+- Not five-harness coverage: depth is Claude Code and OpenCode first; Antigravity is detect-only.
+
+## Component history (WP0.5)
+
+The repository was built as twelve WP0.5 components. Per-component reports stay in each package
+(`BUILD-REPORT.md`, `TEST-REPORT.md`) and the rollup is the root [`BUILD-REPORT.md`](BUILD-REPORT.md).
+Product design: [`docs/design-agent-governance-product.md`](docs/design-agent-governance-product.md); where it
+and the plan disagree, the plan wins. Operator walkthrough of the server path:
+[`docs/quick-start.md`](docs/quick-start.md).
 
 ## Layout
 
