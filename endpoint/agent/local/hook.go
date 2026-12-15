@@ -107,6 +107,7 @@ func (k *Hook) preToolUse(ctx context.Context, raw []byte, in HookInput, now tim
 				Now:       k.Now,
 			},
 			&ModelCheck{Policy: pol, Sessions: sessions, Harness: k.Harness},
+			&SQLCheck{Policy: pol, Raw: raw},
 			&SpendCheck{Home: k.Home, Harness: k.Harness, Ledger: ledger, Now: k.Now},
 		},
 		Audit:    ledger,

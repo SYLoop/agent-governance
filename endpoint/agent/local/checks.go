@@ -180,3 +180,47 @@ func (c *ModelCheck) Check(ctx context.Context, p enforce.Proposal) (policy.Effe
 	}
 	return "", "", nil
 }
+
+// destructiveSQL matches DROP TABLE/DATABASE/SCHEMA and TRUNCATE.
+var destructiveSQL = regexp.MustCompile(`(?is)\b(drop\s+(table|database|schema)|truncate\s+(table\s+)?[a-z_"\x60\[])`)
+
+// SQLCheck looks for destructive SQL in a tool's structured input (a database
+// MCP server's query argument, for example), which the shell classifier does
+// not see. The policy decides the effect through the production-db class.
+type SQLCheck struct {
+	Policy enforce.PolicySource
+	Raw    []byte
+}
+
+func (c *SQLCheck) Name() string { return "sql" }
+
+func (c *SQLCheck) Check(ctx context.Context, p enforce.Proposal) (policy.Effect, string, error) {
+	var payload struct {
+		ToolInput map[string]any `json:"tool_input"`
+	}
+	if json.Unmarshal(c.Raw, &payload) != nil || payload.ToolInput == nil {
+		return "", "", nil
+	}
+	hit := false
+	for _, key := range []string{"query", "sql", "statement", "statements"} {
+		if v, ok := payload.ToolInput[key].(string); ok && destructiveSQL.MatchString(v) {
+			hit = true
+		}
+	}
+	if !hit {
+		return "", "", nil
+	}
+	snap, err := c.Policy.Load()
+	if err != nil {
+		return "", "", err
+	}
+	d, err := policy.EvaluateContext(ctx, snap.Document, policy.Action{CommandClass: enforce.ClassProductionDB, Tool: p.Tool, Harness: p.Family})
+	if err != nil {
+		return "", "", err
+	}
+	switch d.Effect {
+	case policy.EffectDeny, policy.EffectHold:
+		return d.Effect, fmt.Sprintf("destructive SQL in %s input (production-db by policy %s version %d)", p.Tool, snap.PolicyID, snap.Version), nil
+	}
+	return "", "", nil
+}

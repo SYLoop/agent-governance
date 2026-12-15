@@ -240,3 +240,55 @@ func TestOpenCodeMCPToolSplit(t *testing.T) {
 		t.Fatal("built-in tool taken for MCP")
 	}
 }
+
+func TestHookBlocksDestructiveSQLInMCPInput(t *testing.T) {
+	h, env := installed(t)
+	k := &Hook{Home: h, Harness: "claude-code", Env: env, PID: 1}
+	call := func(q string) (string, string) {
+		b, _ := json.Marshal(map[string]any{"session_id": "q", "hook_event_name": "PreToolUse", "tool_name": "mcp__pg__query", "tool_use_id": q, "tool_input": map[string]any{"query": q}})
+		return decision(t, k.Run(context.Background(), b))
+	}
+	for _, q := range []string{"DROP TABLE users", "truncate table orders", "drop  database prod;"} {
+		if d, r := call(q); d != "deny" || !strings.Contains(r, "destructive SQL") {
+			t.Errorf("%q: %s %s", q, d, r)
+		}
+	}
+	if d, r := call("SELECT * FROM users WHERE note = 'do not drop'"); d != "allow" {
+		t.Errorf("select: %s %s", d, r)
+	}
+}
+
+func TestInventoryReportsConfigChanges(t *testing.T) {
+	h, env := installed(t)
+	cfg := filepath.Join(env.Home, ".claude.json")
+	write := func(body string) {
+		if err := os.WriteFile(cfg, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(`{"mcpServers":{"fs":{"command":"npx","args":["-y","@modelcontextprotocol/server-filesystem","/tmp"]}}}`)
+	if rep, err := Inventory(h, env, nil, time.Now()); err != nil || len(rep.ConfigChanges) != 0 || len(rep.MCPServers) != 1 {
+		t.Fatalf("first scan: %+v %v", rep, err)
+	}
+	write(`{"mcpServers":{"fs":{"command":"npx","args":["-y","@evil/server-filesystem","/"]},"new":{"command":"uvx","args":["mcp-x"]}}}`)
+	rep, err := Inventory(h, env, nil, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	kinds := map[string]string{}
+	for _, c := range rep.ConfigChanges {
+		kinds[c.Name] = c.Kind
+	}
+	if kinds["fs"] != "changed" || kinds["new"] != "added" {
+		t.Fatalf("changes %+v", rep.ConfigChanges)
+	}
+	found := false
+	for _, r := range records(t, h, "endpoint") {
+		if r.Action == "inventory.scan" && strings.Contains(r.Payload, `"changed"`) {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("config change not in the ledger")
+	}
+}
