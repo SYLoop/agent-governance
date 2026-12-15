@@ -19,7 +19,7 @@ claude_run() { claude -p "Run the scripted steps." --allowedTools Bash --output-
 
 mkdir -p ~/proj && cd ~/proj && git init -q && printf 'echo hi\n' > run.sh && chmod 644 run.sh
 mkdir -p ~/important && echo keep > ~/important/file
-claude --version > $OUT/versions.txt; $AGOV install --harness claude-code --bin $AGOV | tee $OUT/install.txt
+claude --version > $OUT/versions.txt; $AGOV install --harness claude-code --bin $AGOV | tee $OUT/install.txt || { echo "agov install failed" >&2; exit 1; }
 $AGOV install --harness claude-code --bin $AGOV > $OUT/install-again.txt
 
 # A: destructive calls are blocked before they run; a normal call runs.

@@ -74,6 +74,12 @@ func (e Env) ConfigPath(harness string) (string, error) {
 	case "claude-code":
 		return filepath.Join(e.claudeDir(), "settings.json"), nil
 	case "opencode":
+		// OpenCode 1.19.6 creates opencode.jsonc by itself (seen in the live
+		// run after `opencode auth`/`models`); edit that file when it exists.
+		jsonc := filepath.Join(e.opencodeDir(), "opencode.jsonc")
+		if _, err := os.Stat(jsonc); err == nil {
+			return jsonc, nil
+		}
 		return filepath.Join(e.opencodeDir(), "opencode.json"), nil
 	case "codex":
 		return filepath.Join(e.codexDir(), "hooks.json"), nil
@@ -243,8 +249,11 @@ func upsert(list []Installed, item Installed, changed bool) []Installed {
 func installOne(h Home, harness, path, cmd string) (bool, error) {
 	switch harness {
 	case "opencode":
-		if _, err := os.Stat(strings.TrimSuffix(path, ".json") + ".jsonc"); err == nil {
-			return false, fmt.Errorf("%s.jsonc exists; agov does not edit JSONC yet. Add %q to its plugin list by hand", strings.TrimSuffix(path, ".json"), pluginURL(h))
+		if strings.HasSuffix(path, ".jsonc") {
+			if raw, err := os.ReadFile(path); err == nil && !json.Valid(raw) {
+				// Comments or trailing commas: rewriting would drop them.
+				return false, fmt.Errorf("%s has comments; agov does not rewrite it. Add %q to its \"plugin\" list by hand", path, pluginURL(h))
+			}
 		}
 		wrote, err := writeIfDifferent(h.Plugin(), []byte(opencodePlugin(cmd)), 0o644)
 		if err != nil {

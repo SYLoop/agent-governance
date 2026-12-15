@@ -192,8 +192,18 @@ func TestOpenCodeInstallKeepsOtherPluginsAndSettings(t *testing.T) {
 	if !strings.Contains(string(raw), "opencode-wakatime") || strings.Contains(string(raw), "agov") {
 		t.Fatalf("after uninstall: %s", raw)
 	}
-	_ = os.WriteFile(filepath.Join(filepath.Dir(cfg), "opencode.jsonc"), []byte("{}"), 0o600)
-	if _, err := Install(h, env, "/opt/agov", []string{"opencode"}, time.Now()); err == nil || !strings.Contains(err.Error(), "JSONC") {
-		t.Fatalf("jsonc config must be refused with a hint, got %v", err)
+	// OpenCode writes a comment-free opencode.jsonc itself: agov edits it.
+	jsonc := filepath.Join(filepath.Dir(cfg), "opencode.jsonc")
+	_ = os.WriteFile(jsonc, []byte(`{"$schema": "https://opencode.ai/config.json"}`), 0o600)
+	if _, err := Install(h, env, "/opt/agov", []string{"opencode"}, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if raw, _ := os.ReadFile(jsonc); !strings.Contains(string(raw), "opencode-plugin.js") {
+		t.Fatalf("jsonc not edited: %s", raw)
+	}
+	// A JSONC file with comments is refused with a hint, not rewritten.
+	_ = os.WriteFile(jsonc, []byte("{\n  // mine\n}"), 0o600)
+	if _, err := Install(h, env, "/opt/agov", []string{"opencode"}, time.Now()); err == nil || !strings.Contains(err.Error(), "has comments") {
+		t.Fatalf("commented jsonc must be refused with a hint, got %v", err)
 	}
 }
