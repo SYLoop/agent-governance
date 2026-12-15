@@ -8,6 +8,7 @@
 //	agov holds | approve ID | deny ID               named approvals
 //	agov kill [--session ID | --all] | kill --clear local kill
 //	agov inventory                                  harnesses and MCP servers on this machine
+//	agov sessions                                   harness sessions the hook has seen
 //
 // State lives in AGOV_HOME (default ~/.agov). Nothing here talks to a server.
 package main
@@ -63,6 +64,11 @@ func runHook(args []string) (code int) {
 		pl(os.Stderr, "agov hook: stdin:", err)
 		return 2
 	}
+	if dir := os.Getenv("AGOV_CAPTURE_DIR"); dir != "" {
+		// Test rigs only: keep the raw payload as a fixture. Raw payloads are
+		// not redacted, so this is never set by agov install.
+		capture(dir, *harness, raw)
+	}
 	k := &local.Hook{Home: h, Harness: *harness, Env: env}
 	if d := os.Getenv("AGOV_HOLD_TIMEOUT"); d != "" {
 		if v, err := time.ParseDuration(d); err == nil {
@@ -74,9 +80,24 @@ func runHook(args []string) (code int) {
 	return 0
 }
 
+func capture(dir, harness string, raw []byte) {
+	var m struct {
+		Event string `json:"hook_event_name"`
+	}
+	_ = json.Unmarshal(raw, &m)
+	if m.Event == "" {
+		m.Event = "unknown"
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return
+	}
+	name := fmt.Sprintf("%s-%s-%d.json", harness, m.Event, time.Now().UnixNano())
+	_ = os.WriteFile(filepath.Join(dir, name), raw, 0o600)
+}
+
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		pl(stderr, "usage: agov install|uninstall|status|log|verify|export|holds|approve|deny|kill|inventory")
+		pl(stderr, "usage: agov install|uninstall|status|log|verify|export|holds|approve|deny|kill|inventory|sessions")
 		return 2
 	}
 	h, err := local.DefaultHome()
@@ -112,6 +133,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return c.kill(rest)
 	case "inventory":
 		return c.inventory(rest)
+	case "sessions":
+		return c.sessions(rest)
 	}
 	pf(stderr, "agov: unknown command %q\n", cmd)
 	return 2
@@ -501,6 +524,20 @@ func (c *cli) kill(args []string) int {
 		return c.fail(err)
 	}
 	return c.printJSON(res)
+}
+
+func (c *cli) sessions([]string) int {
+	list, err := local.SessionStore{Dir: c.home.Sessions()}.List()
+	if err != nil {
+		return c.fail(err)
+	}
+	tw := tabwriter.NewWriter(c.out, 0, 2, 2, ' ', 0)
+	pl(tw, "SESSION\tHARNESS\tPID\tMODEL\tTOOL CALLS\tLAST SEEN")
+	for _, s := range list {
+		pf(tw, "%s\t%s\t%d\t%s\t%d\t%s\n", s.ID, s.Harness, s.PID, s.Model, s.ToolCalls, s.LastSeen.Local().Format("01-02 15:04:05"))
+	}
+	_ = tw.Flush()
+	return 0
 }
 
 func (c *cli) inventory(args []string) int {

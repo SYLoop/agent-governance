@@ -74,7 +74,7 @@ func (e Env) ConfigPath(harness string) (string, error) {
 	case "claude-code":
 		return filepath.Join(e.claudeDir(), "settings.json"), nil
 	case "opencode":
-		return filepath.Join(e.opencodeDir(), "plugin", "agov.js"), nil
+		return filepath.Join(e.opencodeDir(), "opencode.json"), nil
 	case "codex":
 		return filepath.Join(e.codexDir(), "hooks.json"), nil
 	case "grok":
@@ -163,7 +163,7 @@ func Install(h Home, env Env, bin string, harnesses []string, now time.Time) ([]
 			return changes, err
 		}
 		cmd := HookCommand(bin, h, name)
-		changed, err := installOne(name, path, cmd)
+		changed, err := installOne(h, name, path, cmd)
 		if err != nil {
 			return changes, fmt.Errorf("%s: %w", name, err)
 		}
@@ -199,7 +199,7 @@ func Uninstall(h Home, env Env, harnesses []string) ([]Change, error) {
 		if err != nil {
 			return changes, err
 		}
-		removed, err := uninstallOne(name, path)
+		removed, err := uninstallOne(h, name, path)
 		if err != nil {
 			return changes, fmt.Errorf("%s: %w", name, err)
 		}
@@ -235,10 +235,26 @@ func upsert(list []Installed, item Installed, changed bool) []Installed {
 	return append(list, item)
 }
 
-func installOne(harness, path, cmd string) (bool, error) {
+// OpenCode: the plugin file lives in the agov state directory and
+// opencode.json lists it as a file:// plugin. A plugin placed in OpenCode's
+// own plugin/ directory makes OpenCode 1.19 npm-install @opencode-ai/plugin
+// into the user's config directory on first start (about two minutes, and it
+// needs the network); a file:// entry does not.
+func installOne(h Home, harness, path, cmd string) (bool, error) {
 	switch harness {
 	case "opencode":
-		return writeIfDifferent(path, []byte(opencodePlugin(cmd)), 0o644)
+		if _, err := os.Stat(strings.TrimSuffix(path, ".json") + ".jsonc"); err == nil {
+			return false, fmt.Errorf("%s.jsonc exists; agov does not edit JSONC yet. Add %q to its plugin list by hand", strings.TrimSuffix(path, ".json"), pluginURL(h))
+		}
+		wrote, err := writeIfDifferent(h.Plugin(), []byte(opencodePlugin(cmd)), 0o644)
+		if err != nil {
+			return false, err
+		}
+		edited, err := editJSON(path, func(doc map[string]any) {
+			list := withoutAgovPlugin(doc["plugin"])
+			doc["plugin"] = append(list, pluginURL(h))
+		})
+		return wrote || edited, err
 	default:
 		return editJSON(path, func(doc map[string]any) {
 			removeManaged(doc, harness)
@@ -247,24 +263,54 @@ func installOne(harness, path, cmd string) (bool, error) {
 	}
 }
 
-func uninstallOne(harness, path string) (bool, error) {
+func uninstallOne(h Home, harness, path string) (bool, error) {
 	if harness == "opencode" {
-		raw, err := os.ReadFile(path)
-		if errors.Is(err, os.ErrNotExist) {
-			return false, nil
+		removed := false
+		if _, err := os.Stat(path); err == nil {
+			edited, err := editJSON(path, func(doc map[string]any) {
+				if _, ok := doc["plugin"]; !ok {
+					return
+				}
+				list := withoutAgovPlugin(doc["plugin"])
+				if len(list) == 0 {
+					delete(doc, "plugin")
+				} else {
+					doc["plugin"] = list
+				}
+			})
+			if err != nil {
+				return false, err
+			}
+			removed = edited
 		}
-		if err != nil {
-			return false, err
+		if raw, err := os.ReadFile(h.Plugin()); err == nil && bytes.Contains(raw, []byte(Marker)) {
+			if err := os.Remove(h.Plugin()); err != nil {
+				return removed, err
+			}
+			removed = true
 		}
-		if !bytes.Contains(raw, []byte(Marker)) {
-			return false, fmt.Errorf("%s was not written by agov; leaving it", path)
-		}
-		return true, os.Remove(path)
+		return removed, nil
 	}
 	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
 		return false, nil
 	}
 	return editJSON(path, func(doc map[string]any) { removeManaged(doc, harness) })
+}
+
+func pluginURL(h Home) string { return "file://" + filepath.ToSlash(h.Plugin()) }
+
+// withoutAgovPlugin drops agov's file:// entry (any state directory) from an
+// OpenCode plugin list and keeps every other entry as it was.
+func withoutAgovPlugin(v any) []any {
+	list, _ := v.([]any)
+	var out []any
+	for _, item := range list {
+		if s, ok := item.(string); ok && strings.HasPrefix(s, "file://") && strings.HasSuffix(s, "/opencode-plugin.js") && strings.Contains(s, "agov") {
+			continue
+		}
+		out = append(out, item)
+	}
+	return out
 }
 
 // hookEvents is which events agov registers per JSON-config harness.
@@ -420,10 +466,21 @@ func Fingerprint(harness, path string) (string, error) {
 	}
 	var parts []string
 	if harness == "opencode" {
-		if !bytes.Contains(raw, []byte(Marker)) {
+		doc := map[string]any{}
+		if json.Unmarshal(raw, &doc) != nil {
 			return "", nil
 		}
-		parts = append(parts, string(raw))
+		list, _ := doc["plugin"].([]any)
+		for _, item := range list {
+			s, _ := item.(string)
+			if !strings.HasPrefix(s, "file://") || !strings.HasSuffix(s, "/opencode-plugin.js") {
+				continue
+			}
+			body, err := os.ReadFile(strings.TrimPrefix(s, "file://"))
+			if err == nil && bytes.Contains(body, []byte(Marker)) {
+				parts = append(parts, s, string(body))
+			}
+		}
 	} else {
 		doc := map[string]any{}
 		if err := json.Unmarshal(raw, &doc); err != nil {

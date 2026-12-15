@@ -76,9 +76,13 @@ func TestInstallIsIdempotentAndKeepsUserHooks(t *testing.T) {
 	if _, err := os.Stat(settings + ".agov-backup"); err != nil {
 		t.Fatal("no backup of the user's settings")
 	}
-	plugin, err := os.ReadFile(filepath.Join(env.Home, ".config", "opencode", "plugin", "agov.js"))
+	plugin, err := os.ReadFile(h.Plugin())
 	if err != nil || !strings.Contains(string(plugin), "tool.execute.before") || !strings.Contains(string(plugin), "/opt/agov/bin/agov") {
 		t.Fatalf("opencode plugin: %v %s", err, plugin)
+	}
+	oc, _ := os.ReadFile(filepath.Join(env.Home, ".config", "opencode", "opencode.json"))
+	if !strings.Contains(string(oc), "file://"+h.Plugin()) {
+		t.Fatalf("opencode.json does not list the plugin: %s", oc)
 	}
 	if _, err := os.Stat(h.Policy()); err != nil {
 		t.Fatal("default policy not written")
@@ -109,8 +113,12 @@ func TestUninstallRemovesOnlyAgov(t *testing.T) {
 	if _, ok := doc["hooks"].(map[string]any)["PostToolUse"]; ok {
 		t.Fatal("empty agov-only event left behind")
 	}
-	if _, err := os.Stat(filepath.Join(env.Home, ".config", "opencode", "plugin", "agov.js")); !os.IsNotExist(err) {
+	if _, err := os.Stat(h.Plugin()); !os.IsNotExist(err) {
 		t.Fatal("opencode plugin not removed")
+	}
+	oc, _ := os.ReadFile(filepath.Join(env.Home, ".config", "opencode", "opencode.json"))
+	if strings.Contains(string(oc), "opencode-plugin.js") {
+		t.Fatalf("plugin entry left in opencode.json: %s", oc)
 	}
 	ch, err = Uninstall(h, env, []string{"claude-code"})
 	if err != nil || ch[0].Action != "absent" {
@@ -128,7 +136,7 @@ func TestInstallRespectsConfigEnv(t *testing.T) {
 	if _, err := Install(h, env, "/opt/agov", []string{"claude-code", "opencode"}, time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range []string{filepath.Join(env.ClaudeConfigDir, "settings.json"), filepath.Join(env.XDGConfigHome, "opencode", "plugin", "agov.js")} {
+	for _, p := range []string{filepath.Join(env.ClaudeConfigDir, "settings.json"), filepath.Join(env.XDGConfigHome, "opencode", "opencode.json")} {
 		if _, err := os.Stat(p); err != nil {
 			t.Fatalf("%s: %v", p, err)
 		}
@@ -157,5 +165,35 @@ func TestHookCommandQuotesPaths(t *testing.T) {
 	want := `AGOV_MANAGED=1 AGOV_HOME='/home/a b/.agov' '/opt/my agov/agov' hook --harness claude-code`
 	if cmd != want {
 		t.Fatalf("got  %s\nwant %s", cmd, want)
+	}
+}
+
+func TestOpenCodeInstallKeepsOtherPluginsAndSettings(t *testing.T) {
+	h, env := testEnv(t)
+	cfg := filepath.Join(env.Home, ".config", "opencode", "opencode.json")
+	_ = os.MkdirAll(filepath.Dir(cfg), 0o700)
+	_ = os.WriteFile(cfg, []byte(`{"model":"anthropic/x","plugin":["opencode-wakatime"]}`), 0o600)
+	for i := 0; i < 2; i++ {
+		if _, err := Install(h, env, "/opt/agov", []string{"opencode"}, time.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var doc map[string]any
+	raw, _ := os.ReadFile(cfg)
+	_ = json.Unmarshal(raw, &doc)
+	list := doc["plugin"].([]any)
+	if len(list) != 2 || list[0] != "opencode-wakatime" || doc["model"] != "anthropic/x" {
+		t.Fatalf("opencode.json after two installs: %s", raw)
+	}
+	if _, err := Uninstall(h, env, nil); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ = os.ReadFile(cfg)
+	if !strings.Contains(string(raw), "opencode-wakatime") || strings.Contains(string(raw), "agov") {
+		t.Fatalf("after uninstall: %s", raw)
+	}
+	_ = os.WriteFile(filepath.Join(filepath.Dir(cfg), "opencode.jsonc"), []byte("{}"), 0o600)
+	if _, err := Install(h, env, "/opt/agov", []string{"opencode"}, time.Now()); err == nil || !strings.Contains(err.Error(), "JSONC") {
+		t.Fatalf("jsonc config must be refused with a hint, got %v", err)
 	}
 }
