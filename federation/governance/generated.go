@@ -939,7 +939,7 @@ func (ec *executionContext) _AgentEndpoint_harnesses(ctx context.Context, field 
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []*Harness) graphql.Marshaler {
-			return ec.marshalNHarness2ᚕᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐHarnessᚄ(ctx, selections, v)
+			return ec.marshalNHarness2ᚕᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐHarnessᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -972,7 +972,7 @@ func (ec *executionContext) _AgentEndpoint_auditEvents(ctx context.Context, fiel
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []*AuditEvent) graphql.Marshaler {
-			return ec.marshalOAuditEvent2ᚕᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAuditEventᚄ(ctx, selections, v)
+			return ec.marshalOAuditEvent2ᚕᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAuditEventᚄ(ctx, selections, v)
 		},
 		true,
 		false,
@@ -1131,7 +1131,7 @@ func (ec *executionContext) _Entity_findAgentEndpointByID(ctx context.Context, f
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *AgentEndpoint) graphql.Marshaler {
-			return ec.marshalNAgentEndpoint2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAgentEndpoint(ctx, selections, v)
+			return ec.marshalNAgentEndpoint2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAgentEndpoint(ctx, selections, v)
 		},
 		true,
 		true,
@@ -1266,7 +1266,7 @@ func (ec *executionContext) _Query_endpoints(ctx context.Context, field graphql.
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []*AgentEndpoint) graphql.Marshaler {
-			return ec.marshalNAgentEndpoint2ᚕᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAgentEndpointᚄ(ctx, selections, v)
+			return ec.marshalNAgentEndpoint2ᚕᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAgentEndpointᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -1299,7 +1299,7 @@ func (ec *executionContext) _Query_endpoint(ctx context.Context, field graphql.C
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *AgentEndpoint) graphql.Marshaler {
-			return ec.marshalOAgentEndpoint2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAgentEndpoint(ctx, selections, v)
+			return ec.marshalOAgentEndpoint2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAgentEndpoint(ctx, selections, v)
 		},
 		true,
 		false,
@@ -3287,11 +3287,11 @@ func (ec *executionContext) ___Type(ctx context.Context, sel ast.SelectionSet, o
 
 // region    ***************************** type.gotpl *****************************
 
-func (ec *executionContext) marshalNAgentEndpoint2ᚕᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAgentEndpointᚄ(ctx context.Context, sel ast.SelectionSet, v []*AgentEndpoint) graphql.Marshaler {
+func (ec *executionContext) marshalNAgentEndpoint2ᚕᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAgentEndpointᚄ(ctx context.Context, sel ast.SelectionSet, v []*AgentEndpoint) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNAgentEndpoint2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAgentEndpoint(ctx, sel, v[i])
+		return ec.marshalNAgentEndpoint2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAgentEndpoint(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -3303,7 +3303,7 @@ func (ec *executionContext) marshalNAgentEndpoint2ᚕᚖgithubᚗcomᚋSYProds�
 	return ret
 }
 
-func (ec *executionContext) marshalNAgentEndpoint2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAgentEndpoint(ctx context.Context, sel ast.SelectionSet, v *AgentEndpoint) graphql.Marshaler {
+func (ec *executionContext) marshalNAgentEndpoint2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAgentEndpoint(ctx context.Context, sel ast.SelectionSet, v *AgentEndpoint) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "AgentEndpoint!")
 		return graphql.Null
@@ -3311,7 +3311,7 @@ func (ec *executionContext) marshalNAgentEndpoint2ᚖgithubᚗcomᚋSYProdsᚋag
 	return ec._AgentEndpoint(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNAuditEvent2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAuditEvent(ctx context.Context, sel ast.SelectionSet, v *AuditEvent) graphql.Marshaler {
+func (ec *executionContext) marshalNAuditEvent2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAuditEvent(ctx context.Context, sel ast.SelectionSet, v *AuditEvent) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "AuditEvent!")
 		return graphql.Null
@@ -3347,11 +3347,11 @@ func (ec *executionContext) marshalNFieldSet2string(ctx context.Context, sel ast
 	return res
 }
 
-func (ec *executionContext) marshalNHarness2ᚕᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐHarnessᚄ(ctx context.Context, sel ast.SelectionSet, v []*Harness) graphql.Marshaler {
+func (ec *executionContext) marshalNHarness2ᚕᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐHarnessᚄ(ctx context.Context, sel ast.SelectionSet, v []*Harness) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNHarness2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐHarness(ctx, sel, v[i])
+		return ec.marshalNHarness2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐHarness(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -3363,7 +3363,7 @@ func (ec *executionContext) marshalNHarness2ᚕᚖgithubᚗcomᚋSYProdsᚋagent
 	return ret
 }
 
-func (ec *executionContext) marshalNHarness2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐHarness(ctx context.Context, sel ast.SelectionSet, v *Harness) graphql.Marshaler {
+func (ec *executionContext) marshalNHarness2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐHarness(ctx context.Context, sel ast.SelectionSet, v *Harness) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "Harness!")
 		return graphql.Null
@@ -3760,21 +3760,21 @@ func (ec *executionContext) marshalNfederation__Scope2ᚕᚕstringᚄ(ctx contex
 	return ret
 }
 
-func (ec *executionContext) marshalOAgentEndpoint2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAgentEndpoint(ctx context.Context, sel ast.SelectionSet, v *AgentEndpoint) graphql.Marshaler {
+func (ec *executionContext) marshalOAgentEndpoint2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAgentEndpoint(ctx context.Context, sel ast.SelectionSet, v *AgentEndpoint) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return ec._AgentEndpoint(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalOAuditEvent2ᚕᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAuditEventᚄ(ctx context.Context, sel ast.SelectionSet, v []*AuditEvent) graphql.Marshaler {
+func (ec *executionContext) marshalOAuditEvent2ᚕᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAuditEventᚄ(ctx context.Context, sel ast.SelectionSet, v []*AuditEvent) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNAuditEvent2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAuditEvent(ctx, sel, v[i])
+		return ec.marshalNAuditEvent2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋgovernanceᚐAuditEvent(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {

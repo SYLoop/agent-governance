@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/SYProds/agent-governance/console/accounts"
+	"github.com/SYLoop/agent-governance/console/accounts"
 	"golang.org/x/crypto/bcrypt"
 )
 

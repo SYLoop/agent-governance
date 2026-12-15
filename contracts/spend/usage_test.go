@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SYProds/agent-governance/contracts/spend"
+	"github.com/SYLoop/agent-governance/contracts/spend"
 )
 
 func validUsage() spend.UsageEvent {

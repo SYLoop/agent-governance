@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SYProds/agent-governance/contracts/control"
-	"github.com/SYProds/agent-governance/observability"
+	"github.com/SYLoop/agent-governance/contracts/control"
+	"github.com/SYLoop/agent-governance/observability"
 )
 
 // errConfirmationRequired is returned when a kill mutation is missing its

@@ -10,8 +10,8 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	"github.com/SYProds/agent-governance/operator/api/v1alpha1"
-	"github.com/SYProds/agent-governance/operator/internal/inventory"
+	"github.com/SYLoop/agent-governance/operator/api/v1alpha1"
+	"github.com/SYLoop/agent-governance/operator/internal/inventory"
 )
 
 func main() {

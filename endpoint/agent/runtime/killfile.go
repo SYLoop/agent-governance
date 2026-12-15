@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/SYProds/agent-governance/contracts/control"
+	"github.com/SYLoop/agent-governance/contracts/control"
 )
 
 // blockFile is what governance-hook reads when GOVERNANCE_KILL_FILE points here.

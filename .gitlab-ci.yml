@@ -30,7 +30,7 @@ default:
   image: golang:1.27.4-bookworm
 
 variables:
-  GITHUB_REPOSITORY: SYProds/agent-governance
+  GITHUB_REPOSITORY: SYLoop/agent-governance
 
 .go:
   variables:

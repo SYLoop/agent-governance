@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SYProds/agent-governance/services/gateway"
-	"github.com/SYProds/agent-governance/services/store"
+	"github.com/SYLoop/agent-governance/services/gateway"
+	"github.com/SYLoop/agent-governance/services/store"
 )
 
 func main() {

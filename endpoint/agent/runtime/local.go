@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/SYProds/agent-governance/contracts/control"
-	"github.com/SYProds/agent-governance/endpoint/agent/stream"
+	"github.com/SYLoop/agent-governance/contracts/control"
+	"github.com/SYLoop/agent-governance/endpoint/agent/stream"
 )
 
 func (a *Agent) handleStart(w http.ResponseWriter, r *http.Request) {

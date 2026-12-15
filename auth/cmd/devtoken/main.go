@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SYProds/agent-governance/auth/authtest"
+	"github.com/SYLoop/agent-governance/auth/authtest"
 )
 
 const kid = "devtoken-1"

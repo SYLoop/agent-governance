@@ -1,3 +1,3 @@
-module github.com/SYProds/agent-governance/contracts/enrolment
+module github.com/SYLoop/agent-governance/contracts/enrolment
 
 go 1.27

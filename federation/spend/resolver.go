@@ -3,7 +3,7 @@ package spend
 import (
 	"time"
 
-	"github.com/SYProds/agent-governance/federation/subgraph"
+	"github.com/SYLoop/agent-governance/federation/subgraph"
 )
 
 // Resolver adapts the spend service's rollup API. It owns no data.

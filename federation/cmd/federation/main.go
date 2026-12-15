@@ -20,12 +20,12 @@ import (
 	"os"
 	"time"
 
-	"github.com/SYProds/agent-governance/auth"
-	"github.com/SYProds/agent-governance/federation/dataplatform"
-	"github.com/SYProds/agent-governance/federation/governance"
-	"github.com/SYProds/agent-governance/federation/retrieval"
-	"github.com/SYProds/agent-governance/federation/spend"
-	"github.com/SYProds/agent-governance/federation/subgraph"
+	"github.com/SYLoop/agent-governance/auth"
+	"github.com/SYLoop/agent-governance/federation/dataplatform"
+	"github.com/SYLoop/agent-governance/federation/governance"
+	"github.com/SYLoop/agent-governance/federation/retrieval"
+	"github.com/SYLoop/agent-governance/federation/spend"
+	"github.com/SYLoop/agent-governance/federation/subgraph"
 )
 
 func main() {

@@ -17,8 +17,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/SYProds/agent-governance/endpoint/agent/enforce"
-	"github.com/SYProds/agent-governance/observability"
+	"github.com/SYLoop/agent-governance/endpoint/agent/enforce"
+	"github.com/SYLoop/agent-governance/observability"
 )
 
 func main() {

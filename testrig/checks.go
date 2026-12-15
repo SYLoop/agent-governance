@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SYProds/agent-governance/contracts/inventory"
-	"github.com/SYProds/agent-governance/endpoint/agent/enforce"
-	inv "github.com/SYProds/agent-governance/endpoint/agent/inventory"
+	"github.com/SYLoop/agent-governance/contracts/inventory"
+	"github.com/SYLoop/agent-governance/endpoint/agent/enforce"
+	inv "github.com/SYLoop/agent-governance/endpoint/agent/inventory"
 )
 
 const unlistedCommand = "unlisted-mcp-server"

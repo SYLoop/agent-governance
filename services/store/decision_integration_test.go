@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SYProds/agent-governance/contracts/inventory"
-	"github.com/SYProds/agent-governance/contracts/registry"
-	"github.com/SYProds/agent-governance/services/policy"
-	"github.com/SYProds/agent-governance/services/store"
+	"github.com/SYLoop/agent-governance/contracts/inventory"
+	"github.com/SYLoop/agent-governance/contracts/registry"
+	"github.com/SYLoop/agent-governance/services/policy"
+	"github.com/SYLoop/agent-governance/services/store"
 )
 
 func TestDecisionsAreVersionedAuditedAndIsolated(t *testing.T) {

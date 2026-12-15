@@ -773,7 +773,7 @@ func (ec *executionContext) _Query_dailyRevenue(ctx context.Context, field graph
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []*DailyRevenue) graphql.Marshaler {
-			return ec.marshalODailyRevenue2ᚕᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋdataplatformᚐDailyRevenueᚄ(ctx, selections, v)
+			return ec.marshalODailyRevenue2ᚕᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋdataplatformᚐDailyRevenueᚄ(ctx, selections, v)
 		},
 		true,
 		false,
@@ -2554,7 +2554,7 @@ func (ec *executionContext) marshalNBoolean2bool(ctx context.Context, sel ast.Se
 	return res
 }
 
-func (ec *executionContext) marshalNDailyRevenue2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋdataplatformᚐDailyRevenue(ctx context.Context, sel ast.SelectionSet, v *DailyRevenue) graphql.Marshaler {
+func (ec *executionContext) marshalNDailyRevenue2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋdataplatformᚐDailyRevenue(ctx context.Context, sel ast.SelectionSet, v *DailyRevenue) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "DailyRevenue!")
 		return graphql.Null
@@ -2924,14 +2924,14 @@ func (ec *executionContext) marshalOBoolean2ᚖbool(ctx context.Context, sel ast
 	return res
 }
 
-func (ec *executionContext) marshalODailyRevenue2ᚕᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋdataplatformᚐDailyRevenueᚄ(ctx context.Context, sel ast.SelectionSet, v []*DailyRevenue) graphql.Marshaler {
+func (ec *executionContext) marshalODailyRevenue2ᚕᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋdataplatformᚐDailyRevenueᚄ(ctx context.Context, sel ast.SelectionSet, v []*DailyRevenue) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNDailyRevenue2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋdataplatformᚐDailyRevenue(ctx, sel, v[i])
+		return ec.marshalNDailyRevenue2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋdataplatformᚐDailyRevenue(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {

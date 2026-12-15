@@ -675,7 +675,7 @@ func (ec *executionContext) _AgentEndpoint_spend(ctx context.Context, field grap
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *EndpointSpend) graphql.Marshaler {
-			return ec.marshalOEndpointSpend2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋspendᚐEndpointSpend(ctx, selections, v)
+			return ec.marshalOEndpointSpend2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋspendᚐEndpointSpend(ctx, selections, v)
 		},
 		true,
 		false,
@@ -857,7 +857,7 @@ func (ec *executionContext) _Entity_findAgentEndpointByID(ctx context.Context, f
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *AgentEndpoint) graphql.Marshaler {
-			return ec.marshalNAgentEndpoint2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋspendᚐAgentEndpoint(ctx, selections, v)
+			return ec.marshalNAgentEndpoint2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋspendᚐAgentEndpoint(ctx, selections, v)
 		},
 		true,
 		true,
@@ -2759,7 +2759,7 @@ func (ec *executionContext) ___Type(ctx context.Context, sel ast.SelectionSet, o
 
 // region    ***************************** type.gotpl *****************************
 
-func (ec *executionContext) marshalNAgentEndpoint2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋspendᚐAgentEndpoint(ctx context.Context, sel ast.SelectionSet, v *AgentEndpoint) graphql.Marshaler {
+func (ec *executionContext) marshalNAgentEndpoint2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋspendᚐAgentEndpoint(ctx context.Context, sel ast.SelectionSet, v *AgentEndpoint) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "AgentEndpoint!")
 		return graphql.Null
@@ -3214,7 +3214,7 @@ func (ec *executionContext) marshalOBoolean2ᚖbool(ctx context.Context, sel ast
 	return res
 }
 
-func (ec *executionContext) marshalOEndpointSpend2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋspendᚐEndpointSpend(ctx context.Context, sel ast.SelectionSet, v *EndpointSpend) graphql.Marshaler {
+func (ec *executionContext) marshalOEndpointSpend2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋspendᚐEndpointSpend(ctx context.Context, sel ast.SelectionSet, v *EndpointSpend) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}

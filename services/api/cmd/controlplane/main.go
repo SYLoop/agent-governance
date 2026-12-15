@@ -11,13 +11,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SYProds/agent-governance/auth"
-	"github.com/SYProds/agent-governance/observability"
-	"github.com/SYProds/agent-governance/services/api"
-	"github.com/SYProds/agent-governance/services/messaging"
-	"github.com/SYProds/agent-governance/services/policy/metrics"
-	"github.com/SYProds/agent-governance/services/spend"
-	"github.com/SYProds/agent-governance/services/store"
+	"github.com/SYLoop/agent-governance/auth"
+	"github.com/SYLoop/agent-governance/observability"
+	"github.com/SYLoop/agent-governance/services/api"
+	"github.com/SYLoop/agent-governance/services/messaging"
+	"github.com/SYLoop/agent-governance/services/policy/metrics"
+	"github.com/SYLoop/agent-governance/services/spend"
+	"github.com/SYLoop/agent-governance/services/store"
 )
 
 func main() {

@@ -3,7 +3,7 @@ package spend_test
 import (
 	"testing"
 
-	"github.com/SYProds/agent-governance/services/spend"
+	"github.com/SYLoop/agent-governance/services/spend"
 )
 
 func TestExamplePricingQuotesTheSampleModel(t *testing.T) {

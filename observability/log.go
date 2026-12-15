@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/SYProds/agent-governance/contracts/redact"
+	"github.com/SYLoop/agent-governance/contracts/redact"
 	"go.opentelemetry.io/contrib/bridges/otelslog"
 	"go.opentelemetry.io/otel/log"
 )

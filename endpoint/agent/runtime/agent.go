@@ -14,10 +14,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/SYProds/agent-governance/contracts/control"
-	"github.com/SYProds/agent-governance/contracts/redact"
-	"github.com/SYProds/agent-governance/endpoint/agent/stream"
-	"github.com/SYProds/agent-governance/observability"
+	"github.com/SYLoop/agent-governance/contracts/control"
+	"github.com/SYLoop/agent-governance/contracts/redact"
+	"github.com/SYLoop/agent-governance/endpoint/agent/stream"
+	"github.com/SYLoop/agent-governance/observability"
 	"go.opentelemetry.io/otel/attribute"
 )
 

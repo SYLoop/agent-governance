@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SYProds/agent-governance/contracts/rbac"
+	"github.com/SYLoop/agent-governance/contracts/rbac"
 )
 
 func TestSpendRoundTripAgainstTheLedger(t *testing.T) {

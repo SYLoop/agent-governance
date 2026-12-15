@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/SYProds/agent-governance/contracts/redact"
+	"github.com/SYLoop/agent-governance/contracts/redact"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
