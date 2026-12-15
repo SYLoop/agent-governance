@@ -270,8 +270,10 @@ func Status(h Home, env Env, now time.Time) (StatusReport, error) {
 		return rep, err
 	}
 	rep.PendingHolds = len(pending)
-	if _, err := os.Stat(h.Ledger()); err != nil {
-		return rep, nil
+	// Open (or create) the ledger even on a fresh install: a gap found now
+	// must be recorded now.
+	if err := h.Ensure(); err != nil {
+		return rep, err
 	}
 	l, err := OpenLedger(h.Ledger())
 	if err != nil {
@@ -284,7 +286,7 @@ func Status(h Home, env Env, now time.Time) (StatusReport, error) {
 	if !rep.Ledger.OK {
 		rep.Gaps = append(rep.Gaps, "ledger_broken: "+rep.Ledger.Problem)
 	}
-	gaps, err := SessionGaps(h, l)
+	gaps, err := SessionGaps(h, env, st, l)
 	if err != nil {
 		return rep, err
 	}
@@ -292,8 +294,88 @@ func Status(h Home, env Env, now time.Time) (StatusReport, error) {
 	return rep, recordGaps(h, l, rep.Gaps, now)
 }
 
-// SessionGaps is filled in by Phase 1 item 8.
-func SessionGaps(Home, *Ledger) ([]string, error) { return nil, nil }
+// SessionGaps finds Claude Code sessions, started after agov was installed
+// for Claude Code, whose transcript shows tool calls but whose id never
+// reached the ledger: the hook was bypassed (removed, disabled, or another
+// config directory). OpenCode session storage is not read yet.
+func SessionGaps(h Home, env Env, st State, l *Ledger) ([]string, error) {
+	var since time.Time
+	for _, in := range st.Installed {
+		if in.Harness == "claude-code" {
+			since = in.At
+		}
+	}
+	if since.IsZero() {
+		return nil, nil
+	}
+	recs, err := l.Records(context.Background(), "", "")
+	if err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{}
+	for _, r := range recs {
+		var body struct {
+			SessionID string `json:"session_id"`
+			Proposal  struct {
+				SessionID string `json:"session_id"`
+			} `json:"proposal"`
+		}
+		if json.Unmarshal([]byte(r.Payload), &body) == nil {
+			seen[body.SessionID] = true
+			seen[body.Proposal.SessionID] = true
+		}
+		seen[r.Target] = true
+	}
+	files, _ := filepath.Glob(filepath.Join(env.claudeDir(), "projects", "*", "*.jsonl"))
+	var gaps []string
+	for _, f := range files {
+		info, err := os.Stat(f)
+		if err != nil || info.ModTime().Before(since) {
+			continue
+		}
+		id := strings.TrimSuffix(filepath.Base(f), ".jsonl")
+		if seen[id] {
+			continue
+		}
+		n, err := countToolUses(f)
+		if err != nil || n == 0 {
+			continue
+		}
+		gaps = append(gaps, fmt.Sprintf("session_unhooked claude-code %s: %d tool calls in the transcript, none in the ledger", id, n))
+	}
+	sort.Strings(gaps)
+	return gaps, nil
+}
+
+func countToolUses(path string) (int, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, line := range strings.Split(string(raw), "\n") {
+		if !strings.Contains(line, `"tool_use"`) || !strings.Contains(line, `"assistant"`) {
+			continue
+		}
+		var rec struct {
+			Type    string `json:"type"`
+			Message struct {
+				Content []struct {
+					Type string `json:"type"`
+				} `json:"content"`
+			} `json:"message"`
+		}
+		if json.Unmarshal([]byte(line), &rec) != nil || rec.Type != "assistant" {
+			continue
+		}
+		for _, c := range rec.Message.Content {
+			if c.Type == "tool_use" {
+				n++
+			}
+		}
+	}
+	return n, nil
+}
 
 // recordGaps appends each gap once (keyed by its text) so repeated status
 // calls do not flood the ledger.

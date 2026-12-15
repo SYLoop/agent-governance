@@ -183,6 +183,12 @@ func (k *Hook) sessionStart(ctx context.Context, in HookInput, now time.Time) {
 		"model": s.Model, "pid": s.PID, "cwd": in.CWD,
 	})
 	_ = ledger.Append(ctx, TenantID, "agov-hook:"+k.Harness, "session.start", in.SessionID, body, now)
+	_ = ledger.Close()
+	// Each new session re-checks for bypass (a removed or edited hook on
+	// another harness, unhooked sessions, a broken chain) and records new gaps.
+	if k.Env.Home != "" {
+		_, _ = Status(k.Home, k.Env, now)
+	}
 }
 
 func (k *Hook) postToolUse(ctx context.Context, in HookInput, now time.Time) {
