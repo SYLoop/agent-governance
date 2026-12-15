@@ -22,32 +22,55 @@ listed in [`labs/README.md`](labs/README.md); it stays in the tree for history a
 
 ## Works today / not wired yet
 
-"Works" means a test in this repository exercises it. Unless a row says "live", nothing was measured
-against a real harness process: the hook tests feed hand-written payloads.
+Status on branch `claude/local-first-pivot`. "Rig" means the real harness binary ran in
+`testrig/localpack` (Claude Code 2.1.347, OpenCode 1.19.6) with a **scripted stand-in for the
+model API** (`fake-anthropic.mjs`): the harness, its hook wiring, agov, the ledger and the processes
+are real; the tool calls were scripted, not chosen by a model. **No run with a real model key has
+been done yet.** "Tests" means unit or CLI tests in this repository.
+
+### Local pack (`agov`, `endpoint/agent/local`, `endpoint/agent/cmd/agov`)
 
 | Area | Works today | Not wired yet |
 |---|---|---|
-| Inventory | Detects Claude Code, OpenCode, Codex, Grok Build (and legacy Cursor), Antigravity from fixture home trees; parses MCP configs; flags a changed tool list against the first sighting (`endpoint/agent/inventory`) | Tool lists are supplied by the caller, not read from a running MCP server. `CLAUDE_CONFIG_DIR`, `XDG_CONFIG_HOME`, `CODEX_HOME` are not read. No live machine scan has been reported |
-| Pre-execution hook | `governance-hook` classifies a tool call (destructive shell, terraform destroy, production DB, force-push, secret read/exfil, egress, privileged ops) and returns allow/deny/hold from a local policy file (`endpoint/agent/enforce`) | No installer registers it: the operator pastes the config fragment by hand. The classifier is lexical, not a shell parser. The MCP allowlist and model rules are **not** evaluated in the hook |
-| Hold / approve | A held call waits on a file until `governance-hook decide` or a 2-minute timeout (deny) | Approver identity is a free-text flag, not authenticated. The console approvals queue is not fed by endpoint holds |
-| Local ledger | Decisions are appended to a hash chain in a JSONL file using the `services/audit` seal; the chain is verified on each append | No `log` / `verify` / `export` command for the developer. The file is rewritten on each append |
-| Spend | `services/spend` computes cap decisions (allow / warn / hold) from usage events | The ledger is process memory and is empty after a restart. Nothing reads real usage from a harness. No live invoice comparison |
-| Kill switch | The control plane can mark a session killed; `endpoint/agent/cmd/agent` long-polls and signals the PID it was given; the hook denies when a kill file covers the session | Only a synthetic process has been killed. `install-endpoint.sh` does not start the poller. The poller authenticates with `X-Tenant-ID`, not mTLS. The console kill page uses its in-memory catalog unless `CONSOLE_CONTROL_URL` is set |
-| MCP allowlist and model policy | `services/policy` evaluates both and the API exposes decision routes | Tool-call evaluation in the hook ignores both |
-| Control plane | Registry, versioned policy, push and ack, hash-chained audit in PostgreSQL (`services/`) | The endpoint does not pull policy; the operator journey writes the policy file itself |
-| Console | Local sign-in, RBAC roles, inventory, audit search (`console/`) | No SSO. Sessions live in the console process |
-| Self-host install | `deploy/install.sh` builds images and starts Compose; `install-endpoint.sh` enrols over mTLS and heartbeats | Not "one command" to a working endpoint: the hook and the kill poller are not installed. Helm is rendered, not installed. The Terragrunt/EKS path is a stub |
-| Live harness runs | The credential-free rig installs harnesses and records `SKIPPED-NO-CREDENTIALS` | **No live run with a model key has been executed for any harness** |
+| Install / uninstall | `agov install` registers the hook for Claude Code (`settings.json`: PreToolUse with matcher-level `onFailure: block`, PostToolUse, SessionStart) and OpenCode (`file://` plugin entry in `opencode.json`), writes a default policy, is idempotent, keeps the user's own hooks and plugins, backs up the first edit, refuses invalid JSON and `opencode.jsonc`. `agov uninstall` removes only agov's entries. Tests + rig | Codex and Grok Build fragments are written but have no recorded payload and no rig run. JSONC configs are not edited. Windows not tried; macOS not tried |
+| Pre-execution policy | Destructive shell outside the workspace (`rm -rf` inside the cwd is allowed), terraform destroy, DROP/TRUNCATE (psql/mysql/sqlite3 and SQL in MCP tool input), force-push (held), `kubectl delete namespace`, aws/gcloud/az delete calls, secret reads; deny with a reason the agent sees. Rig: blocked calls did not run and the agent received the agov reason | Classifier is lexical, not a shell parser (see threat model). Force-push is held for every branch, not only protected ones |
+| MCP allowlist and model rules | Evaluated in the hook: server identity from the harness config, unknown servers flagged or denied, a tool name never seen on a server counts as a toolset change (rug pull); model rules use the model in the Claude Code payload. Tests | Tool lists are names seen in hook payloads, not the server's full tool list (agov does not start MCP servers). OpenCode does not send the model in tool calls |
+| Ledger | SQLite hash chain, redaction before write, `agov log / verify / export`, tail-truncation check; proposal, approval, decision and result share ids. Tests + rig | Tamper-evident only: a full rewrite is not detectable locally (no external anchor until the team server) |
+| Hold and approve | Held call waits for `agov approve <id>`; approver is the OS account; timeout denies. Rig: `chmod 777` held, approved by `user:dev`, then ran | No desktop prompt. The approver identity is the local OS user, not an authenticated team identity |
+| Spend | Durable usage table; Claude Code tokens from the transcript (cost from Claude Code's own `cost-state` when written), OpenCode cost/tokens from `message.updated`; token and USD caps, warn at 80% (ledger), hold at 100%. Rig (Claude Code): token cap held a call | Claude Code print mode writes cost only at session end, so USD caps act late; token caps act mid-session. Costs are harness estimates, never compared with an invoice. OpenCode usage events not yet confirmed in a rig run |
+| Local kill | `agov kill --session/--all` writes the block, then SIGTERM/SIGKILL of the recorded harness process (start-time check against pid reuse). Rig: real `claude` and `opencode` processes stopped; a new session was denied while `--all` was set | Linux `/proc` only for finding the harness pid; macOS untested |
+| Bypass detection | `agov status` (and every SessionStart) records a removed or edited hook, Claude Code sessions with tool calls but no ledger entries, and a broken chain as gaps. Rig: hook removed by hand was reported | Recorded, not prevented. OpenCode session storage is not read. A developer who removes agov itself leaves no local record |
+| Inventory | `agov inventory`: harnesses, MCP servers, config-hash changes recorded in the ledger. Tests | Not run on a real developer machine yet |
+
+### Server side (Phase 2, unchanged from WP0.5)
+
+| Area | Works today | Not wired yet |
+|---|---|---|
+| Control plane | Registry, versioned policy, push and ack, hash-chained audit in PostgreSQL (`services/`) | The endpoint does not pull policy; the local pack does not upload |
+| Spend service | `services/spend` computes cap decisions | Process memory; empty after a restart |
+| Kill switch (remote) | Control plane marks a session killed; `endpoint/agent/cmd/agent` long-polls | Poller not installed; `X-Tenant-ID` auth; console kill page uses its in-memory catalog unless `CONSOLE_CONTROL_URL` is set |
+| Console | Local sign-in, RBAC roles, inventory, audit search | No SSO; approvals queue not fed by endpoint holds |
+| Self-host install | `deploy/install.sh` (Compose), `install-endpoint.sh` enrols over mTLS | Does not install the hook or poller. Helm rendered only; EKS module is a stub |
 
 Performance numbers in `BUILD-REPORT.md` and `acceptance/TEST-REPORT.md` are loopback measurements of one
 API process. They are component measurements, not evidence about a team deployment.
+
+### Try the local pack
+
+```sh
+cd endpoint/agent && go build -o ~/bin/agov ./cmd/agov   # in a container per the host rule
+agov install                      # detected harnesses; or --harness claude-code,opencode
+agov log; agov holds; agov approve <id>; agov kill --session <id>; agov status; agov uninstall
+bash testrig/localpack/build.sh && docker run ... run-claude-code.sh   # see testrig/localpack/README.md
+```
 
 ## What this does not claim
 
 - Not a security boundary against a developer or a compromised machine.
 - Not compliance-ready: there is no control mapping, retention enforcement, WORM storage or external anchoring.
 - Not "remote kill in seconds" for real agents: only a synthetic process has been stopped.
-- Not five-harness coverage: depth is Claude Code and OpenCode first; Antigravity is detect-only.
+- Not five-harness coverage: depth is Claude Code and OpenCode first; Codex and Grok Build have hook fragments but no run; Antigravity is detect-only.
+- Not validated with a real model: the harness runs used a scripted API stand-in.
 
 ## Component history (WP0.5)
 
@@ -133,7 +156,7 @@ The AWS path is [`deploy/terragrunt`](deploy/terragrunt/README.md). `bash deploy
 
 ## MCP allowlist and model policy
 
-A policy version may include `mcp` and `models`. Tool-call evaluation ignores both. A missing section is not an allow: the decision says `configured: false` and effect `unset`.
+A policy version may include `mcp` and `models`. The local pack's hook (`agov hook`) evaluates both before a tool call; the older `governance-hook` binary and the control-plane tool-call evaluation ignore both. A missing section is not an allow: the decision says `configured: false` and effect `unset`.
 
 `mcp` lists allowed servers by stdio command, http URL, or package token, and may pin the tool-list hash from inventory. `unknown_mode` and `rug_pull_mode` are `flag` or `deny` (empty means deny). `flag` yields `flagged`. `deny` and `block` yield `blocked`. A server that matches no entry is unknown. A pinned hash that differs from the observed hash, or a `toolset_change` finding on an allowlisted server that was not re-pinned to the current hash, is a rug pull. A pin with no observed hash yet is `flagged` with reason `hash_unobserved`, so the endpoint can still list tools. Globs are the same as path rules: `*` stays inside one `/` segment and `**` crosses segments. The most specific matching entry wins.
 

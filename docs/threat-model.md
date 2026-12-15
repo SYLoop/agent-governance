@@ -45,8 +45,9 @@ runs the agent, nor against malware on the machine.**
   - Codex: a crashed, timed-out, or malformed hook can fail open.
   - OpenCode: the plugin throws (blocks) when the hook binary fails, but the plugin itself can be removed.
   - Antigravity: detect-only in this plan; no fail-closed claim.
-  None of these behaviours has yet been confirmed by a live run; they are taken from the harness documentation
-  and must be confirmed by the live runs that Phase 1 requires.
+  Claude Code 2.1.347 reads `onFailure` on the hook matcher (seen in its binary; agov writes it there). Fail-open
+  behaviour on a crashed hook has not been exercised in a rig run yet. Claude Code 2.1.347 also ships its own
+  `rm` guard and refuses some commands (for example a bare `sleep 120`) before any hook runs.
 
 ## Classifier limits
 
@@ -69,14 +70,13 @@ known limitation, not a bug to be fixed with more regular expressions.
 
 ## What is detected (bypass detection)
 
-The pack records, rather than prevents, the bypasses it can see. **Status:** this table is the Phase 1
-item 8 design. Each row says whether it is built; the README status table is the source of truth.
+The pack records, rather than prevents, the bypasses it can see. **Status:** each row says whether it is built; the README status table is the source of truth.
 
 | Signal | How it is seen | Limit | Built |
 |---|---|---|---|
-| Hook removed from a harness config | `agov status` / the next `agov` command compares the installed hook entries with what `agov install` wrote, and records a gap | Only when `agov` runs again; a developer who also removes `agov` leaves no record locally | not yet |
-| Session with no ledger entries | A harness session seen in the harness's own session data with tool activity but no ledger record | Depends on the harness keeping session data the pack can read | not yet |
-| Ledger chain break or truncation | `agov verify` fails on a broken link; a sequence number lower than the last one recorded in the state file is flagged | A full rewrite with fresh hashes is not detectable locally (see above) | not yet |
+| Hook removed from a harness config | `agov status` / the next `agov` command compares the installed hook entries with what `agov install` wrote, and records a gap | Only when `agov` runs again; a developer who also removes `agov` leaves no record locally | yes (`agov status`, every SessionStart); rig-checked for Claude Code and OpenCode |
+| Session with no ledger entries | A harness session seen in the harness's own session data with tool activity but no ledger record | Depends on the harness keeping session data the pack can read | Claude Code transcripts only (tests); OpenCode not read |
+| Ledger chain break or truncation | `agov verify` fails on a broken link; a sequence number lower than the last one recorded in the state file is flagged | A full rewrite with fresh hashes is not detectable locally (see above) | yes (tests) |
 | Changed MCP tool list | Inventory compares the tool-list hash with the first sighting | Only for tool lists the pack can read | yes, in `endpoint/agent/inventory` (fixture tests only) |
 
 ## What a security reviewer should take away
