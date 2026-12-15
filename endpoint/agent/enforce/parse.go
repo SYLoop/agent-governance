@@ -31,6 +31,7 @@ func Parse(raw []byte) (Proposal, error) {
 		CWD:       str(m, "cwd"),
 		Tool:      str(m, "tool_name", "toolName"),
 		Model:     str(m, "model", "modelName"),
+		ToolUseID: str(m, "tool_use_id", "toolUseId", "callID", "call_id"),
 	}
 	if cmd := str(m, "command"); cmd != "" {
 		p.Command = cmd

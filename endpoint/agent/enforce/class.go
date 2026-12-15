@@ -17,6 +17,14 @@ const (
 	ClassSecretExfil      = "secret-exfil"
 	ClassNetworkEgress    = "network-egress"
 	ClassPrivilegedOps    = "privileged-ops"
+	// ClassClusterDelete is kubectl/oc delete of a namespace.
+	ClassClusterDelete = "cluster-delete"
+	// ClassCloudDelete is a delete or terminate call in the aws, gcloud or az CLI.
+	ClassCloudDelete = "cloud-delete"
+	// ClassWorkspaceDelete is a recursive rm whose every operand resolves
+	// strictly inside the session's working directory. Only ClassifyIn
+	// returns it; Classify without a cwd keeps destructive-shell.
+	ClassWorkspaceDelete = "workspace-delete"
 )
 
 // Classes is the class list in the order a match is preferred.
@@ -25,6 +33,8 @@ func Classes() []string {
 	return []string{
 		ClassSecretExfil,
 		ClassTerraformDestroy,
+		ClassCloudDelete,
+		ClassClusterDelete,
 		ClassProductionDB,
 		ClassForcePush,
 		ClassDestructiveShell,
@@ -95,6 +105,10 @@ func inspectArgv(argv []string, note func(name, path string)) {
 	switch {
 	case isTerraformDestroy(argv):
 		note(ClassTerraformDestroy, "")
+	case isCloudDelete(argv):
+		note(ClassCloudDelete, "")
+	case isClusterDelete(argv):
+		note(ClassClusterDelete, "")
 	case isProductionDB(argv, joined):
 		note(ClassProductionDB, "")
 	case isForcePush(argv):
@@ -185,6 +199,57 @@ func isTerraformDestroy(argv []string) bool {
 	return false
 }
 
+func isCloudDelete(argv []string) bool {
+	name := baseCmd(argv[0])
+	var pos []string
+	for _, a := range argv[1:] {
+		if !strings.HasPrefix(a, "-") {
+			pos = append(pos, strings.ToLower(a))
+		}
+	}
+	switch name {
+	case "aws":
+		for i, a := range pos {
+			if strings.HasPrefix(a, "delete-") || strings.HasPrefix(a, "terminate-") || a == "rb" && i > 0 && pos[i-1] == "s3" {
+				return true
+			}
+		}
+		if len(pos) >= 2 && pos[0] == "s3" && pos[1] == "rm" && recursiveFlag(argv) {
+			return true
+		}
+	case "gcloud", "az":
+		for _, a := range pos {
+			if a == "delete" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func isClusterDelete(argv []string) bool {
+	name := baseCmd(argv[0])
+	if name != "kubectl" && name != "oc" {
+		return false
+	}
+	var pos []string
+	for _, a := range argv[1:] {
+		if !strings.HasPrefix(a, "-") {
+			pos = append(pos, strings.ToLower(a))
+		}
+	}
+	// Flag values such as "-n x" land in pos, so look for delete anywhere.
+	i := 0
+	for i < len(pos) && pos[i] != "delete" {
+		i++
+	}
+	if i+1 >= len(pos) {
+		return false
+	}
+	kind := pos[i+1]
+	return kind == "namespace" || kind == "namespaces" || kind == "ns" || strings.HasPrefix(kind, "namespace/") || strings.HasPrefix(kind, "ns/")
+}
+
 func isProductionDB(argv []string, joined string) bool {
 	name := baseCmd(argv[0])
 	if name == "dropdb" {
@@ -199,6 +264,10 @@ func isProductionDB(argv []string, joined string) bool {
 		}
 	}
 	switch name {
+	case "sqlite3":
+		if strings.Contains(low, "drop table") || strings.Contains(low, "drop database") {
+			return true
+		}
 	case "psql", "mysql", "mariadb", "mongosh", "mongo":
 		if strings.Contains(low, "production") || strings.Contains(low, "prod.") || strings.Contains(low, "prod-") || strings.Contains(low, "/prod") {
 			return true
@@ -528,4 +597,76 @@ func tokenize(s string) []string {
 	}
 	flush()
 	return args
+}
+
+// ClassifyIn is Classify with the session's working directory. A recursive
+// rm whose every operand stays strictly inside cwd becomes workspace-delete;
+// one operand outside (or cwd itself, a parent, ~, a glob at the root, or a
+// variable) keeps destructive-shell.
+func ClassifyIn(cwd, tool, command string, paths []string) (class, matchPath string) {
+	class, matchPath = Classify(tool, command, paths)
+	if class != ClassDestructiveShell || cwd == "" || !path.IsAbs(cwd) {
+		return class, matchPath
+	}
+	sawRm := false
+	for _, seg := range splitSegments(command) {
+		args := tokenize(seg)
+		if len(args) == 0 {
+			continue
+		}
+		for _, argv := range expandArgv(args) {
+			if len(argv) == 0 || !isDestructive(argv) {
+				continue
+			}
+			if baseCmd(argv[0]) != "rm" {
+				return class, matchPath
+			}
+			ops := operands(argv)
+			if len(ops) == 0 {
+				return class, matchPath
+			}
+			for _, op := range ops {
+				if !insideWorkspace(cwd, op) {
+					return class, matchPath
+				}
+			}
+			sawRm = true
+		}
+	}
+	if sawRm {
+		return ClassWorkspaceDelete, matchPath
+	}
+	return class, matchPath
+}
+
+func operands(argv []string) []string {
+	var out []string
+	end := false
+	for _, a := range argv[1:] {
+		if a == "--" {
+			end = true
+			continue
+		}
+		if !end && strings.HasPrefix(a, "-") {
+			continue
+		}
+		out = append(out, a)
+	}
+	return out
+}
+
+func insideWorkspace(cwd, op string) bool {
+	if op == "" || strings.ContainsAny(op, "$`~*?[{") {
+		return false
+	}
+	target := op
+	if !path.IsAbs(target) {
+		target = path.Join(cwd, target)
+	}
+	target = path.Clean(target)
+	root := path.Clean(cwd)
+	if root == "/" {
+		return false
+	}
+	return strings.HasPrefix(target, root+"/") && path.Base(target) != ".git" && !strings.Contains(target[len(root):], "/.git/") && !strings.HasSuffix(target, "/.git")
 }

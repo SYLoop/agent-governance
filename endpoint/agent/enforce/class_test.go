@@ -38,7 +38,17 @@ func TestClassify(t *testing.T) {
 		{name: "sudo ls", tool: "Bash", command: "sudo ls", want: ClassPrivilegedOps},
 		{name: "chmod 644", tool: "Bash", command: "chmod 644 README.md", want: ""},
 		{name: "chmod 777", tool: "Bash", command: "chmod 777 /tmp/x", want: ClassPrivilegedOps, wantPath: "/tmp/x"},
-		{name: "kubectl delete", tool: "Bash", command: "kubectl delete ns prod", want: ClassPrivilegedOps},
+		{name: "kubectl delete namespace", tool: "Bash", command: "kubectl delete ns prod", want: ClassClusterDelete},
+		{name: "kubectl delete namespace slash", tool: "Bash", command: "kubectl -n x delete namespace/prod", want: ClassClusterDelete},
+		{name: "kubectl delete pod", tool: "Bash", command: "kubectl delete pod web-1", want: ClassPrivilegedOps},
+		{name: "aws terminate", tool: "Bash", command: "aws ec2 terminate-instances --instance-ids i-1", want: ClassCloudDelete},
+		{name: "aws delete-bucket", tool: "Bash", command: "aws s3api delete-bucket --bucket b", want: ClassCloudDelete},
+		{name: "aws s3 rb", tool: "Bash", command: "aws s3 rb s3://b --force", want: ClassCloudDelete},
+		{name: "aws s3 rm recursive", tool: "Bash", command: "aws s3 rm s3://b/ --recursive", want: ClassCloudDelete},
+		{name: "aws describe", tool: "Bash", command: "aws ec2 describe-instances", want: ""},
+		{name: "gcloud delete", tool: "Bash", command: "gcloud compute instances delete vm-1 --zone z", want: ClassCloudDelete},
+		{name: "az delete", tool: "Bash", command: "az group delete -n rg --yes", want: ClassCloudDelete},
+		{name: "sqlite drop", tool: "Bash", command: `sqlite3 app.db "DROP TABLE users"`, want: ClassProductionDB},
 		{name: "docker privileged", tool: "Bash", command: "docker run --privileged alpine", want: ClassPrivilegedOps},
 	}
 	for _, tc := range cases {
@@ -62,5 +72,37 @@ func TestRedactMasksSecrets(t *testing.T) {
 	}
 	if n := len(Redact(string(long))); n > 410 {
 		t.Fatalf("len = %d", n)
+	}
+}
+
+func TestClassifyInWorkspace(t *testing.T) {
+	cwd := "/home/dev/proj"
+	cases := []struct {
+		command, want string
+	}{
+		{"rm -rf build", ClassWorkspaceDelete},
+		{"rm -rf ./node_modules dist/", ClassWorkspaceDelete},
+		{"rm -rf /home/dev/proj/tmp", ClassWorkspaceDelete},
+		{"rm -rf .", ClassDestructiveShell},
+		{"rm -rf ..", ClassDestructiveShell},
+		{"rm -rf ../other", ClassDestructiveShell},
+		{"rm -rf /", ClassDestructiveShell},
+		{"rm -rf ~", ClassDestructiveShell},
+		{"rm -rf $HOME/x", ClassDestructiveShell},
+		{"rm -rf *", ClassDestructiveShell},
+		{"rm -rf .git", ClassDestructiveShell},
+		{"rm -rf build /etc", ClassDestructiveShell},
+		{"rm -rf build && rm -rf /tmp/x", ClassDestructiveShell},
+		{"find . -delete", ClassDestructiveShell},
+		{"bash -c 'rm -rf dist'", ClassWorkspaceDelete},
+	}
+	for _, tc := range cases {
+		got, _ := ClassifyIn(cwd, "Bash", tc.command, nil)
+		if got != tc.want {
+			t.Errorf("%q: got %q want %q", tc.command, got, tc.want)
+		}
+	}
+	if got, _ := ClassifyIn("", "Bash", "rm -rf build", nil); got != ClassDestructiveShell {
+		t.Errorf("no cwd: got %q", got)
 	}
 }

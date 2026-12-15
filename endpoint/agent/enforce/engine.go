@@ -27,6 +27,7 @@ type Proposal struct {
 	Command   string
 	Paths     []string
 	Model     string
+	ToolUseID string
 	UserID    string
 	Endpoint  string
 	TeamID    string
@@ -55,6 +56,16 @@ type Outcome struct {
 	Tool      string
 	SessionID string
 	Command   string
+	ToolUseID string
+	CheckName string
+}
+
+// Check is an extra pre-policy gate, such as the MCP allowlist or the model
+// rules. It returns an empty effect to defer to the tool-call policy, or
+// deny/hold with a reason the agent sees. An error denies the call.
+type Check interface {
+	Name() string
+	Check(ctx context.Context, p Proposal) (policy.Effect, string, error)
 }
 
 // KillSwitch reports whether a kill covers this tool call.
@@ -70,6 +81,7 @@ type Engine struct {
 	Budget   BudgetDecider
 	Holds    HoldStore
 	Kill     KillSwitch
+	Checks   []Check
 	Audit    auditc.Writer
 	TenantID string
 	Actor    string
@@ -94,6 +106,7 @@ func (e *Engine) Enforce(ctx context.Context, p Proposal) (Outcome, error) {
 		Tool:      p.Tool,
 		SessionID: p.SessionID,
 		Command:   Redact(p.Command),
+		ToolUseID: p.ToolUseID,
 		RuleIndex: -1,
 	}
 	if e.Actor == "" {
@@ -130,9 +143,37 @@ func (e *Engine) Enforce(ctx context.Context, p Proposal) (Outcome, error) {
 	out.PolicyID = snap.PolicyID
 	out.Version = snap.Version
 
-	class, matchPath := Classify(p.Tool, p.Command, p.Paths)
+	class, matchPath := ClassifyIn(p.CWD, p.Tool, p.Command, p.Paths)
 	out.Class = class
 	out.Path = matchPath
+
+	for _, c := range e.Checks {
+		effect, reason, err := c.Check(ctx, p)
+		if err != nil {
+			out.DecidedBy = "fail-closed"
+			out.CheckName = c.Name()
+			out.Reason = c.Name() + " check failed"
+			return e.finish(ctx, "enforcement.decision", out)
+		}
+		switch effect {
+		case "":
+			continue
+		case policy.EffectDeny:
+			out.DecidedBy, out.CheckName, out.Effect = "check", c.Name(), effect
+			out.Final, out.Result, out.Reason = "deny", "blocked", reason
+			return e.finish(ctx, "enforcement.decision", out)
+		case policy.EffectHold:
+			out.DecidedBy, out.CheckName, out.Effect = "check", c.Name(), effect
+			out.Reason = reason
+			return e.hold(ctx, out)
+		case policy.EffectAllow:
+			continue
+		default:
+			out.DecidedBy, out.CheckName = "fail-closed", c.Name()
+			out.Reason = c.Name() + " returned an unknown effect"
+			return e.finish(ctx, "enforcement.decision", out)
+		}
+	}
 	decision, err := policy.EvaluateContext(ctx, snap.Document, policy.Action{
 		CommandClass: class,
 		Tool:         p.Tool,
@@ -228,7 +269,14 @@ func (e *Engine) hold(ctx context.Context, out Outcome) (Outcome, error) {
 	out.HoldID = id
 	out.Final = "deny"
 	out.Result = "pending"
-	out.Reason = "waiting for approval"
+	why := out.Reason
+	if why == "" {
+		why = "policy hold"
+		if out.Class != "" {
+			why = "policy hold on " + out.Class
+		}
+	}
+	out.Reason = "waiting for approval: " + why
 	if _, err := e.finish(ctx, "enforcement.hold", out); err != nil {
 		out.Result = "blocked"
 		out.DecidedBy = "fail-closed"
@@ -242,7 +290,7 @@ func (e *Engine) hold(ctx context.Context, out Outcome) (Outcome, error) {
 		Command:   out.Command,
 		SessionID: out.SessionID,
 		Harness:   out.Harness,
-		Reason:    out.Reason,
+		Reason:    why,
 		Requested: e.now(),
 	})
 	if err != nil {
@@ -306,6 +354,9 @@ func (e *Engine) finish(ctx context.Context, action string, out Outcome) (Outcom
 		return out, err
 	}
 	target := out.SessionID
+	if out.ToolUseID != "" {
+		target = out.ToolUseID
+	}
 	if target == "" {
 		target = "tool-call"
 	}
@@ -349,6 +400,12 @@ func auditBody(out Outcome) map[string]any {
 	}
 	if out.HoldID != "" {
 		body["hold_id"] = out.HoldID
+	}
+	if out.ToolUseID != "" {
+		body["tool_use_id"] = out.ToolUseID
+	}
+	if out.CheckName != "" {
+		body["check"] = out.CheckName
 	}
 	if out.Approver != "" {
 		body["approver"] = out.Approver
