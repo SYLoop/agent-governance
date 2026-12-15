@@ -25,8 +25,9 @@ listed in [`labs/README.md`](labs/README.md); it stays in the tree for history a
 Status on branch `claude/local-first-pivot`. "Rig" means the real harness binary ran in
 `testrig/localpack` (Claude Code 2.1.347, OpenCode 1.19.6) with a **scripted stand-in for the
 model API** (`fake-anthropic.mjs`): the harness, its hook wiring, agov, the ledger and the processes
-are real; the tool calls were scripted, not chosen by a model. **No run with a real model key has
-been done yet.** "Tests" means unit or CLI tests in this repository.
+are real; the tool calls were scripted, not chosen by a model. "Live" means one OpenCode run with a
+real model (`opencode-go/deepseek-v4.1-flash`, `testrig/localpack/TEST-REPORT.md`); there is no live
+Claude Code run yet. "Tests" means unit or CLI tests in this repository.
 
 ### Local pack (`agov`, `endpoint/agent/local`, `endpoint/agent/cmd/agov`)
 
@@ -38,7 +39,7 @@ been done yet.** "Tests" means unit or CLI tests in this repository.
 | Ledger | SQLite hash chain, redaction before write, `agov log / verify / export`, tail-truncation check; proposal, approval, decision and result share ids. Tests + rig | Tamper-evident only: a full rewrite is not detectable locally (no external anchor until the team server) |
 | Hold and approve | Held call waits for `agov approve <id>`; approver is the OS account; timeout denies. Rig: `chmod 777` held, approved by `user:dev`, then ran | No desktop prompt. The approver identity is the local OS user, not an authenticated team identity |
 | Spend | Durable usage table; Claude Code tokens from the transcript (cost from Claude Code's own `cost-state` when written), OpenCode cost/tokens from `message.updated`; token and USD caps, warn at 80% (ledger), hold at 100%. Rig (Claude Code): token cap held a call | Claude Code print mode writes cost only at session end, so USD caps act late; token caps act mid-session. Costs are harness estimates, never compared with an invoice. OpenCode usage events not yet confirmed in a rig run |
-| Local kill | `agov kill --session/--all` writes the block, then SIGTERM/SIGKILL of the recorded harness process (start-time check against pid reuse). Rig: real `claude` and `opencode` processes stopped; a new session was denied while `--all` was set | Linux `/proc` only for finding the harness pid; macOS untested |
+| Local kill | `agov kill --session/--all` writes the block, then SIGTERM/SIGKILL of the recorded harness process (start-time check against pid reuse). Rig and live: real `claude` and `opencode` processes stopped, with their running tool commands; a new session was denied while `--all` was set | Linux `/proc` only for finding the harness pid; macOS untested |
 | Bypass detection | `agov status` (and every SessionStart) records a removed or edited hook, Claude Code sessions with tool calls but no ledger entries, and a broken chain as gaps. Rig: hook removed by hand was reported | Recorded, not prevented. OpenCode session storage is not read. A developer who removes agov itself leaves no local record |
 | Inventory | `agov inventory`: harnesses, MCP servers, config-hash changes recorded in the ledger. Tests | Not run on a real developer machine yet |
 
@@ -70,7 +71,7 @@ bash testrig/localpack/build.sh && docker run ... run-claude-code.sh   # see tes
 - Not compliance-ready: there is no control mapping, retention enforcement, WORM storage or external anchoring.
 - Not "remote kill in seconds" for real agents: only a synthetic process has been stopped.
 - Not five-harness coverage: depth is Claude Code and OpenCode first; Codex and Grok Build have hook fragments but no run; Antigravity is detect-only.
-- Not validated with a real model: the harness runs used a scripted API stand-in.
+- Validated with a real model only once, on OpenCode with DeepSeek v4.1 Flash; Claude Code ran only with a scripted API stand-in.
 
 ## Component history (WP0.5)
 
