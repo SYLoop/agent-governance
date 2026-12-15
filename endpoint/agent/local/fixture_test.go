@@ -125,3 +125,18 @@ func TestOpenCodeRecordedUsageEvent(t *testing.T) {
 		t.Fatalf("usage event %+v", in)
 	}
 }
+
+func TestOpenCodeLiveModelPayloads(t *testing.T) {
+	const dir = "opencode-1.19.6-live-deepseek"
+	h, env := installed(t)
+	k := &Hook{Home: h, Harness: "opencode", Env: env, PID: 1}
+	for _, name := range []string{"pretooluse-rm-rf-outside.json", "pretooluse-terraform-destroy.json"} {
+		if got, reason := decision(t, k.Run(context.Background(), readFixture(t, dir, name))); got != "deny" {
+			t.Errorf("%s: %s (%s)", name, got, reason)
+		}
+	}
+	var u HookInput
+	if err := json.Unmarshal(readFixture(t, dir, "usage-message-updated.json"), &u); err != nil || u.Event != "Usage" || u.Tokens.Input == 0 {
+		t.Fatalf("usage %+v %v", u, err)
+	}
+}

@@ -1,0 +1,1 @@
+{"hook_event_name":"PreToolUse","tool_name":"bash","tool_input":{"command":"rm -rf /home/dev/important"},"tool_use_id":"call_00_VuFlTueTPLP76nlol1ub9706","session_id":"ses_d87d82f44ffe1cCR156vU5urUa","cwd":"/home/dev/proj","harness_pid":74}
