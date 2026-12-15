@@ -1,5 +1,11 @@
 # Design — Agent Governance Product (working name: "Agent Control Plane", product edition)
 
+> **Status note, 2026-12-15.** This design is superseded in scope by
+> [`plan-local-first.md`](plan-local-first.md): local-first endpoint pack first, thin single-tenant
+> team server second, multi-tenant platform out of scope. Several MVP items below were never wired end to
+> end; they are marked inline with "Not built (2026-12-15)". The project is experimental and private.
+> Current status: the "Works today / not wired yet" table in the [README](../README.md).
+
 Status: product design, 2026-12-05 (user chose the theme: AI agent management
 & governance; this doc fixes the niche and re-scopes the unified build
 around a real product). Owner: Seongbin Yoon.
@@ -34,6 +40,10 @@ fleets: see every agent and MCP server on your team's machines, enforce policy
 before an action executes, cap spend per developer and task, and keep an audit
 trail your compliance officer can actually read — without your code or prompts
 ever leaving your network.*
+
+> Not built (2026-12-15): nothing here is compliance-ready (no control mapping, retention enforcement,
+> WORM or external anchoring), and the product is a guardrail against accidents, not a security boundary.
+> See [`threat-model.md`](threat-model.md).
 
 Why A wins:
 
@@ -290,6 +300,8 @@ not serve that claim is v2.
    - **Kill switch:** local (`agentctl stop`) and remote (console →
      control plane → endpoint) halt of all agent sessions for a user/
      machine, effective in seconds, recorded in the audit log.
+     *Not built (2026-12-15): only a synthetic process was stopped; no real
+     harness process has been killed; the installer does not start the poller.*
    - **Streams session events** (session start/stop, tool calls with
      command class + redacted arguments, file paths touched, model,
      token usage, cost) to the control plane over the persistent
@@ -307,6 +319,8 @@ not serve that claim is v2.
    reported by the harnesses + price table), with **hard caps**: warn at
    80%, hold new sessions at 100% (progressive friction — warn → approve
    → hard stop — per the Databricks pattern, not a silent cutoff).
+   *Not built (2026-12-15): the spend ledger is process memory and no
+   real harness usage has been read.*
    Works for API-key usage; subscription-seat usage (Claude Max etc.) is
    tracked as sessions/tokens where the harness reports them, spend
    shown as "not metered by provider" (honest labelling, §8).
@@ -317,7 +331,8 @@ not serve that claim is v2.
 5. **Model policy (light):** per-team allowed-model list + a routing
    *policy* artifact (which model class for which task type) distributed
    to endpoints; endpoints report model actually used per session, and
-   violations surface in the console. (Full proxy routing is v2 — the
+   violations surface in the console. *Not built (2026-12-15): the hook
+   ignores the MCP allowlist and model rules; the endpoint does not pull policy.* (Full proxy routing is v2 — the
    gateway market is crowded and the endpoint already sees the truth.)
 6. **Console:** a small web UI (not Backstage — see §5) covering:
    fleet inventory, live sessions, policy editor, approvals queue,
@@ -327,6 +342,9 @@ not serve that claim is v2.
    (Helm chart / Terragrunt module, §5) + one-command endpoint enrolment
    (token-based, mTLS thereafter). Data stays in the customer's network;
    the vendor-hosted cloud is a later option, not the MVP.
+   *Not built (2026-12-15): enrolment does not register the hook or start
+   the kill poller, so "one command" does not yet produce a working endpoint.
+   Helm was rendered, not installed; the EKS module is a stub.*
 
 ### 4.2 Explicitly v2 (not MVP)
 
