@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/SYProds/agent-governance/ops/dora"
+	"github.com/SYLoop/agent-governance/ops/dora"
 )
 
 func main() {

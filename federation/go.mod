@@ -1,10 +1,10 @@
-module github.com/SYProds/agent-governance/federation
+module github.com/SYLoop/agent-governance/federation
 
 go 1.27
 
 require (
 	github.com/99designs/gqlgen v0.17.98
-	github.com/SYProds/agent-governance/auth v0.0.0-00010101000000-000000000000
+	github.com/SYLoop/agent-governance/auth v0.0.0-00010101000000-000000000000
 	github.com/vektah/gqlparser/v2 v2.5.64
 )
 
@@ -20,4 +20,4 @@ require (
 	golang.org/x/sync v0.25.0 // indirect
 )
 
-replace github.com/SYProds/agent-governance/auth => ../auth
+replace github.com/SYLoop/agent-governance/auth => ../auth

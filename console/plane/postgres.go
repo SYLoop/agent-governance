@@ -5,10 +5,10 @@ import (
 	"errors"
 	"time"
 
-	"github.com/SYProds/agent-governance/contracts/registry"
-	"github.com/SYProds/agent-governance/services/audit"
-	"github.com/SYProds/agent-governance/services/policy"
-	"github.com/SYProds/agent-governance/services/store"
+	"github.com/SYLoop/agent-governance/contracts/registry"
+	"github.com/SYLoop/agent-governance/services/audit"
+	"github.com/SYLoop/agent-governance/services/policy"
+	"github.com/SYLoop/agent-governance/services/store"
 )
 
 // Postgres reads and writes the control-plane database.

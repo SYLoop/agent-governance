@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SYProds/agent-governance/endpoint/agent/enforce"
+	"github.com/SYLoop/agent-governance/endpoint/agent/enforce"
 )
 
 // Deps is everything one rig run needs besides the harness binaries.

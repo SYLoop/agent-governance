@@ -9,8 +9,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/SYProds/agent-governance/contracts/enrolment"
-	"github.com/SYProds/agent-governance/endpoint/agent/enrol"
+	"github.com/SYLoop/agent-governance/contracts/enrolment"
+	"github.com/SYLoop/agent-governance/endpoint/agent/enrol"
 )
 
 func TestEnrolRejectsMismatchedCA(t *testing.T) {

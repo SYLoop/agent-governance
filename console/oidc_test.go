@@ -13,11 +13,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SYProds/agent-governance/auth"
-	"github.com/SYProds/agent-governance/auth/authtest"
-	"github.com/SYProds/agent-governance/console"
-	"github.com/SYProds/agent-governance/console/accounts"
-	"github.com/SYProds/agent-governance/console/plane"
+	"github.com/SYLoop/agent-governance/auth"
+	"github.com/SYLoop/agent-governance/auth/authtest"
+	"github.com/SYLoop/agent-governance/console"
+	"github.com/SYLoop/agent-governance/console/accounts"
+	"github.com/SYLoop/agent-governance/console/plane"
 )
 
 const oidcAudience = "https://api.agent-governance.test"

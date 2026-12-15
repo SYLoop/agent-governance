@@ -18,9 +18,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SYProds/agent-governance/services/api"
-	"github.com/SYProds/agent-governance/services/policy/metrics"
-	"github.com/SYProds/agent-governance/services/store"
+	"github.com/SYLoop/agent-governance/services/api"
+	"github.com/SYLoop/agent-governance/services/policy/metrics"
+	"github.com/SYLoop/agent-governance/services/store"
 )
 
 var (

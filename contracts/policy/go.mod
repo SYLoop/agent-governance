@@ -1,3 +1,3 @@
-module github.com/SYProds/agent-governance/contracts/policy
+module github.com/SYLoop/agent-governance/contracts/policy
 
 go 1.27

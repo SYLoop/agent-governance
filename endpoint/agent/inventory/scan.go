@@ -8,8 +8,8 @@ import (
 	"sort"
 	"time"
 
-	"github.com/SYProds/agent-governance/contracts/harness"
-	contract "github.com/SYProds/agent-governance/contracts/inventory"
+	"github.com/SYLoop/agent-governance/contracts/harness"
+	contract "github.com/SYLoop/agent-governance/contracts/inventory"
 )
 
 // Options selects the filesystem a scan reads. BinDirs nil searches PATH.
