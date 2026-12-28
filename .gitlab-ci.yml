@@ -31,6 +31,10 @@ default:
 
 variables:
   GITHUB_REPOSITORY: SYLoop/agent-governance
+  # go.work pins toolchain go1.27.5 (GO-2026-7052, GO-2026-7038), but govulncheck
+  # runs each module with GOWORK=off, which would fall back to the image's
+  # go1.27.4. Pin the toolchain for every go command instead.
+  GOTOOLCHAIN: go1.27.5
 
 .go:
   variables:
@@ -94,11 +98,17 @@ unit-tests:
   extends:
     - .gate_job
     - .go
+  before_script:
+    # auth/ tests run the Auth0 Actions with node; ubuntu-latest has it, golang images do not.
+    - bash deploy/gitlab/prelude.sh node
   script:
     - make test
 
 integration-tests:
   extends: .with_postgres
+  before_script:
+    - bash deploy/gitlab/prelude.sh postgres-loopback
+    - bash deploy/gitlab/prelude.sh node
   script:
     - make integration
 
@@ -166,6 +176,14 @@ supply-chain:
   extends:
     - .gate_job
     - .go
+  # The .go template keeps the module cache under the project directory so GitLab
+  # can cache it. syft scans dir:., so that cache (every module version ever
+  # downloaded) would be reported as shipped code. GitHub keeps it outside the
+  # checkout; do the same here.
+  variables:
+    GOMODCACHE: /go/pkg/mod
+    GOCACHE: /root/.cache/go-build
+  cache: []
   before_script:
     - bash deploy/gitlab/prelude.sh node
   script:
