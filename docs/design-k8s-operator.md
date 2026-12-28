@@ -1,6 +1,6 @@
 # Design — Kubernetes Operator: Agent Fleet Controller
 
-Status: DRAFT, 2026-12-07. Add-on to the agent-governance product (private repo `yansigit/agent-governance`). It is the in-cluster executor for the WP6 progressive-delivery design (Branch plan §6b): the control plane decides rollout policy, the operator executes it inside the cluster.
+Status: DRAFT, 2026-12-07. Add-on to the agent-governance product (private repo `SYLoop/agent-governance`). It is the in-cluster executor for the WP6 progressive-delivery design (Branch plan §6b): the control plane decides rollout policy, the operator executes it inside the cluster.
 
 ## Goal
 
