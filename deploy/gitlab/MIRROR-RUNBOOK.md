@@ -32,3 +32,17 @@ git push gitlab wp1d-gitlab-ci
 10. Check the project's CI/CD minute quota before repeating the pipeline. `install-e2e`, `e2e`, `live-rig`, and `user-journeys` each have a 45 minute ceiling.
 
 Do not add AWS credentials for this pipeline. `iac` does not apply and does not plan against AWS.
+
+## Self-hosted Docker runner (measured 2026-12-11)
+
+A self-hosted runner with the Docker executor needs two settings for the jobs
+that start their own dockerd (install-e2e, perf-smoke, user-journeys,
+image-push):
+
+- `privileged = true`, as on GitLab.com shared runners.
+- `volumes = ["/cache", "/var/lib/docker"]`. Without a volume there, the
+  in-job dockerd puts overlayfs on top of the job container's own overlayfs,
+  and image builds fail with `failed to mount ... fstype: overlay`.
+
+A privileged job has root on the runner host. Run it only for a private,
+locked project, and remove the runner when the run is done.
