@@ -63,13 +63,13 @@ resource "aws_db_instance" "this" {
   vpc_security_group_ids                = [var.security_group_id]
   multi_az                              = var.multi_az
   publicly_accessible                   = false
-  deletion_protection                   = true
+  deletion_protection                   = !var.ephemeral
   backup_retention_period               = var.backup_retention_days
   backup_window                         = "03:00-04:00"
   maintenance_window                    = "sun:04:00-sun:05:00"
   copy_tags_to_snapshot                 = true
-  skip_final_snapshot                   = false
-  final_snapshot_identifier             = "${var.name_prefix}-postgres-final"
+  skip_final_snapshot                   = var.ephemeral
+  final_snapshot_identifier             = var.ephemeral ? null : "${var.name_prefix}-postgres-final"
   auto_minor_version_upgrade            = true
   iam_database_authentication_enabled   = true
   performance_insights_enabled          = true
@@ -87,7 +87,7 @@ resource "aws_secretsmanager_secret" "app" {
   name                    = "${var.name_prefix}/postgres-app"
   description             = "Password for the governance_app role. The role is created by the WP1b SQL step."
   kms_key_id              = var.kms_key_arn
-  recovery_window_in_days = 30
+  recovery_window_in_days = var.ephemeral ? 0 : 30
   tags                    = merge(var.tags, { Name = "${var.name_prefix}-postgres-app" })
 }
 

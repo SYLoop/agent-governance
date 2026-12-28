@@ -1,6 +1,6 @@
 resource "aws_kms_key" "this" {
   description             = "Encrypts ${var.name_prefix} OpenTofu state."
-  deletion_window_in_days = 30
+  deletion_window_in_days = var.ephemeral ? 7 : 30
   enable_key_rotation     = true
   tags                    = merge(var.tags, { Name = "${var.name_prefix}-state" })
 }
@@ -11,13 +11,15 @@ resource "aws_kms_alias" "this" {
 }
 
 resource "aws_s3_bucket" "state" {
-  bucket = var.bucket_name
-  tags   = merge(var.tags, { Name = var.bucket_name })
+  bucket        = var.bucket_name
+  force_destroy = var.ephemeral
+  tags          = merge(var.tags, { Name = var.bucket_name })
 }
 
 resource "aws_s3_bucket" "logs" {
-  bucket = "${var.bucket_name}-logs"
-  tags   = merge(var.tags, { Name = "${var.bucket_name}-logs" })
+  bucket        = "${var.bucket_name}-logs"
+  force_destroy = var.ephemeral
+  tags          = merge(var.tags, { Name = "${var.bucket_name}-logs" })
 }
 
 resource "aws_s3_bucket_ownership_controls" "state" {
@@ -206,7 +208,7 @@ resource "aws_dynamodb_table" "lock" {
     enabled = true
   }
 
-  deletion_protection_enabled = true
+  deletion_protection_enabled = !var.ephemeral
 
   tags = merge(var.tags, { Name = var.lock_table_name })
 }

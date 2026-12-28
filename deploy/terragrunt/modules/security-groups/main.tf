@@ -1,11 +1,11 @@
+# Security groups carry no inline ingress/egress blocks. Rules are the
+# standalone aws_vpc_security_group_*_rule resources below; an inline
+# "ingress = []" makes the provider delete those on every later apply.
 resource "aws_security_group" "postgres" {
   name        = "${var.name_prefix}-postgres"
   description = "PostgreSQL for the control plane."
   vpc_id      = var.vpc_id
   tags        = merge(var.tags, { Name = "${var.name_prefix}-postgres" })
-
-  ingress = []
-  egress  = []
 }
 
 resource "aws_security_group" "redis" {
@@ -13,9 +13,6 @@ resource "aws_security_group" "redis" {
   description = "Redis for the control plane."
   vpc_id      = var.vpc_id
   tags        = merge(var.tags, { Name = "${var.name_prefix}-redis" })
-
-  ingress = []
-  egress  = []
 }
 
 resource "aws_security_group" "control_plane" {
@@ -23,9 +20,6 @@ resource "aws_security_group" "control_plane" {
   description = "API, gateway, and console tasks."
   vpc_id      = var.vpc_id
   tags        = merge(var.tags, { Name = "${var.name_prefix}-control-plane" })
-
-  ingress = []
-  egress  = []
 }
 
 resource "aws_security_group" "alb" {
@@ -33,9 +27,6 @@ resource "aws_security_group" "alb" {
   description = "Load balancer in front of the control plane. WP1b attaches the controller."
   vpc_id      = var.vpc_id
   tags        = merge(var.tags, { Name = "${var.name_prefix}-alb" })
-
-  ingress = []
-  egress  = []
 }
 
 resource "aws_vpc_security_group_ingress_rule" "postgres" {
@@ -146,4 +137,24 @@ resource "aws_vpc_security_group_egress_rule" "alb_gateway" {
   from_port                    = 8443
   to_port                      = 8443
   referenced_security_group_id = aws_security_group.control_plane.id
+}
+
+resource "aws_vpc_security_group_ingress_rule" "postgres_clients" {
+  for_each                     = toset(var.data_client_security_group_ids)
+  security_group_id            = aws_security_group.postgres.id
+  description                  = "PostgreSQL from an extra client group"
+  ip_protocol                  = "tcp"
+  from_port                    = 5432
+  to_port                      = 5432
+  referenced_security_group_id = each.key
+}
+
+resource "aws_vpc_security_group_ingress_rule" "redis_clients" {
+  for_each                     = toset(var.data_client_security_group_ids)
+  security_group_id            = aws_security_group.redis.id
+  description                  = "Redis from an extra client group"
+  ip_protocol                  = "tcp"
+  from_port                    = 6379
+  to_port                      = 6379
+  referenced_security_group_id = each.key
 }

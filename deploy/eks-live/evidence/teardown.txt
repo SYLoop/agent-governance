@@ -1,0 +1,50 @@
+== sweep 2026-12-11T20:04:09Z region ca-central-1
+-- tagged purpose=experience-build-2026-12-11:
+arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-008daa0663a8cc85c	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-00b27efb433435336	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-0de2f68e5f31806ee	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-06b1090e248020276	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-04d6388682b6123e2	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-0abb7766877b0fc80	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-013e7defa38abf034	arn:aws:ec2:ca-central-1:<acct>:volume/vol-07e36c5ba65afdd04	arn:aws:ec2:ca-central-1:<acct>:vpc-flow-log/fl-0022bae8303855ac1	arn:aws:kms:ca-central-1:<acct>:key/baa7c156-3550-4d82-a0d2-9fc80524ec50	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-093b7cbb3471f3a39	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-034a3f852745ea777	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-0fb07896254d04276	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-0c5ed91e257cb22ad	arn:aws:ec2:ca-central-1:<acct>:vpc-endpoint/vpce-0b86806769bbd89d0	arn:aws:ec2:ca-central-1:<acct>:vpc-endpoint/vpce-091d47e469be227af	arn:aws:ec2:ca-central-1:<acct>:vpc-endpoint/vpce-01a800ae9a2ce2154	arn:aws:kms:ca-central-1:<acct>:key/01624188-f9b3-44a7-9218-2c4812e520a8	arn:aws:ec2:ca-central-1:<acct>:vpc-endpoint/vpce-0bedd2c3772a50e68	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-0701b7ea61039e7ba	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-0cd1063482f000eaf	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-0e069573e28d0f583	arn:aws:ec2:ca-central-1:<acct>:subnet/subnet-0c872636396e2dd59	arn:aws:ec2:ca-central-1:<acct>:natgateway/nat-09ee3bd34394671d2	arn:aws:ec2:ca-central-1:<acct>:security-group/sg-07f43d61b7f0095ce	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-05ac41ebcf89fe057	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-01439d4f4ed82e784	arn:aws:ec2:ca-central-1:<acct>:vpc-endpoint/vpce-05265802dd6994e46	arn:aws:ec2:ca-central-1:<acct>:vpc-endpoint/vpce-0dc08696dc1e7354d	arn:aws:ec2:ca-central-1:<acct>:vpc-endpoint/vpce-0154ea491d962c4a5	arn:aws:ec2:ca-central-1:<acct>:volume/vol-0a19d77398a5e5345
+-- tagged Product=agent-governance:
+arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-008daa0663a8cc85c	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-00b27efb433435336	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-0de2f68e5f31806ee	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-06b1090e248020276	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-04d6388682b6123e2	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-0abb7766877b0fc80	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-013e7defa38abf034	arn:aws:ec2:ca-central-1:<acct>:volume/vol-07e36c5ba65afdd04	arn:aws:ec2:ca-central-1:<acct>:vpc-flow-log/fl-0022bae8303855ac1	arn:aws:kms:ca-central-1:<acct>:key/baa7c156-3550-4d82-a0d2-9fc80524ec50	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-093b7cbb3471f3a39	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-034a3f852745ea777	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-0fb07896254d04276	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-0c5ed91e257cb22ad	arn:aws:ec2:ca-central-1:<acct>:vpc-endpoint/vpce-0b86806769bbd89d0	arn:aws:ec2:ca-central-1:<acct>:vpc-endpoint/vpce-091d47e469be227af	arn:aws:ec2:ca-central-1:<acct>:vpc-endpoint/vpce-01a800ae9a2ce2154	arn:aws:kms:ca-central-1:<acct>:key/01624188-f9b3-44a7-9218-2c4812e520a8	arn:aws:ec2:ca-central-1:<acct>:vpc-endpoint/vpce-0bedd2c3772a50e68	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-0701b7ea61039e7ba	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-0cd1063482f000eaf	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-0e069573e28d0f583	arn:aws:ec2:ca-central-1:<acct>:subnet/subnet-0c872636396e2dd59	arn:aws:ec2:ca-central-1:<acct>:natgateway/nat-09ee3bd34394671d2	arn:aws:ec2:ca-central-1:<acct>:security-group/sg-07f43d61b7f0095ce	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-05ac41ebcf89fe057	arn:aws:ec2:ca-central-1:<acct>:security-group-rule/sgr-01439d4f4ed82e784	arn:aws:ec2:ca-central-1:<acct>:vpc-endpoint/vpce-05265802dd6994e46	arn:aws:ec2:ca-central-1:<acct>:vpc-endpoint/vpce-0dc08696dc1e7354d	arn:aws:ec2:ca-central-1:<acct>:vpc-endpoint/vpce-0154ea491d962c4a5	arn:aws:ec2:ca-central-1:<acct>:volume/vol-0a19d77398a5e5345
+-- eks clusters:
+-- ec2 non-terminated in ag-dev/eks:
+-- volumes tagged purpose or kubernetes cluster:
+-- vpcs:
+vpc-0a0621ebecb91f31e	172.31.0.0/16	True
+vpc-0391ecfee6abc2582	10.42.0.0/16	False
+-- nat gateways (not deleted):
+-- elastic ips:
+-- load balancers:
+-- target groups:
+-- rds instances:
+-- rds snapshots (manual, ag-dev):
+-- elasticache:
+-- sns topics ag-dev:
+-- sqs queues ag-dev:
+None
+-- secrets ag-dev (incl. pending deletion):
+-- log groups ag-dev/eks:
+/aws/rds/instance/ag-dev-postgres/postgresql
+-- ecr repos:
+-- s3 buckets agov-lab:
+-- dynamodb tables agov-lab:
+-- iam roles ag-dev (global):
+-- iam policies ag-dev:
+-- oidc providers:
+-- kms keys created today (state):
+01624188-f9b3-44a7-9218-2c4812e520a8	CUSTOMER	PendingDeletion	2026-12-11T18:14:43.585000+00:00	2027-01-10T20:03:50.086000+00:00	Encrypts ag-tfstate OpenTofu state.
+baa7c156-3550-4d82-a0d2-9fc80524ec50	CUSTOMER	PendingDeletion	2026-12-11T18:17:51.729000+00:00	2026-12-18T20:01:37.551000+00:00	Encrypts ag-dev control-plane data.
+-- direct checks of ARNs still in the tagging index:
+vol-07e36c5ba65afdd04: 
+vol-07e36c5ba65afdd04: aws: [ERROR]: An error occurred (InvalidVolume.NotFound) when calling the DescribeVolumes operati
+vol-0a19d77398a5e5345: 
+vol-0a19d77398a5e5345: aws: [ERROR]: An error occurred (InvalidVolume.NotFound) when calling the DescribeVolumes operati
+
+aws: [ERROR]: An error occurred (InvalidVpcEndpointId.NotFound) when calling the DescribeVpcEndpoints operation: The Vpc Endpoint Id 'vpce-0
+
+aws: [ERROR]: An error occurred (InvalidSubnetID.NotFound) when calling the DescribeSubnets operation: The subnet ID 'su
+
+aws: [ERROR]: An error occurred (InvalidGroup.NotFound) when calling the DescribeSecurityGroups operation: The security 
+deleted
+-- delete RDS-created log group
+deleted
+-- shorten tfstate KMS key deletion window to 7 days
+arn:aws:kms:ca-central-1:<acct>:key/01624188-f9b3-44a7-9218-2c4812e520a8
+2026-12-18T20:05:12.681000+00:00

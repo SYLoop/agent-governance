@@ -33,3 +33,9 @@ variable "lock_table_name" {
     error_message = "lock_table_name must be a DynamoDB table name and must not contain an account id."
   }
 }
+
+variable "ephemeral" {
+  description = "Lab run that is destroyed the same day: no deletion protection, no final snapshot, shortest recovery windows. Never set for prod."
+  type        = bool
+  default     = false
+}

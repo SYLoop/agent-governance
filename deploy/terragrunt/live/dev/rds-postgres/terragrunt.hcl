@@ -46,4 +46,5 @@ inputs = {
   allocated_storage     = local.env.rds_allocated_storage
   backup_retention_days = local.env.backup_retention_days
   engine_version        = local.env.rds_engine_version
+  ephemeral             = local.env.ephemeral
 }

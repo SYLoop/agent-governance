@@ -93,3 +93,9 @@ variable "app_username" {
   type        = string
   default     = "governance_app"
 }
+
+variable "ephemeral" {
+  description = "Lab run that is destroyed the same day: no deletion protection, no final snapshot, shortest recovery windows. Never set for prod."
+  type        = bool
+  default     = false
+}
