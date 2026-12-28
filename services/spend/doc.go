@@ -6,7 +6,8 @@
 // (default 80%) the service emits a warning event. At 100% it places a hold.
 // Enforcement, built separately, calls Decide before a new agent action.
 //
-// Audit records leave through AuditEmitter. This package does not write the
-// hash-chained audit log. The ledger is in memory. Live provider accounting
-// is a later component.
+// Audit records leave through AuditEmitter. This package does not hash the
+// chain itself. NewWithStore persists the ledger and appends audit events in
+// one PostgreSQL transaction per mutation; New keeps the in-memory fallback
+// for tests and dev. Live provider accounting is a later component.
 package spend

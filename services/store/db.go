@@ -126,6 +126,12 @@ var visibleTables = map[string]struct{}{
 	"session_events":     {},
 	"enrolment_tokens":   {},
 	"endpoint_certs":     {},
+	"spend_budgets":      {},
+	"spend_ledger":       {},
+	"spend_periods":      {},
+	"spend_high_water":   {},
+	"spend_holds":        {},
+	"spend_overrides":    {},
 }
 
 // CountVisible runs SELECT count(*) with no tenant predicate.

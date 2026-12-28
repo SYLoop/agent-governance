@@ -3,5 +3,6 @@
 // Row level security is forced on the tables, so a query without a predicate
 // still cannot read another tenant. The audit log and policy versions are
 // append-only: triggers reject UPDATE and DELETE. Harness sessions, kill
-// switches, and redacted session events live in the same database.
+// switches, redacted session events, and the spend ledger live in the same
+// database.
 package store

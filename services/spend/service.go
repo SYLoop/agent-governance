@@ -173,12 +173,16 @@ type snapshot struct {
 	overrides map[string]storedOverride
 }
 
-// Service is an in-memory spend ledger. It is safe for concurrent use.
-// It implements contracts/spend.Recorder and Reader.
+// Service is a spend ledger. It is safe for concurrent use.
+// It implements contracts/spend.Recorder and Reader. Its maps hold the current
+// tenant snapshots; NewWithStore makes each mutation transactional against
+// PostgreSQL.
 type Service struct {
 	mu        sync.Mutex
 	table     Table
 	emit      AuditEmitter
+	backend   ledgerBackend
+	capture   *[]AuditEvent
 	budgets   map[string]storedBudget
 	usage     map[string]storedUsage
 	periods   map[string]map[int64]periodState
@@ -221,39 +225,45 @@ func (s *Service) CreateBudget(ctx context.Context, in NewBudget) (Budget, error
 	if err != nil {
 		return Budget{}, err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if stored.id == "" {
-		stored.id, err = newID()
-		if err != nil {
-			return Budget{}, err
+	var out Budget
+	err = s.withTenant(ctx, stored.tenant, func() error {
+		if stored.id == "" {
+			stored.id, err = newID()
+			if err != nil {
+				return err
+			}
 		}
-	}
-	if _, exists := s.budgets[stored.id]; exists {
-		return Budget{}, fmt.Errorf("%w: budget id %s", ErrConflict, stored.id)
-	}
-	snap := s.clone()
-	s.budgets[stored.id] = stored
-	event := AuditEvent{
-		TenantID: stored.tenant,
-		At:       time.Now().UTC(),
-		Actor:    auditActor,
-		Action:   ActionBudgetCreated,
-		Target:   stored.id,
-		Payload: map[string]string{
-			"budget_id":    stored.id,
-			"scope":        stored.scope,
-			"scope_id":     stored.scopeID,
-			"period":       stored.period,
-			"cap_usd":      FormatUSD(stored.cap),
-			"warn_percent": stored.warnText,
-		},
-	}
-	if err := s.emit.Emit(ctx, []AuditEvent{event}); err != nil {
-		s.restore(snap)
+		if _, exists := s.budgets[stored.id]; exists {
+			return fmt.Errorf("%w: budget id %s", ErrConflict, stored.id)
+		}
+		snap := s.clone()
+		s.budgets[stored.id] = stored
+		event := AuditEvent{
+			TenantID: stored.tenant,
+			At:       time.Now().UTC(),
+			Actor:    auditActor,
+			Action:   ActionBudgetCreated,
+			Target:   stored.id,
+			Payload: map[string]string{
+				"budget_id":    stored.id,
+				"scope":        stored.scope,
+				"scope_id":     stored.scopeID,
+				"period":       stored.period,
+				"cap_usd":      FormatUSD(stored.cap),
+				"warn_percent": stored.warnText,
+			},
+		}
+		if err := s.emitEvents(ctx, []AuditEvent{event}); err != nil {
+			s.restore(snap)
+			return err
+		}
+		out = budgetView(stored)
+		return nil
+	})
+	if err != nil {
 		return Budget{}, err
 	}
-	return budgetView(stored), nil
+	return out, nil
 }
 
 // BudgetPatch changes the cap on an existing budget. Scope, scope id, and
@@ -284,81 +294,108 @@ func (s *Service) UpdateBudget(ctx context.Context, id string, in BudgetPatch) (
 	if capMicros <= 0 {
 		return Budget{}, fmt.Errorf("%w: cap_usd must be positive", ErrValidation)
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	b, ok := s.budgets[id]
-	if !ok || b.tenant != in.TenantID {
-		return Budget{}, ErrNotFound
-	}
-	warnText := strings.TrimSpace(in.WarnPercent)
-	warnBPS := b.warnBPS
-	if warnText == "" {
-		warnText = b.warnText
-	} else {
-		warnBPS, err = parsePercentToBPS(warnText)
-		if err != nil {
-			return Budget{}, err
+	var out Budget
+	err = s.withTenant(ctx, in.TenantID, func() error {
+		b, ok := s.budgets[id]
+		if !ok || b.tenant != in.TenantID {
+			return ErrNotFound
 		}
-		if warnBPS <= 0 || warnBPS >= 10000 {
-			return Budget{}, fmt.Errorf("%w: warn_percent must be between 0 and 100", ErrValidation)
+		warnText := strings.TrimSpace(in.WarnPercent)
+		warnBPS := b.warnBPS
+		if warnText == "" {
+			warnText = b.warnText
+		} else {
+			var err error
+			warnBPS, err = parsePercentToBPS(warnText)
+			if err != nil {
+				return err
+			}
+			if warnBPS <= 0 || warnBPS >= 10000 {
+				return fmt.Errorf("%w: warn_percent must be between 0 and 100", ErrValidation)
+			}
+			warnText = formatPercent(warnBPS)
 		}
-		warnText = formatPercent(warnBPS)
-	}
-	snap := s.clone()
-	b.cap = capMicros
-	b.warnBPS = warnBPS
-	b.warnText = warnText
-	s.budgets[id] = b
-	event := AuditEvent{
-		TenantID: b.tenant,
-		At:       time.Now().UTC(),
-		Actor:    auditActor,
-		Action:   ActionBudgetUpdated,
-		Target:   b.id,
-		Payload: map[string]string{
-			"budget_id":    b.id,
-			"scope":        b.scope,
-			"scope_id":     b.scopeID,
-			"period":       b.period,
-			"cap_usd":      FormatUSD(b.cap),
-			"warn_percent": b.warnText,
-		},
-	}
-	if err := s.emit.Emit(ctx, []AuditEvent{event}); err != nil {
-		s.restore(snap)
+		snap := s.clone()
+		b.cap = capMicros
+		b.warnBPS = warnBPS
+		b.warnText = warnText
+		s.budgets[id] = b
+		event := AuditEvent{
+			TenantID: b.tenant,
+			At:       time.Now().UTC(),
+			Actor:    auditActor,
+			Action:   ActionBudgetUpdated,
+			Target:   b.id,
+			Payload: map[string]string{
+				"budget_id":    b.id,
+				"scope":        b.scope,
+				"scope_id":     b.scopeID,
+				"period":       b.period,
+				"cap_usd":      FormatUSD(b.cap),
+				"warn_percent": b.warnText,
+			},
+		}
+		if err := s.emitEvents(ctx, []AuditEvent{event}); err != nil {
+			s.restore(snap)
+			return err
+		}
+		out = budgetView(b)
+		return nil
+	})
+	if err != nil {
 		return Budget{}, err
 	}
-	return budgetView(b), nil
+	return out, nil
 }
 
 // GetBudget returns one budget. A non-empty tenantID that does not own it
 // is reported as not found.
-func (s *Service) GetBudget(_ context.Context, tenantID, id string) (Budget, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	b, ok := s.budgets[id]
-	if !ok || (tenantID != "" && b.tenant != tenantID) {
-		return Budget{}, ErrNotFound
+func (s *Service) GetBudget(ctx context.Context, tenantID, id string) (Budget, error) {
+	if tenantID == "" {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		b, ok := s.budgets[id]
+		if !ok {
+			return Budget{}, ErrNotFound
+		}
+		return budgetView(b), nil
 	}
-	return budgetView(b), nil
+	var out Budget
+	err := s.withTenant(ctx, tenantID, func() error {
+		b, ok := s.budgets[id]
+		if !ok || b.tenant != tenantID {
+			return ErrNotFound
+		}
+		out = budgetView(b)
+		return nil
+	})
+	if err != nil {
+		return Budget{}, err
+	}
+	return out, nil
 }
 
 // ListBudgets returns the tenant's budgets in id order.
-func (s *Service) ListBudgets(_ context.Context, tenantID string) ([]Budget, error) {
+func (s *Service) ListBudgets(ctx context.Context, tenantID string) ([]Budget, error) {
 	if strings.TrimSpace(tenantID) == "" {
 		return nil, fmt.Errorf("%w: tenant_id is required", ErrValidation)
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	out := make([]Budget, 0)
-	for _, b := range s.budgets {
-		if b.tenant == tenantID {
-			out = append(out, budgetView(b))
+	var out []Budget
+	err := s.withTenant(ctx, tenantID, func() error {
+		out = make([]Budget, 0)
+		for _, b := range s.budgets {
+			if b.tenant == tenantID {
+				out = append(out, budgetView(b))
+			}
 		}
-	}
-	slices.SortFunc(out, func(a, b Budget) int {
-		return strings.Compare(a.ID, b.ID)
+		slices.SortFunc(out, func(a, b Budget) int {
+			return strings.Compare(a.ID, b.ID)
+		})
+		return nil
 	})
+	if err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 
@@ -374,9 +411,12 @@ func (s *Service) Ingest(ctx context.Context, ev contract.UsageEvent) (IngestRes
 		span.RecordError(err)
 		return IngestResult{}, err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	got, err := s.ingestLocked(ctx, ev, 0, false)
+	var got IngestResult
+	err = s.withTenant(ctx, ev.TenantID, func() error {
+		var err error
+		got, err = s.ingestLocked(ctx, ev, 0, false)
+		return err
+	})
 	if err != nil {
 		span.RecordError(err)
 		return IngestResult{}, err
@@ -396,10 +436,10 @@ func (s *Service) Record(ctx context.Context, ev contract.Event) error {
 	if err != nil {
 		return err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	_, err = s.ingestLocked(ctx, usage, preset, usePreset)
-	return err
+	return s.withTenant(ctx, usage.TenantID, func() error {
+		_, err := s.ingestLocked(ctx, usage, preset, usePreset)
+		return err
+	})
 }
 
 // Status implements contracts/spend.Reader for the UTC period that contains
@@ -415,51 +455,55 @@ func (s *Service) Status(ctx context.Context, tenantID, scope, scopeID, period s
 	if _, _, err := PeriodWindow(period, now); err != nil {
 		return contract.Status{}, err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	var (
-		found  bool
-		best   contract.Status
-		bestID string
-		rank   = -1
-	)
-	for _, b := range s.budgets {
-		if b.tenant != tenantID || b.scope != scope || b.scopeID != scopeID || b.period != period {
-			continue
+	var best contract.Status
+	err := s.withTenant(ctx, tenantID, func() error {
+		var (
+			found  bool
+			bestID string
+			rank   = -1
+		)
+		for _, b := range s.budgets {
+			if b.tenant != tenantID || b.scope != scope || b.scopeID != scopeID || b.period != period {
+				continue
+			}
+			start, end, err := PeriodWindow(period, now)
+			if err != nil {
+				return err
+			}
+			spent, metered := s.spendMeta(b, start, end)
+			action, _ := classify(spent, b.cap, b.warnBPS, false)
+			state := contract.StateOK
+			switch action {
+			case contract.DecisionHold:
+				state = contract.StateHold
+			case contract.DecisionWarn:
+				state = contract.StateWarn
+			}
+			status := contract.Status{
+				Scope:    b.scope,
+				ScopeID:  b.scopeID,
+				Period:   b.period,
+				CapUSD:   FormatUSD(b.cap),
+				SpentUSD: FormatUSD(spent),
+				WarnPct:  int(b.warnBPS / 100),
+				State:    state,
+				Metered:  metered,
+			}
+			r := rankOfState(state)
+			if !found || r > rank || (r == rank && b.id < bestID) {
+				found = true
+				best = status
+				bestID = b.id
+				rank = r
+			}
 		}
-		start, end, err := PeriodWindow(period, now)
-		if err != nil {
-			return contract.Status{}, err
+		if !found {
+			return ErrNotFound
 		}
-		spent, metered := s.spendMeta(b, start, end)
-		action, _ := classify(spent, b.cap, b.warnBPS, false)
-		state := contract.StateOK
-		switch action {
-		case contract.DecisionHold:
-			state = contract.StateHold
-		case contract.DecisionWarn:
-			state = contract.StateWarn
-		}
-		status := contract.Status{
-			Scope:    b.scope,
-			ScopeID:  b.scopeID,
-			Period:   b.period,
-			CapUSD:   FormatUSD(b.cap),
-			SpentUSD: FormatUSD(spent),
-			WarnPct:  int(b.warnBPS / 100),
-			State:    state,
-			Metered:  metered,
-		}
-		r := rankOfState(state)
-		if !found || r > rank || (r == rank && b.id < bestID) {
-			found = true
-			best = status
-			bestID = b.id
-			rank = r
-		}
-	}
-	if !found {
-		return contract.Status{}, ErrNotFound
+		return nil
+	})
+	if err != nil {
+		return contract.Status{}, err
 	}
 	return best, nil
 }
@@ -491,7 +535,7 @@ func (s *Service) ingestLocked(ctx context.Context, ev contract.UsageEvent, pres
 		s.restore(snap)
 		return IngestResult{}, err
 	}
-	if err := s.emit.Emit(ctx, events); err != nil {
+	if err := s.emitEvents(ctx, events); err != nil {
 		s.restore(snap)
 		return IngestResult{}, err
 	}
@@ -607,21 +651,28 @@ func (s *Service) Decide(ctx context.Context, q contract.DecisionQuery) (contrac
 		SessionID:  q.SessionID,
 		OccurredAt: q.At,
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	snap := s.clone()
-	events, err := s.observe(probe, false)
+	var d contract.Decision
+	err := s.withTenant(ctx, q.TenantID, func() error {
+		snap := s.clone()
+		events, err := s.observe(probe, false)
+		if err != nil {
+			s.restore(snap)
+			return err
+		}
+		if len(events) > 0 {
+			if err := s.emitEvents(ctx, events); err != nil {
+				s.restore(snap)
+				return err
+			}
+		}
+		d = s.decision(q, probe)
+		return nil
+	})
 	if err != nil {
-		s.restore(snap)
+		span.RecordError(err)
+		observability.RecordSpendDecision(ctx, "error")
 		return contract.Decision{}, err
 	}
-	if len(events) > 0 {
-		if err := s.emit.Emit(ctx, events); err != nil {
-			s.restore(snap)
-			return contract.Decision{}, err
-		}
-	}
-	d := s.decision(q, probe)
 	span.SetAttributes(attribute.String("spend.action", string(d.Action)))
 	observability.RecordSpendDecision(ctx, string(d.Action))
 	observability.Info(ctx, "spend decision", "action", string(d.Action))
@@ -640,62 +691,69 @@ func (s *Service) GrantOverride(ctx context.Context, in NewOverride) (Override, 
 	if in.At.IsZero() {
 		return Override{}, fmt.Errorf("%w: at is required", ErrValidation)
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	b, ok := s.budgets[in.BudgetID]
-	if !ok || b.tenant != in.TenantID {
-		return Override{}, ErrNotFound
-	}
-	start, end, err := PeriodWindow(b.period, in.At)
+	var out Override
+	err := s.withTenant(ctx, in.TenantID, func() error {
+		b, ok := s.budgets[in.BudgetID]
+		if !ok || b.tenant != in.TenantID {
+			return ErrNotFound
+		}
+		start, end, err := PeriodWindow(b.period, in.At)
+		if err != nil {
+			return err
+		}
+		key := overrideKey(b.id, start)
+		if prev, exists := s.overrides[key]; exists {
+			out = overrideView(prev)
+			return nil
+		}
+		id := in.ID
+		if id == "" {
+			id, err = newID()
+			if err != nil {
+				return err
+			}
+		}
+		ov := storedOverride{
+			id:        id,
+			tenantID:  b.tenant,
+			budgetID:  b.id,
+			start:     start,
+			end:       end,
+			grantedBy: in.GrantedBy,
+			note:      in.Note,
+			grantedAt: in.At.UTC(),
+		}
+		snap := s.clone()
+		s.overrides[key] = ov
+		event := AuditEvent{
+			TenantID: b.tenant,
+			At:       ov.grantedAt,
+			Actor:    in.GrantedBy,
+			Action:   ActionOverrideGranted,
+			Target:   ov.id,
+			Payload: map[string]string{
+				"override_id":  ov.id,
+				"budget_id":    b.id,
+				"period_start": start.Format(time.RFC3339Nano),
+				"period_end":   end.Format(time.RFC3339Nano),
+				"granted_by":   in.GrantedBy,
+			},
+		}
+		if err := s.emitEvents(ctx, []AuditEvent{event}); err != nil {
+			s.restore(snap)
+			return err
+		}
+		out = overrideView(ov)
+		return nil
+	})
 	if err != nil {
 		return Override{}, err
 	}
-	key := overrideKey(b.id, start)
-	if prev, exists := s.overrides[key]; exists {
-		return overrideView(prev), nil
-	}
-	id := in.ID
-	if id == "" {
-		id, err = newID()
-		if err != nil {
-			return Override{}, err
-		}
-	}
-	ov := storedOverride{
-		id:        id,
-		tenantID:  b.tenant,
-		budgetID:  b.id,
-		start:     start,
-		end:       end,
-		grantedBy: in.GrantedBy,
-		note:      in.Note,
-		grantedAt: in.At.UTC(),
-	}
-	snap := s.clone()
-	s.overrides[key] = ov
-	event := AuditEvent{
-		TenantID: b.tenant,
-		At:       ov.grantedAt,
-		Actor:    in.GrantedBy,
-		Action:   ActionOverrideGranted,
-		Target:   ov.id,
-		Payload: map[string]string{
-			"override_id":  ov.id,
-			"budget_id":    b.id,
-			"period_start": start.Format(time.RFC3339Nano),
-			"period_end":   end.Format(time.RFC3339Nano),
-			"granted_by":   in.GrantedBy,
-		},
-	}
-	if err := s.emit.Emit(ctx, []AuditEvent{event}); err != nil {
-		s.restore(snap)
-		return Override{}, err
-	}
-	return overrideView(ov), nil
+	return out, nil
 }
 
 // Rollup sums usage for one tenant in [From, To).
-func (s *Service) Rollup(_ context.Context, q RollupQuery) ([]RollupRow, error) {
+func (s *Service) Rollup(ctx context.Context, q RollupQuery) ([]RollupRow, error) {
 	if strings.TrimSpace(q.TenantID) == "" {
 		return nil, fmt.Errorf("%w: tenant_id is required", ErrValidation)
 	}
@@ -705,59 +763,64 @@ func (s *Service) Rollup(_ context.Context, q RollupQuery) ([]RollupRow, error) 
 	if _, err := groupKey(q.Group, contract.UsageEvent{}); err != nil {
 		return nil, err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	acc := map[string]*rollupAcc{}
-	for _, rec := range s.usage {
-		if rec.ev.TenantID != q.TenantID {
-			continue
+	var out []RollupRow
+	err := s.withTenant(ctx, q.TenantID, func() error {
+		acc := map[string]*rollupAcc{}
+		for _, rec := range s.usage {
+			if rec.ev.TenantID != q.TenantID {
+				continue
+			}
+			if rec.ev.OccurredAt.Before(q.From) || !rec.ev.OccurredAt.Before(q.To) {
+				continue
+			}
+			key, err := groupKey(q.Group, rec.ev)
+			if err != nil {
+				return err
+			}
+			row := acc[key]
+			if row == nil {
+				row = &rollupAcc{}
+				acc[key] = row
+			}
+			row.input += rec.ev.InputTokens
+			row.output += rec.ev.OutputTokens
+			row.cache += rec.ev.CacheTokens
+			if rec.priced {
+				row.cost += rec.cost
+				row.apiEvents++
+			}
+			if rec.unmetered {
+				row.unmeteredEvents++
+				row.unmeteredIn += rec.ev.InputTokens
+				row.unmeteredOut += rec.ev.OutputTokens
+				row.unmeteredCache += rec.ev.CacheTokens
+			}
 		}
-		if rec.ev.OccurredAt.Before(q.From) || !rec.ev.OccurredAt.Before(q.To) {
-			continue
+		keys := make([]string, 0, len(acc))
+		for key := range acc {
+			keys = append(keys, key)
 		}
-		key, err := groupKey(q.Group, rec.ev)
-		if err != nil {
-			return nil, err
+		slices.Sort(keys)
+		out = make([]RollupRow, 0, len(keys))
+		for _, key := range keys {
+			row := acc[key]
+			out = append(out, RollupRow{
+				Key:                   key,
+				InputTokens:           row.input,
+				OutputTokens:          row.output,
+				CacheTokens:           row.cache,
+				CostUSD:               FormatUSD(row.cost),
+				APIKeyEvents:          row.apiEvents,
+				UnmeteredEvents:       row.unmeteredEvents,
+				UnmeteredInputTokens:  row.unmeteredIn,
+				UnmeteredOutputTokens: row.unmeteredOut,
+				UnmeteredCacheTokens:  row.unmeteredCache,
+			})
 		}
-		row := acc[key]
-		if row == nil {
-			row = &rollupAcc{}
-			acc[key] = row
-		}
-		row.input += rec.ev.InputTokens
-		row.output += rec.ev.OutputTokens
-		row.cache += rec.ev.CacheTokens
-		if rec.priced {
-			row.cost += rec.cost
-			row.apiEvents++
-		}
-		if rec.unmetered {
-			row.unmeteredEvents++
-			row.unmeteredIn += rec.ev.InputTokens
-			row.unmeteredOut += rec.ev.OutputTokens
-			row.unmeteredCache += rec.ev.CacheTokens
-		}
-	}
-	keys := make([]string, 0, len(acc))
-	for key := range acc {
-		keys = append(keys, key)
-	}
-	slices.Sort(keys)
-	out := make([]RollupRow, 0, len(keys))
-	for _, key := range keys {
-		row := acc[key]
-		out = append(out, RollupRow{
-			Key:                   key,
-			InputTokens:           row.input,
-			OutputTokens:          row.output,
-			CacheTokens:           row.cache,
-			CostUSD:               FormatUSD(row.cost),
-			APIKeyEvents:          row.apiEvents,
-			UnmeteredEvents:       row.unmeteredEvents,
-			UnmeteredInputTokens:  row.unmeteredIn,
-			UnmeteredOutputTokens: row.unmeteredOut,
-			UnmeteredCacheTokens:  row.unmeteredCache,
-		})
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	return out, nil
 }

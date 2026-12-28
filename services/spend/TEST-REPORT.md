@@ -66,6 +66,15 @@ Threshold and ledger cases inside `services/spend` (all passed):
 
 `TestRecordAppendsHashChainedAudit` is `//go:build integration`. It uses PostgreSQL 16, `store.PrepareAppRole`, `CreateTenant`, and `CreateUser`, then `WriterEmitter` over `*store.DB`. One metered `Record` at the cap writes `spend.budget_created`, `spend.usage_recorded`, `spend.budget_warning`, and `spend.budget_hold` once each. `VerifyAudit` accepts the chain. The other tenant's chain does not contain the usage event. A repeated `Record` does not append a second usage row. `make integration` exited 0, including this test (`services/spend` 0.076s) and the control-plane store tests (`services/store` 0.126s, `services/api` 0.275s).
 
+## Postgres persistence tests
+
+`//go:build integration` in `services/spend/store_integration_test.go` and `services/api/spend_integration_test.go`, using the existing `store.PrepareAppRole`, `store.Open`, and `store.Truncate` testdb pattern:
+
+- `TestPersistentLedgerSurvivesRestart`: creates a budget and usage on one `spend.NewWithStore` instance, constructs new instances against the same database, and checks warning/hold/override/rollover state, duplicate detection, rollups, budget listing, and hash-chain audit counts survive restart.
+- `TestPersistentLedgerBudgetUpdateSurvivesRestart`: `UpdateBudget` persists the cap and warning percent, and cross-tenant lookup returns not found.
+- `TestPersistentLedgerConcurrencyAcrossInstances`: two service instances ingest 30 unique events plus 30 copies of one duplicate concurrently; totals, warning-once, usage audit rows, and `VerifyAudit` hold under the tenant transaction lock.
+- `TestMountedSpendLedgerPersistsAcrossRestart` in `services/api`: mounts `spend.Handler` on the control-plane server, writes a budget and usage, then a fresh server and service read the same budget and still hold at the cap.
+
 ## End-to-end tests
 
 None. Nothing here enrols an endpoint, runs a coding agent, or opens the console. `Decide` is not wired to a harness hook.
