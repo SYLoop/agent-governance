@@ -25,7 +25,8 @@ import (
 // bootstrap and does not take a tenant header.
 // CAFile, when set, is the gateway CA certificate served at GET /v1/ca.
 // Spend, when set, is the component 6 JSON API (budgets, usage, decisions).
-// The handler is in-memory in this process. The same handler is what a
+// The control-plane binary mounts a PostgreSQL-backed ledger; the handler
+// keeps an in-memory fallback for tests and dev. The same handler is what a
 // spend process serves on its own port, including PATCH /v1/budgets/{id}.
 // GET /healthz stays the control-plane check; the spend process serves its
 // own. A nil Spend leaves these routes unregistered.

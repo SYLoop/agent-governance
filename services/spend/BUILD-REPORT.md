@@ -7,7 +7,7 @@ Commit: branch `wp05-spend-tracking`, rebased onto main after PRs #3 and #4. Hea
 
 ## What was built
 
-An in-memory spend ledger and a small shared contract.
+A spend ledger with PostgreSQL persistence and an in-memory fallback, plus a small shared contract.
 
 `contracts/spend` keeps the control-plane interfaces from main (`Event`, `Recorder`, `Reader`, `Status`, states `ok` / `warn` / `hold`) and the decision vocabulary (`allow`, `warn`, `hold`, reasons `no_budget`, `under_warn`, `warn_threshold`, `cap_reached`, `override`). `services/spend.Service` implements `Recorder` and `Reader`.
 
@@ -26,8 +26,9 @@ An in-memory spend ledger and a small shared contract.
 - Audit-style events go out through `AuditEmitter`. `WriterEmitter` implements that by calling `contracts/audit.Writer.Append` once per event. `*store.DB` is that writer, so a recorded usage event is appended to the tenant's hash chain. This package still does not hash the chain itself.
 - `Record` accepts the control-plane `Event`. The same payload is stored once. A priced `AmountUSD` is used as given. A metered event with an empty amount is priced from the table. An unmetered event must leave the amount empty. A harness family (`cursor` → `grok`) is canonicalized; any other harness instance id is stored as given. `Status` reads the cap for the UTC period that contains the current time.
 - `Handler` exposes `POST /v1/usage`, `POST /v1/budgets`, `GET /v1/budgets`, `GET /v1/budgets/{id}`, `PATCH /v1/budgets/{id}`, `POST /v1/decisions`, `GET /v1/rollups`, `POST /v1/overrides`, and `GET /healthz`. `PATCH` changes the cap and the warning percent of a budget the caller already created. Scope, period, and scope id stay as they were. The next `Decide` uses the new cap. `GET /healthz` is the process check for the `spend` command in `cmd/spend`.
+- `NewWithStore` persists budgets, usage events (`spend_ledger`), period warning/hold marks, high-water marks, holds, and overrides in PostgreSQL via `services/store`. Every mutation reloads the tenant state under a tenant advisory lock and commits the ledger diff and the hash-chained audit events in one transaction. `New` keeps the in-memory ledger for tests and dev. `services/api/cmd/controlplane` uses `NewWithStore` with its database; `cmd/spend` keeps the in-memory fallback.
 
-No code was added under `services/api`, `services/audit`, `services/policy`, `services/gateway`, or `endpoint/agent`.
+The original component added no code under `services/api`, `services/audit`, `services/policy`, `services/gateway`, or `endpoint/agent`. The PostgreSQL persistence follow-up wires `services/api/cmd/controlplane` to `NewWithStore` and adds the API persistence integration test.
 
 ## Commands
 
@@ -55,8 +56,9 @@ After the rebase onto main (endpoint inventory and control-plane core), `make ci
 ## Evidence
 
 - `contracts/spend/usage.go`, `contracts/spend/decision.go`
-- `services/spend/service.go`, `services/spend/pricing.go`, `services/spend/handler.go`, `services/spend/pricing.example.json`
-- `services/spend/service_test.go`, `services/spend/integration_test.go`, `services/spend/pricing_test.go`, `services/spend/period_test.go`
+- `services/spend/service.go`, `services/spend/persistence.go`, `services/spend/pricing.go`, `services/spend/handler.go`, `services/spend/pricing.example.json`
+- `services/store/schema.sql` (`spend_budgets`, `spend_ledger`, `spend_periods`, `spend_high_water`, `spend_holds`, `spend_overrides`), `services/store/spend_store.go`
+- `services/spend/service_test.go`, `services/spend/integration_test.go`, `services/spend/store_integration_test.go`, `services/spend/pricing_test.go`, `services/spend/period_test.go`, `services/api/spend_integration_test.go`
 - `go.work` lists `./contracts/spend`, `./services/spend`, and the control-plane modules from main (`./services/store`, `./contracts/audit`, `./contracts/registry`, and the rest).
 - Local `make ci` exit 0 after the rebase. `services/spend` unit tests `ok` in 0.026s. golangci-lint `0 issues` in every module.
 - Local `make integration` exit 0. `services/spend` `ok` in 0.076s, including `TestRecordAppendsHashChainedAudit`.
@@ -65,20 +67,20 @@ After the rebase onto main (endpoint inventory and control-plane core), `make ci
 
 ## Honest negatives
 
-- The ledger is a process-local map. There is no PostgreSQL `spend_ledger`, no restart survival, and summation scans every event. That is not the fleet-scale store in the product design.
+- The PostgreSQL path is a tenant snapshot cache: each operation loads that tenant's rows into memory, computes the change, and writes the diff under a tenant lock. Summation and rollups still scan the tenant's events in Go; they are not SQL aggregates, and loading all tenant events per call is not the fleet-scale store in the product design. `New` remains in memory for tests and for the standalone `cmd/spend` process. In persistent mode, `GetBudget` with an empty `tenant_id` can only see tenants already loaded in this process because row level security requires a tenant context.
 - Live provider accounting is not in this component. No invoice, no Anthropic or OpenAI account, and no real price was fetched. Component 10 is where those live tests belong. The example table is illustrative.
 - USD math truncates toward zero below one micro-dollar. One cache token at $0.10 per million tokens costs 0 micros. The unit test locks that in.
 - Unmetered usage cannot trip a USD cap. A seat plan with a token blow-up stays `allow` until some other priced budget applies. The product design asks for that labeling; it is also a hole if someone expected a token cap.
 - The HTTP handler does not authenticate or authorize. It is an internal adapter for later wiring behind the admin API, not a public port.
 - `AuditEmitter` is not the hash-chained audit log. A sink that returns an error is treated as having retained nothing; a sink that persists part of the batch and then returns an error would disagree with the rollback.
-- `WriterEmitter` calls `Append` once per event. Each `*store.DB.Append` commits on its own. If a later event in the batch returns an error, earlier audit rows can already be on the chain while the ledger change is rolled back. The unit test locks that ledger rollback. It does not make the database append atomic.
+- `WriterEmitter` still calls `Append` once per event for the in-memory service, and each `*store.DB.Append` commits on its own; that legacy path is not atomic. `NewWithStore` commits the ledger diff and all audit events for the mutation in one PostgreSQL transaction, with rollback of the in-process maps if the commit fails.
 - `Emit` runs while the service lock is held. A sink that calls back into the service deadlocks.
 - `Status` uses `time.Now`, not the event clock. `Record` requires `at_unix_nano`.
-- Spend is still not a PostgreSQL table. The registry is not queried on ingest. A tenant id that is not a row in `tenants` fails only when the audit writer is `*store.DB`, because `audit_log.tenant_id` is a foreign key.
+- The registry is not queried on ingest. In the persistent path a tenant id that is not a row in `tenants` fails because the spend tables and `audit_log` have foreign keys to `tenants`.
 - `CreateBudget`'s audit timestamp uses `time.Now`. Accounting periods use the caller-supplied timestamp, not that clock.
-- The race detector was run before this rebase and was not re-run afterwards. CI does not pass `-race`.
+- `go test -race -count=1` in `services/spend` passes on the final tree, and the persistence integration tests also pass under `-race` against a local PostgreSQL 18 test database. CI does not pass `-race`.
 - `go test ./...` at the repository root still fails, as the scaffold report already says. Use `make test`.
-- Enforcement (blocking a harness action), the approvals queue, and endpoint telemetry ingestion are not built here. `Decide` and `GrantOverride` are the hooks those pieces call. The console calls this HTTP API for rollups and caps. On the installed control plane that handler is mounted in the API process, which is the ledger the console and the journeys share. `cmd/spend` serves the same handler when the ledger runs as its own process. The map is still in memory.
+- Enforcement (blocking a harness action), the approvals queue, and endpoint telemetry ingestion are not built here. `Decide` and `GrantOverride` are the hooks those pieces call. The console calls this HTTP API for rollups and caps. On the installed control plane that handler is mounted in the API process and persists in PostgreSQL, which is the ledger the console and the journeys share. `cmd/spend` serves the same handler when the ledger runs as its own process and still uses the in-memory fallback.
 
 ## Out of scope
 

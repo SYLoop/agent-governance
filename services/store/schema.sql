@@ -170,6 +170,86 @@ CREATE TABLE IF NOT EXISTS session_events (
 CREATE INDEX IF NOT EXISTS session_events_endpoint
     ON session_events (tenant_id, endpoint_id, received_at);
 
+CREATE TABLE IF NOT EXISTS spend_budgets (
+    id TEXT PRIMARY KEY,
+    tenant_id UUID NOT NULL REFERENCES tenants (id),
+    scope TEXT NOT NULL CHECK (scope IN ('tenant', 'team', 'user', 'endpoint', 'harness', 'model', 'repo', 'session')),
+    scope_id TEXT NOT NULL DEFAULT '',
+    period TEXT NOT NULL CHECK (period IN ('day', 'week', 'month')),
+    cap_micros BIGINT NOT NULL CHECK (cap_micros > 0),
+    warn_bps BIGINT NOT NULL CHECK (warn_bps > 0 AND warn_bps < 10000),
+    warn_text TEXT NOT NULL,
+    CHECK (id <> '')
+);
+
+CREATE INDEX IF NOT EXISTS spend_budgets_tenant
+    ON spend_budgets (tenant_id, scope, scope_id, period);
+
+CREATE TABLE IF NOT EXISTS spend_ledger (
+    tenant_id UUID NOT NULL REFERENCES tenants (id),
+    event_id TEXT NOT NULL,
+    team_id TEXT NOT NULL DEFAULT '',
+    user_id TEXT NOT NULL,
+    endpoint_id TEXT NOT NULL,
+    harness_id TEXT NOT NULL,
+    model TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+    repo TEXT NOT NULL DEFAULT '',
+    input_tokens BIGINT NOT NULL CHECK (input_tokens >= 0),
+    output_tokens BIGINT NOT NULL CHECK (output_tokens >= 0),
+    cache_tokens BIGINT NOT NULL CHECK (cache_tokens >= 0),
+    occurred_at TIMESTAMPTZ NOT NULL,
+    occurred_at_unix_nano BIGINT NOT NULL,
+    metering TEXT NOT NULL CHECK (metering IN ('api_key', 'unmetered')),
+    cost_micros BIGINT NOT NULL CHECK (cost_micros >= 0),
+    priced BOOLEAN NOT NULL,
+    unmetered BOOLEAN NOT NULL,
+    PRIMARY KEY (tenant_id, event_id),
+    CHECK (event_id <> '')
+);
+
+CREATE INDEX IF NOT EXISTS spend_ledger_tenant_occurred
+    ON spend_ledger (tenant_id, occurred_at_unix_nano);
+
+CREATE TABLE IF NOT EXISTS spend_periods (
+    tenant_id UUID NOT NULL REFERENCES tenants (id),
+    budget_id TEXT NOT NULL REFERENCES spend_budgets (id),
+    period_start_unix_nano BIGINT NOT NULL,
+    warned BOOLEAN NOT NULL DEFAULT false,
+    hold_id TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (tenant_id, budget_id, period_start_unix_nano)
+);
+
+CREATE TABLE IF NOT EXISTS spend_high_water (
+    tenant_id UUID NOT NULL REFERENCES tenants (id),
+    budget_id TEXT NOT NULL REFERENCES spend_budgets (id),
+    period_start_unix_nano BIGINT NOT NULL,
+    PRIMARY KEY (tenant_id, budget_id)
+);
+
+CREATE TABLE IF NOT EXISTS spend_holds (
+    id TEXT PRIMARY KEY,
+    tenant_id UUID NOT NULL REFERENCES tenants (id),
+    budget_id TEXT NOT NULL REFERENCES spend_budgets (id),
+    period_start_unix_nano BIGINT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS spend_holds_tenant
+    ON spend_holds (tenant_id, budget_id);
+
+CREATE TABLE IF NOT EXISTS spend_overrides (
+    tenant_id UUID NOT NULL REFERENCES tenants (id),
+    budget_id TEXT NOT NULL REFERENCES spend_budgets (id),
+    period_start_unix_nano BIGINT NOT NULL,
+    id TEXT NOT NULL,
+    period_end_unix_nano BIGINT NOT NULL,
+    granted_by TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    granted_at TIMESTAMPTZ NOT NULL,
+    granted_at_unix_nano BIGINT NOT NULL,
+    PRIMARY KEY (tenant_id, budget_id, period_start_unix_nano)
+);
+
 CREATE OR REPLACE FUNCTION governance_tenant_id() RETURNS uuid
 LANGUAGE sql STABLE AS $$
     SELECT NULLIF(current_setting('app.tenant_id', true), '')::uuid
@@ -192,6 +272,11 @@ CREATE TRIGGER policy_versions_immutable
     BEFORE UPDATE OR DELETE ON policy_versions
     FOR EACH ROW EXECUTE FUNCTION governance_reject_mutation();
 
+DROP TRIGGER IF EXISTS spend_ledger_append_only ON spend_ledger;
+CREATE TRIGGER spend_ledger_append_only
+    BEFORE UPDATE OR DELETE ON spend_ledger
+    FOR EACH ROW EXECUTE FUNCTION governance_reject_mutation();
+
 DO $$
 DECLARE
     t text;
@@ -199,7 +284,9 @@ BEGIN
     FOREACH t IN ARRAY ARRAY[
         'tenants', 'users', 'endpoints', 'harness_instances', 'policies',
         'policy_versions', 'policy_assignments', 'policy_pushes', 'audit_log',
-        'harness_sessions', 'kill_switches', 'kill_deliveries', 'session_events'
+        'harness_sessions', 'kill_switches', 'kill_deliveries', 'session_events',
+        'spend_budgets', 'spend_ledger', 'spend_periods', 'spend_high_water',
+        'spend_holds', 'spend_overrides'
     ]
     LOOP
         EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
@@ -216,8 +303,11 @@ GRANT USAGE ON SCHEMA public TO __APP_ROLE__;
 GRANT SELECT, INSERT ON TABLE
     tenants, users, endpoints, harness_instances, policies, policy_versions,
     policy_assignments, policy_pushes, audit_log,
-    harness_sessions, kill_switches, kill_deliveries, session_events
+    harness_sessions, kill_switches, kill_deliveries, session_events,
+    spend_budgets, spend_ledger, spend_periods, spend_high_water,
+    spend_holds, spend_overrides
     TO __APP_ROLE__;
 GRANT UPDATE ON TABLE endpoints, harness_instances, policy_assignments, policy_pushes,
-    harness_sessions, kill_switches, kill_deliveries TO __APP_ROLE__;
-REVOKE UPDATE, DELETE, TRUNCATE, TRIGGER ON TABLE audit_log, policy_versions FROM __APP_ROLE__;
+    harness_sessions, kill_switches, kill_deliveries,
+    spend_budgets, spend_periods, spend_high_water TO __APP_ROLE__;
+REVOKE UPDATE, DELETE, TRUNCATE, TRIGGER ON TABLE audit_log, policy_versions, spend_ledger FROM __APP_ROLE__;

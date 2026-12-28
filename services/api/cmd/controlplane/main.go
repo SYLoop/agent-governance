@@ -55,7 +55,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	ledger, err := spend.New(table, spend.WriterEmitter{Writer: db})
+	ledger, err := spend.NewWithStore(db, table, spend.NopEmitter{})
 	if err != nil {
 		log.Fatal(err)
 	}
