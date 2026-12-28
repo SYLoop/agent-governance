@@ -10,8 +10,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/SYProds/agent-governance/endpoint/agent/runtime"
-	"github.com/SYProds/agent-governance/observability"
+	"github.com/SYLoop/agent-governance/endpoint/agent/runtime"
+	"github.com/SYLoop/agent-governance/observability"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/clientcredentials"
 )

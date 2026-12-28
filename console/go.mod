@@ -1,35 +1,35 @@
-module github.com/SYProds/agent-governance/console
+module github.com/SYLoop/agent-governance/console
 
 go 1.27
 
 require (
-	github.com/SYProds/agent-governance/auth v0.0.0
-	github.com/SYProds/agent-governance/contracts/control v0.0.0
-	github.com/SYProds/agent-governance/contracts/inventory v0.0.0
-	github.com/SYProds/agent-governance/contracts/rbac v0.0.0
-	github.com/SYProds/agent-governance/contracts/registry v0.0.0
-	github.com/SYProds/agent-governance/contracts/spend v0.0.0
-	github.com/SYProds/agent-governance/endpoint/agent v0.0.0
-	github.com/SYProds/agent-governance/observability v0.0.0
-	github.com/SYProds/agent-governance/ops/dora v0.0.0
-	github.com/SYProds/agent-governance/services/api v0.0.0
-	github.com/SYProds/agent-governance/services/audit v0.0.0
-	github.com/SYProds/agent-governance/services/policy v0.0.0
-	github.com/SYProds/agent-governance/services/spend v0.0.0
-	github.com/SYProds/agent-governance/services/store v0.0.0
+	github.com/SYLoop/agent-governance/auth v0.0.0
+	github.com/SYLoop/agent-governance/contracts/control v0.0.0
+	github.com/SYLoop/agent-governance/contracts/inventory v0.0.0
+	github.com/SYLoop/agent-governance/contracts/rbac v0.0.0
+	github.com/SYLoop/agent-governance/contracts/registry v0.0.0
+	github.com/SYLoop/agent-governance/contracts/spend v0.0.0
+	github.com/SYLoop/agent-governance/endpoint/agent v0.0.0
+	github.com/SYLoop/agent-governance/observability v0.0.0
+	github.com/SYLoop/agent-governance/ops/dora v0.0.0
+	github.com/SYLoop/agent-governance/services/api v0.0.0
+	github.com/SYLoop/agent-governance/services/audit v0.0.0
+	github.com/SYLoop/agent-governance/services/policy v0.0.0
+	github.com/SYLoop/agent-governance/services/spend v0.0.0
+	github.com/SYLoop/agent-governance/services/store v0.0.0
 	github.com/jackc/pgx/v5 v5.13.0
 	go.opentelemetry.io/otel/sdk v1.48.0
 	golang.org/x/crypto v0.60.0
 )
 
 require (
-	github.com/SYProds/agent-governance/contracts/audit v0.0.0 // indirect
-	github.com/SYProds/agent-governance/contracts/enrolment v0.0.0 // indirect
-	github.com/SYProds/agent-governance/contracts/harness v0.0.0 // indirect
-	github.com/SYProds/agent-governance/contracts/policy v0.0.0 // indirect
-	github.com/SYProds/agent-governance/contracts/redact v0.0.0 // indirect
-	github.com/SYProds/agent-governance/services/gateway v0.0.0 // indirect
-	github.com/SYProds/agent-governance/services/messaging v0.0.0 // indirect
+	github.com/SYLoop/agent-governance/contracts/audit v0.0.0 // indirect
+	github.com/SYLoop/agent-governance/contracts/enrolment v0.0.0 // indirect
+	github.com/SYLoop/agent-governance/contracts/harness v0.0.0 // indirect
+	github.com/SYLoop/agent-governance/contracts/policy v0.0.0 // indirect
+	github.com/SYLoop/agent-governance/contracts/redact v0.0.0 // indirect
+	github.com/SYLoop/agent-governance/services/gateway v0.0.0 // indirect
+	github.com/SYLoop/agent-governance/services/messaging v0.0.0 // indirect
 	github.com/aws/aws-sdk-go-v2 v1.49.0 // indirect
 	github.com/aws/aws-sdk-go-v2/config v1.33.27 // indirect
 	github.com/aws/aws-sdk-go-v2/credentials v1.21.8 // indirect
@@ -79,7 +79,7 @@ require (
 	go.opentelemetry.io/otel/sdk/metric v1.48.0 // indirect
 	go.opentelemetry.io/otel/trace v1.48.0 // indirect
 	go.opentelemetry.io/proto/otlp v1.11.0 // indirect
-	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
@@ -89,44 +89,44 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 )
 
-replace github.com/SYProds/agent-governance/contracts/audit => ../contracts/audit
+replace github.com/SYLoop/agent-governance/contracts/audit => ../contracts/audit
 
-replace github.com/SYProds/agent-governance/contracts/control => ../contracts/control
+replace github.com/SYLoop/agent-governance/contracts/control => ../contracts/control
 
-replace github.com/SYProds/agent-governance/contracts/enrolment => ../contracts/enrolment
+replace github.com/SYLoop/agent-governance/contracts/enrolment => ../contracts/enrolment
 
-replace github.com/SYProds/agent-governance/contracts/harness => ../contracts/harness
+replace github.com/SYLoop/agent-governance/contracts/harness => ../contracts/harness
 
-replace github.com/SYProds/agent-governance/contracts/redact => ../contracts/redact
+replace github.com/SYLoop/agent-governance/contracts/redact => ../contracts/redact
 
-replace github.com/SYProds/agent-governance/contracts/inventory => ../contracts/inventory
+replace github.com/SYLoop/agent-governance/contracts/inventory => ../contracts/inventory
 
-replace github.com/SYProds/agent-governance/contracts/policy => ../contracts/policy
+replace github.com/SYLoop/agent-governance/contracts/policy => ../contracts/policy
 
-replace github.com/SYProds/agent-governance/contracts/rbac => ../contracts/rbac
+replace github.com/SYLoop/agent-governance/contracts/rbac => ../contracts/rbac
 
-replace github.com/SYProds/agent-governance/contracts/registry => ../contracts/registry
+replace github.com/SYLoop/agent-governance/contracts/registry => ../contracts/registry
 
-replace github.com/SYProds/agent-governance/contracts/spend => ../contracts/spend
+replace github.com/SYLoop/agent-governance/contracts/spend => ../contracts/spend
 
-replace github.com/SYProds/agent-governance/services/api => ../services/api
+replace github.com/SYLoop/agent-governance/services/api => ../services/api
 
-replace github.com/SYProds/agent-governance/services/audit => ../services/audit
+replace github.com/SYLoop/agent-governance/services/audit => ../services/audit
 
-replace github.com/SYProds/agent-governance/services/gateway => ../services/gateway
+replace github.com/SYLoop/agent-governance/services/gateway => ../services/gateway
 
-replace github.com/SYProds/agent-governance/services/messaging => ../services/messaging
+replace github.com/SYLoop/agent-governance/services/messaging => ../services/messaging
 
-replace github.com/SYProds/agent-governance/services/policy => ../services/policy
+replace github.com/SYLoop/agent-governance/services/policy => ../services/policy
 
-replace github.com/SYProds/agent-governance/services/spend => ../services/spend
+replace github.com/SYLoop/agent-governance/services/spend => ../services/spend
 
-replace github.com/SYProds/agent-governance/services/store => ../services/store
+replace github.com/SYLoop/agent-governance/services/store => ../services/store
 
-replace github.com/SYProds/agent-governance/observability => ../observability
+replace github.com/SYLoop/agent-governance/observability => ../observability
 
-replace github.com/SYProds/agent-governance/ops/dora => ../ops/dora
+replace github.com/SYLoop/agent-governance/ops/dora => ../ops/dora
 
-replace github.com/SYProds/agent-governance/endpoint/agent => ../endpoint/agent
+replace github.com/SYLoop/agent-governance/endpoint/agent => ../endpoint/agent
 
-replace github.com/SYProds/agent-governance/auth => ../auth
+replace github.com/SYLoop/agent-governance/auth => ../auth

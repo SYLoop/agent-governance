@@ -9,8 +9,8 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/SYProds/agent-governance/endpoint/agent"
-	"github.com/SYProds/agent-governance/endpoint/agent/enrol"
+	"github.com/SYLoop/agent-governance/endpoint/agent"
+	"github.com/SYLoop/agent-governance/endpoint/agent/enrol"
 )
 
 func main() {

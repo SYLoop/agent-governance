@@ -28,7 +28,7 @@ const (
 	AnnotationHeartbeat = "fleet.agent-governance.dev/last-heartbeat"
 
 	// DefaultImage is the endpoint workload image when spec.image is empty.
-	DefaultImage = "ghcr.io/syprods/agent-governance/endpoint:latest"
+	DefaultImage = "ghcr.io/syloop/agent-governance/endpoint:latest"
 )
 
 // RingPolicy is one ring as written by the control plane.

@@ -1,11 +1,11 @@
-module github.com/SYProds/agent-governance/observability
+module github.com/SYLoop/agent-governance/observability
 
 go 1.27
 
-replace github.com/SYProds/agent-governance/contracts/redact => ../contracts/redact
+replace github.com/SYLoop/agent-governance/contracts/redact => ../contracts/redact
 
 require (
-	github.com/SYProds/agent-governance/contracts/redact v0.0.0
+	github.com/SYLoop/agent-governance/contracts/redact v0.0.0
 	go.opentelemetry.io/contrib/bridges/otelslog v0.21.1
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc v0.24.0
@@ -29,7 +29,7 @@ require (
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
 	go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.48.0 // indirect
 	go.opentelemetry.io/proto/otlp v1.11.0 // indirect
-	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261202194610-22e8acf14972 // indirect

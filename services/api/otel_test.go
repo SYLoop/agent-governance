@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SYProds/agent-governance/contracts/control"
-	"github.com/SYProds/agent-governance/observability"
+	"github.com/SYLoop/agent-governance/contracts/control"
+	"github.com/SYLoop/agent-governance/observability"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric/metricdata"
 )
 

@@ -6,8 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/SYProds/agent-governance/auth"
-	"github.com/SYProds/agent-governance/federation/subgraph"
+	"github.com/SYLoop/agent-governance/auth"
+	"github.com/SYLoop/agent-governance/federation/subgraph"
 )
 
 // fakeRead answers GET /v1/daily-revenue in the read API's shape and records the query.

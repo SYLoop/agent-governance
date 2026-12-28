@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/SYProds/agent-governance/contracts/inventory"
+	"github.com/SYLoop/agent-governance/contracts/inventory"
 )
 
 var (

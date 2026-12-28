@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/SYProds/agent-governance/auth"
+	"github.com/SYLoop/agent-governance/auth"
 )
 
 // Product roles for JWT callers (contracts/rbac), plus "service" for

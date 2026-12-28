@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SYProds/agent-governance/services/spend"
+	"github.com/SYLoop/agent-governance/services/spend"
 )
 
 func TestPeriodWindows(t *testing.T) {

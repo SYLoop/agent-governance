@@ -1,4 +1,4 @@
-module github.com/SYProds/agent-governance/auth
+module github.com/SYLoop/agent-governance/auth
 
 go 1.27
 

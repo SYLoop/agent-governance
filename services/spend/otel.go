@@ -5,7 +5,7 @@ import (
 	"math"
 	"strconv"
 
-	"github.com/SYProds/agent-governance/observability"
+	"github.com/SYLoop/agent-governance/observability"
 )
 
 func recordSpend(ctx context.Context, got IngestResult) {
