@@ -30,7 +30,7 @@ infrastructure rather than demos.
 - Every work package ends with a BUILD-REPORT.md in its directory: what was
   built, commands run, test results, evidence (metrics, screenshots of
   dashboards where relevant, before/after numbers), and honest negatives.
-- All work lands in this repo (yansigit/platform-labs) — see the GitHub
+- All work lands in this repo (SYLoop/agent-governance) — see the GitHub
   sync protocol in the dispatch message.
 
 ## WP0 — Finish and verify in-flight builds (do first)
