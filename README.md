@@ -1,5 +1,7 @@
 # Agent Governance
 
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
+
 Self-hosted control plane for coding-agent fleets: inventory on the developer machine, policy before a tool call runs, spend caps, and an audit trail that stays in the customer's network.
 
 Product design: [`docs/design-agent-governance-product.md`](docs/design-agent-governance-product.md). Stack work packages: [`docs/design-unified-product-build.md`](docs/design-unified-product-build.md). Where those two disagree, the product design wins. This repository is `SYLoop/agent-governance`. `platform-labs` is the lab repo for WP0 only.
@@ -128,6 +130,20 @@ GOVERNANCE_TEST_DATABASE_URL=postgres://governance:governance@127.0.0.1:5432/gov
 `release` jobs: `image-push` and `tag-bump`. They do not run on pull requests. `image-push` builds the api, gateway, console, and slot images and pushes the git SHA and `latest` to GHCR. That job's token is `contents: read` and `packages: write`. `tag-bump` does not create or move a version tag.
 
 `.gitlab-ci.yml` is the same pipeline for GitLab CI: the same jobs and commands, including `iac` and `ci-gate`, plus image publish on the default branch and version tags. The job map is [`deploy/gitlab/PARITY-REPORT.md`](deploy/gitlab/PARITY-REPORT.md). GitLab.com does not run it until the repository is pushed to a GitLab project. That push is [`deploy/gitlab/MIRROR-RUNBOOK.md`](deploy/gitlab/MIRROR-RUNBOOK.md). This repository's GitHub Actions files are unchanged.
+
+## License
+
+Agent Governance is licensed under the [GNU Affero General Public License v3.0](LICENSE)
+(AGPL-3.0-only).
+
+If the AGPL does not fit your use — for example, offering Agent Governance as a hosted
+service without publishing your modifications — a commercial license is
+available. Contact <dev@sbyoon.com>.
+
+The Agent Governance name and logo are trademarks of Seongbin Yoon and are not licensed
+under the AGPL. Forks must use a different name.
+
+Contributions are accepted under the [Contributor License Agreement](CLA.md).
 
 ## Reports
 
