@@ -6,9 +6,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/SYProds/agent-governance/console/access"
-	"github.com/SYProds/agent-governance/console/accounts"
-	"github.com/SYProds/agent-governance/contracts/rbac"
+	"github.com/SYLoop/agent-governance/console/access"
+	"github.com/SYLoop/agent-governance/console/accounts"
+	"github.com/SYLoop/agent-governance/contracts/rbac"
 )
 
 const sessionCookie = "ag_session"

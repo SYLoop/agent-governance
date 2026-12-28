@@ -24,7 +24,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: manager
-          image: ghcr.io/syprods/agent-governance/agent-fleet-operator:latest
+          image: ghcr.io/syloop/agent-governance/agent-fleet-operator:latest
           imagePullPolicy: IfNotPresent
           args:
             - --namespace=agent-fleet-system

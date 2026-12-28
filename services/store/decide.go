@@ -7,8 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/SYProds/agent-governance/contracts/inventory"
-	"github.com/SYProds/agent-governance/services/policy"
+	"github.com/SYLoop/agent-governance/contracts/inventory"
+	"github.com/SYLoop/agent-governance/services/policy"
 )
 
 // MCPDecisionRecord is an MCP evaluation pinned to the policy version that

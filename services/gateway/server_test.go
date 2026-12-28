@@ -17,9 +17,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SYProds/agent-governance/contracts/enrolment"
-	"github.com/SYProds/agent-governance/contracts/registry"
-	"github.com/SYProds/agent-governance/services/store"
+	"github.com/SYLoop/agent-governance/contracts/enrolment"
+	"github.com/SYLoop/agent-governance/contracts/registry"
+	"github.com/SYLoop/agent-governance/services/store"
 )
 
 func TestEnrolmentRequiresMTLSAfterToken(t *testing.T) {

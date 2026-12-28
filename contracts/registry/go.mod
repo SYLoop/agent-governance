@@ -1,3 +1,3 @@
-module github.com/SYProds/agent-governance/contracts/registry
+module github.com/SYLoop/agent-governance/contracts/registry
 
 go 1.27

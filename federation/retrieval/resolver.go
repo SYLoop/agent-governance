@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/SYProds/agent-governance/federation/subgraph"
+	"github.com/SYLoop/agent-governance/federation/subgraph"
 )
 
 // Resolver adapts the retrieval platform's query API. It owns no data.

@@ -8,16 +8,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SYProds/agent-governance/auth"
-	"github.com/SYProds/agent-governance/contracts/inventory"
-	policyc "github.com/SYProds/agent-governance/contracts/policy"
-	"github.com/SYProds/agent-governance/contracts/registry"
-	"github.com/SYProds/agent-governance/observability"
-	"github.com/SYProds/agent-governance/services/audit"
-	"github.com/SYProds/agent-governance/services/gateway"
-	"github.com/SYProds/agent-governance/services/policy"
-	"github.com/SYProds/agent-governance/services/policy/metrics"
-	"github.com/SYProds/agent-governance/services/store"
+	"github.com/SYLoop/agent-governance/auth"
+	"github.com/SYLoop/agent-governance/contracts/inventory"
+	policyc "github.com/SYLoop/agent-governance/contracts/policy"
+	"github.com/SYLoop/agent-governance/contracts/registry"
+	"github.com/SYLoop/agent-governance/observability"
+	"github.com/SYLoop/agent-governance/services/audit"
+	"github.com/SYLoop/agent-governance/services/gateway"
+	"github.com/SYLoop/agent-governance/services/policy"
+	"github.com/SYLoop/agent-governance/services/policy/metrics"
+	"github.com/SYLoop/agent-governance/services/store"
 )
 
 // Server is the control-plane HTTP API.

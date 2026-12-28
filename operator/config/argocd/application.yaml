@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/SYProds/agent-governance.git
+    repoURL: https://github.com/SYLoop/agent-governance.git
     targetRevision: main
     path: operator/config
   destination:

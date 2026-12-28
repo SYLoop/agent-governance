@@ -15,7 +15,7 @@ else
 fi
 export HEAD_SHA="${CI_COMMIT_SHA:?CI_COMMIT_SHA is required}"
 export MERGE_SHA="$HEAD_SHA"
-export GITHUB_REPOSITORY="${GITHUB_REPOSITORY:-SYProds/agent-governance}"
+export GITHUB_REPOSITORY="${GITHUB_REPOSITORY:-SYLoop/agent-governance}"
 
 if [[ -z "${GH_TOKEN:-}" ]]; then
 	if [[ "$EVENT_NAME" == "pull_request" ]]; then

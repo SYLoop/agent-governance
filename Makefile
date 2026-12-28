@@ -1,6 +1,6 @@
 .PHONY: fmt fmt-check lint test integration e2e install-e2e live-rig live-full perf-smoke journeys ci iac datastore-lab
 
-GO_FILES := $(shell find . -name '*.go' -not -path './.git/*')
+GO_FILES := $(shell find . -name '*.go' -not -path './.git/*' -not -path './.cache/*')
 
 fmt:
 	gofmt -w $(GO_FILES)

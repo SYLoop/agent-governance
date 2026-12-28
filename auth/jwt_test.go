@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SYProds/agent-governance/auth"
-	"github.com/SYProds/agent-governance/auth/authtest"
+	"github.com/SYLoop/agent-governance/auth"
+	"github.com/SYLoop/agent-governance/auth/authtest"
 )
 
 const (

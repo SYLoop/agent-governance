@@ -7,8 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/SYProds/agent-governance/auth"
-	"github.com/SYProds/agent-governance/federation/subgraph"
+	"github.com/SYLoop/agent-governance/auth"
+	"github.com/SYLoop/agent-governance/federation/subgraph"
 )
 
 // fakeRAG answers POST /query in the platform's shape (app/graph.py run_rag) and records the question.

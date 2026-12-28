@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/SYProds/agent-governance/services/messaging"
+	"github.com/SYLoop/agent-governance/services/messaging"
 )
 
 type recordPublisher struct {

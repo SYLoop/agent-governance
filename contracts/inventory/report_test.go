@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/SYProds/agent-governance/contracts/inventory"
+	"github.com/SYLoop/agent-governance/contracts/inventory"
 )
 
 func TestReportJSONShape(t *testing.T) {

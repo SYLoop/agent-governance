@@ -1,3 +1,3 @@
-module github.com/SYProds/agent-governance/contracts/redact
+module github.com/SYLoop/agent-governance/contracts/redact
 
 go 1.27

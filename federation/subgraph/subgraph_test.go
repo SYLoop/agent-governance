@@ -6,8 +6,8 @@ import (
 
 	"github.com/vektah/gqlparser/v2/gqlerror"
 
-	"github.com/SYProds/agent-governance/auth"
-	"github.com/SYProds/agent-governance/federation/subgraph"
+	"github.com/SYLoop/agent-governance/auth"
+	"github.com/SYLoop/agent-governance/federation/subgraph"
 )
 
 func TestCaller(t *testing.T) {

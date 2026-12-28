@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SYProds/agent-governance/services/policy"
+	"github.com/SYLoop/agent-governance/services/policy"
 )
 
 type memAudit struct {

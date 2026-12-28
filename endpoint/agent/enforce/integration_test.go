@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SYProds/agent-governance/services/policy"
+	"github.com/SYLoop/agent-governance/services/policy"
 )
 
 // Integration: the gate uses the real policy evaluator and the real

@@ -1,3 +1,3 @@
-module github.com/SYProds/agent-governance/ops/release
+module github.com/SYLoop/agent-governance/ops/release
 
 go 1.27

@@ -10,8 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	policyc "github.com/SYProds/agent-governance/contracts/policy"
-	"github.com/SYProds/agent-governance/services/policy"
+	policyc "github.com/SYLoop/agent-governance/contracts/policy"
+	"github.com/SYLoop/agent-governance/services/policy"
 )
 
 // PolicyRecord is the logical policy. Versions are immutable rows.

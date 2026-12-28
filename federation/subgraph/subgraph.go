@@ -17,7 +17,7 @@ import (
 	"github.com/99designs/gqlgen/graphql/handler/transport"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 
-	"github.com/SYProds/agent-governance/auth"
+	"github.com/SYLoop/agent-governance/auth"
 )
 
 // Product roles, as in contracts/rbac. Reads of inventory and spend are

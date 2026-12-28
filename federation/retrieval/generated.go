@@ -806,7 +806,7 @@ func (ec *executionContext) _AgentEndpoint_documents(ctx context.Context, field 
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []*Document) graphql.Marshaler {
-			return ec.marshalODocument2ᚕᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋretrievalᚐDocumentᚄ(ctx, selections, v)
+			return ec.marshalODocument2ᚕᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋretrievalᚐDocumentᚄ(ctx, selections, v)
 		},
 		true,
 		false,
@@ -942,7 +942,7 @@ func (ec *executionContext) _Entity_findAgentEndpointByID(ctx context.Context, f
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *AgentEndpoint) graphql.Marshaler {
-			return ec.marshalNAgentEndpoint2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋretrievalᚐAgentEndpoint(ctx, selections, v)
+			return ec.marshalNAgentEndpoint2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋretrievalᚐAgentEndpoint(ctx, selections, v)
 		},
 		true,
 		true,
@@ -986,7 +986,7 @@ func (ec *executionContext) _Query_search(ctx context.Context, field graphql.Col
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *SearchResult) graphql.Marshaler {
-			return ec.marshalOSearchResult2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋretrievalᚐSearchResult(ctx, selections, v)
+			return ec.marshalOSearchResult2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋretrievalᚐSearchResult(ctx, selections, v)
 		},
 		true,
 		false,
@@ -1227,7 +1227,7 @@ func (ec *executionContext) _SearchResult_documents(ctx context.Context, field g
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []*Document) graphql.Marshaler {
-			return ec.marshalNDocument2ᚕᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋretrievalᚐDocumentᚄ(ctx, selections, v)
+			return ec.marshalNDocument2ᚕᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋretrievalᚐDocumentᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -3015,7 +3015,7 @@ func (ec *executionContext) ___Type(ctx context.Context, sel ast.SelectionSet, o
 
 // region    ***************************** type.gotpl *****************************
 
-func (ec *executionContext) marshalNAgentEndpoint2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋretrievalᚐAgentEndpoint(ctx context.Context, sel ast.SelectionSet, v *AgentEndpoint) graphql.Marshaler {
+func (ec *executionContext) marshalNAgentEndpoint2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋretrievalᚐAgentEndpoint(ctx context.Context, sel ast.SelectionSet, v *AgentEndpoint) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "AgentEndpoint!")
 		return graphql.Null
@@ -3037,11 +3037,11 @@ func (ec *executionContext) marshalNBoolean2bool(ctx context.Context, sel ast.Se
 	return res
 }
 
-func (ec *executionContext) marshalNDocument2ᚕᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋretrievalᚐDocumentᚄ(ctx context.Context, sel ast.SelectionSet, v []*Document) graphql.Marshaler {
+func (ec *executionContext) marshalNDocument2ᚕᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋretrievalᚐDocumentᚄ(ctx context.Context, sel ast.SelectionSet, v []*Document) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNDocument2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋretrievalᚐDocument(ctx, sel, v[i])
+		return ec.marshalNDocument2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋretrievalᚐDocument(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -3053,7 +3053,7 @@ func (ec *executionContext) marshalNDocument2ᚕᚖgithubᚗcomᚋSYProdsᚋagen
 	return ret
 }
 
-func (ec *executionContext) marshalNDocument2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋretrievalᚐDocument(ctx context.Context, sel ast.SelectionSet, v *Document) graphql.Marshaler {
+func (ec *executionContext) marshalNDocument2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋretrievalᚐDocument(ctx context.Context, sel ast.SelectionSet, v *Document) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "Document!")
 		return graphql.Null
@@ -3494,14 +3494,14 @@ func (ec *executionContext) marshalOBoolean2ᚖbool(ctx context.Context, sel ast
 	return res
 }
 
-func (ec *executionContext) marshalODocument2ᚕᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋretrievalᚐDocumentᚄ(ctx context.Context, sel ast.SelectionSet, v []*Document) graphql.Marshaler {
+func (ec *executionContext) marshalODocument2ᚕᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋretrievalᚐDocumentᚄ(ctx context.Context, sel ast.SelectionSet, v []*Document) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNDocument2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋretrievalᚐDocument(ctx, sel, v[i])
+		return ec.marshalNDocument2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋretrievalᚐDocument(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -3531,7 +3531,7 @@ func (ec *executionContext) marshalOInt2ᚖint64(ctx context.Context, sel ast.Se
 	return res
 }
 
-func (ec *executionContext) marshalOSearchResult2ᚖgithubᚗcomᚋSYProdsᚋagentᚑgovernanceᚋfederationᚋretrievalᚐSearchResult(ctx context.Context, sel ast.SelectionSet, v *SearchResult) graphql.Marshaler {
+func (ec *executionContext) marshalOSearchResult2ᚖgithubᚗcomᚋSYLoopᚋagentᚑgovernanceᚋfederationᚋretrievalᚐSearchResult(ctx context.Context, sel ast.SelectionSet, v *SearchResult) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}

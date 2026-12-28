@@ -17,9 +17,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
-	"github.com/SYProds/agent-governance/operator/api/v1alpha1"
-	"github.com/SYProds/agent-governance/operator/internal/policy"
-	"github.com/SYProds/agent-governance/ops/rollout"
+	"github.com/SYLoop/agent-governance/operator/api/v1alpha1"
+	"github.com/SYLoop/agent-governance/operator/internal/policy"
+	"github.com/SYLoop/agent-governance/ops/rollout"
 )
 
 const (

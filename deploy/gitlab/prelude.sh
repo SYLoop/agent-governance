@@ -86,6 +86,9 @@ node)
 			exit 0
 		fi
 	fi
+	if ! command -v xz >/dev/null 2>&1; then
+		apt_install xz-utils
+	fi
 	ver=v22.23.5
 	sum=cdeb8670a0c81f51b4dc4ac61919f9b1ad917b304bf8221eb939570663d240f8
 	tmp=$(mktemp -d)
