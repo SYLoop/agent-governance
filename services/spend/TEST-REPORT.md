@@ -58,7 +58,7 @@ Threshold and ledger cases inside `services/spend` (all passed):
 
 `gofmt -l` on the new Go files was empty after formatting. golangci-lint v2.15.0 reported `0 issues` in `contracts/spend` and `services/spend` on the final run.
 
-`go test -race -count=1 ./...` exited 0 in both modules before this rebase. It was not repeated after `Record`, `Status`, and `WriterEmitter` landed.
+`go test -race -count=1 ./...` exited 0 in `services/spend` on the final tree (2026-12-28), and `go test -tags integration -race -count=1 ./...` also passed against a local PostgreSQL 18 test database. CI does not pass `-race`.
 
 ## Integration tests
 
@@ -74,6 +74,8 @@ Threshold and ledger cases inside `services/spend` (all passed):
 - `TestPersistentLedgerBudgetUpdateSurvivesRestart`: `UpdateBudget` persists the cap and warning percent, and cross-tenant lookup returns not found.
 - `TestPersistentLedgerConcurrencyAcrossInstances`: two service instances ingest 30 unique events plus 30 copies of one duplicate concurrently; totals, warning-once, usage audit rows, and `VerifyAudit` hold under the tenant transaction lock.
 - `TestMountedSpendLedgerPersistsAcrossRestart` in `services/api`: mounts `spend.Handler` on the control-plane server, writes a budget and usage, then a fresh server and service read the same budget and still hold at the cap.
+
+All four persistence integration tests, plus the existing `services/store` and `services/api` integration suites, passed on a local PostgreSQL 18 test database (2026-12-28).
 
 ## End-to-end tests
 

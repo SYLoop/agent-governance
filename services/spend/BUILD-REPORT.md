@@ -78,7 +78,7 @@ After the rebase onto main (endpoint inventory and control-plane core), `make ci
 - `Status` uses `time.Now`, not the event clock. `Record` requires `at_unix_nano`.
 - The registry is not queried on ingest. In the persistent path a tenant id that is not a row in `tenants` fails because the spend tables and `audit_log` have foreign keys to `tenants`.
 - `CreateBudget`'s audit timestamp uses `time.Now`. Accounting periods use the caller-supplied timestamp, not that clock.
-- The race detector was run before this rebase and was not re-run afterwards. CI does not pass `-race`.
+- `go test -race -count=1` in `services/spend` passes on the final tree, and the persistence integration tests also pass under `-race` against a local PostgreSQL 18 test database. CI does not pass `-race`.
 - `go test ./...` at the repository root still fails, as the scaffold report already says. Use `make test`.
 - Enforcement (blocking a harness action), the approvals queue, and endpoint telemetry ingestion are not built here. `Decide` and `GrantOverride` are the hooks those pieces call. The console calls this HTTP API for rollups and caps. On the installed control plane that handler is mounted in the API process and persists in PostgreSQL, which is the ledger the console and the journeys share. `cmd/spend` serves the same handler when the ledger runs as its own process and still uses the in-memory fallback.
 
