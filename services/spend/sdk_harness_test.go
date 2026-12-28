@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	contract "github.com/SYProds/agent-governance/contracts/spend"
-	"github.com/SYProds/agent-governance/services/spend"
+	contract "github.com/SYLoop/agent-governance/contracts/spend"
+	"github.com/SYLoop/agent-governance/services/spend"
 )
 
 // WP3b: a server-side LangGraph agent reports model usage with the SDK
