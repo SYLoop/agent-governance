@@ -1,0 +1,58 @@
+# WP3b alert rules: LLM cost and budget. Loaded by Prometheus (rule_files).
+# Metric names are the OTel Collector Prometheus-exporter translation of
+# the app's OTLP metrics (llm.cost -> llm_cost_USD_total, ...) and the
+# control plane's governance.spend.decisions.
+groups:
+  - name: llm-cost
+    rules:
+      # Cost rate over the last 5m, as USD per hour, by model.
+      - record: llm:cost_usd_per_hour:rate5m
+        expr: sum by (gen_ai_request_model) (rate(llm_cost_USD_total[5m])) * 3600
+
+      # Spike: hourly cost rate above the floor AND 3x the previous hour's
+      # average (a missing baseline counts as 0, so a cold start with real
+      # spend still alerts).
+      - alert: LLMCostRateSpike
+        expr: |
+          sum(rate(llm_cost_USD_total[5m])) * 3600 > 0.05
+          and
+          sum(rate(llm_cost_USD_total[5m]))
+            > 3 * (sum(rate(llm_cost_USD_total[1h] offset 5m)) or vector(0))
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "LLM cost rate spike: {{ $value | printf \"%.4f\" }} USD/s (5m rate)"
+          description: "Model-call cost (priced by services/spend) is above 0.05 USD/h and 3x the previous hour."
+
+  - name: llm-budget
+    rules:
+      # Budget warning line crossed: the spend service answered "warn" to a
+      # pre-call decision in the last 5 minutes.
+      - alert: LLMBudgetWarn
+        # increase() ignores a series' first sample, so a counter that is born
+        # in this window (first warn since process start) is caught by the
+        # second arm: present now, absent 5m ago.
+        expr: |
+          (sum(increase(governance_spend_decisions_total{action="warn"}[5m])) > 0)
+          or
+          (sum(governance_spend_decisions_total{action="warn"})
+            unless sum(governance_spend_decisions_total{action="warn"} offset 5m))
+        labels:
+          severity: warning
+        annotations:
+          summary: "Budget warning threshold crossed (spend decisions = warn)"
+      # Cap reached: model calls are being held.
+      - alert: LLMBudgetHold
+        # increase() ignores a series' first sample, so a counter that is born
+        # in this window (first hold since process start) is caught by the
+        # second arm: present now, absent 5m ago.
+        expr: |
+          (sum(increase(governance_spend_decisions_total{action="hold"}[5m])) > 0)
+          or
+          (sum(governance_spend_decisions_total{action="hold"})
+            unless sum(governance_spend_decisions_total{action="hold"} offset 5m))
+        labels:
+          severity: critical
+        annotations:
+          summary: "Budget cap reached: model calls held (spend decisions = hold)"

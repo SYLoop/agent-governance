@@ -1,0 +1,89 @@
+# OpenTelemetry Collector, Datadog fan-out variant (WP3b).
+# Same receivers and local backends as collector.yaml (Tempo, Prometheus
+# exporter, Loki), plus the same OTLP stream to Datadog:
+#   - traces -> Datadog OTLP traces intake with LLM Observability conversion
+#     (GenAI semconv 1.37+ spans: chat / invoke_agent with gen_ai.*)
+#   - traces + metrics -> Datadog APM / metrics via the datadog exporter
+# Message content never leaves: the app does not record it by default and
+# the redact step below deletes the GenAI content events/attributes anyway.
+# Needs DD_API_KEY and DD_SITE (e.g. datadoghq.com) in the environment.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 384
+    spike_limit_mib: 96
+  batch:
+    timeout: 5s
+  # Datadog: convert every span of an exported trace for LLM Observability.
+  resource/llmobs:
+    attributes:
+      - key: dd_llmobs_enabled
+        value: true
+        action: upsert
+  # Belt and braces: drop prompt/completion content if a client opted in.
+  transform/redact_genai_content:
+    trace_statements:
+      - context: spanevent
+        statements:
+          - delete_key(attributes, "content")
+      - context: span
+        statements:
+          - delete_matching_keys(attributes, "^gen_ai\\.(input|output)\\.messages$")
+          - delete_matching_keys(attributes, "^gen_ai\\.(prompt|completion).*")
+
+exporters:
+  otlp_grpc/tempo:
+    endpoint: ${env:TEMPO_OTLP_ENDPOINT:-tempo:4317}
+    tls:
+      insecure: true
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    resource_constant_labels:
+      included: ["service.name"]
+  otlp_http/loki:
+    endpoint: ${env:LOKI_OTLP_ENDPOINT:-http://loki:3100/otlp}
+  otlp_http/datadog_llmobs:
+    traces_endpoint: https://otlp.${env:DD_SITE}/v1/traces
+    headers:
+      dd-api-key: ${env:DD_API_KEY}
+      dd-otlp-source: llmobs
+      DD-LLMObs-Enabled: "true"
+  datadog:
+    api:
+      key: ${env:DD_API_KEY}
+      site: ${env:DD_SITE}
+
+connectors:
+  datadog/connector:
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, transform/redact_genai_content, batch]
+      exporters: [otlp_grpc/tempo, datadog, datadog/connector]
+    traces/llmobs:
+      receivers: [otlp]
+      processors: [memory_limiter, transform/redact_genai_content, resource/llmobs, batch]
+      exporters: [otlp_http/datadog_llmobs]
+    metrics:
+      receivers: [otlp, datadog/connector]
+      processors: [memory_limiter, batch]
+      exporters: [prometheus, datadog]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_http/loki]

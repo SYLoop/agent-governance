@@ -1,0 +1,11 @@
+# Overlay: also send the OTLP stream to Datadog (WP3b).
+#   DD_API_KEY=... DD_SITE=datadoghq.com \
+#   docker compose -f deploy/compose.yaml -f deploy/compose.datadog.yaml up -d otel-collector
+services:
+  otel-collector:
+    command: ["--config=/etc/otel/collector.yaml"]
+    environment:
+      DD_API_KEY: ${DD_API_KEY:?DD_API_KEY is required}
+      DD_SITE: ${DD_SITE:-datadoghq.com}
+    volumes:
+      - ./helm/agent-governance/files/otel/collector.datadog.yaml:/etc/otel/collector.yaml:ro

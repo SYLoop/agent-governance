@@ -52,3 +52,33 @@ func clone(family Family) Family {
 	}
 	return family
 }
+
+// sdkFamilies are server-side agents built on an agent SDK rather than a
+// desktop harness. The endpoint inventory does not scan for them (they are
+// not in All); they report model usage straight to the spend service.
+var sdkFamilies = []Family{
+	{ID: "langgraph", DisplayName: "LangGraph agent (SDK)"},
+}
+
+// SDK returns the server-side SDK agent families in stable order.
+func SDK() []Family {
+	out := make([]Family, len(sdkFamilies))
+	for i, family := range sdkFamilies {
+		out[i] = clone(family)
+	}
+	return out
+}
+
+// LookupUsage resolves a harness id for usage accounting and budgets:
+// endpoint harness families first (with aliases), then SDK agent families.
+func LookupUsage(name string) (Family, bool) {
+	if family, ok := Lookup(name); ok {
+		return family, true
+	}
+	for _, family := range sdkFamilies {
+		if family.ID == name {
+			return clone(family), true
+		}
+	}
+	return Family{}, false
+}

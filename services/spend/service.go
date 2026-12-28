@@ -509,7 +509,7 @@ func usageFromEvent(ev contract.Event) (contract.UsageEvent, int64, bool, error)
 		return contract.UsageEvent{}, 0, false, fmt.Errorf("%w: at_unix_nano is required", ErrValidation)
 	}
 	harnessID := ev.HarnessInstanceID
-	if family, ok := harness.Lookup(harnessID); ok {
+	if family, ok := harness.LookupUsage(harnessID); ok {
 		harnessID = family.ID
 	}
 	metering := contract.MeteringAPIKey
@@ -589,7 +589,7 @@ func (s *Service) Decide(ctx context.Context, q contract.DecisionQuery) (contrac
 		return contract.Decision{}, err
 	}
 	if q.HarnessID != "" {
-		family, ok := harness.Lookup(q.HarnessID)
+		family, ok := harness.LookupUsage(q.HarnessID)
 		if !ok {
 			return contract.Decision{}, &contract.ValidationError{Field: "harness_id", Msg: "unknown harness"}
 		}
@@ -1086,7 +1086,7 @@ func canonicalize(ev contract.UsageEvent) (contract.UsageEvent, error) {
 	if err := ev.Validate(); err != nil {
 		return contract.UsageEvent{}, err
 	}
-	family, ok := harness.Lookup(ev.HarnessID)
+	family, ok := harness.LookupUsage(ev.HarnessID)
 	if !ok {
 		return contract.UsageEvent{}, &contract.ValidationError{Field: "harness_id", Msg: "unknown harness"}
 	}
@@ -1113,7 +1113,7 @@ func normalizeBudget(in NewBudget) (storedBudget, error) {
 		return storedBudget{}, fmt.Errorf("%w: scope_id is required", ErrValidation)
 	}
 	if in.Scope == ScopeHarness {
-		family, ok := harness.Lookup(scopeID)
+		family, ok := harness.LookupUsage(scopeID)
 		if !ok {
 			return storedBudget{}, &contract.ValidationError{Field: "scope_id", Msg: "unknown harness"}
 		}
