@@ -19,7 +19,7 @@ git push gitlab wp1d-gitlab-ci
 
 4. Enable shared runners under Settings → CI/CD → Runners. Enable the container registry before any push of `main` or a `v*.*.*` tag. If the registry variables are empty, `image-push` exits before it builds.
 
-5. Add a CI/CD variable named `GH_TOKEN`. Mask it. Do not protect it if merge request pipelines run on unprotected branches: protected variables are hidden there, and `gitguardian` then fails closed. The value is a GitHub personal access token that can read check runs on `yansigit/agent-governance`. Do not commit it, and do not pass it as an argument. `GITHUB_REPOSITORY` is already `yansigit/agent-governance` in `.gitlab-ci.yml`. Override that variable only if the checks live on a different repository.
+5. Add a CI/CD variable named `GH_TOKEN`. Mask it. Do not protect it if merge request pipelines run on unprotected branches: protected variables are hidden there, and `gitguardian` then fails closed. The value is a GitHub personal access token that can read check runs on `SYLoop/agent-governance`. Do not commit it, and do not pass it as an argument. `GITHUB_REPOSITORY` is already `SYLoop/agent-governance` in `.gitlab-ci.yml`. Override that variable only if the checks live on a different repository.
 
 6. The merge request pipeline runs the `ci` jobs and not `image-push` or `tag-bump`. `perf` is a manual job and is not part of `ci-gate`. `gitguardian` stays red until `GH_TOKEN` can see a successful GitGuardian Security Checks result for that commit. That is the same pull-request rule as `.github/workflows/ci.yml`. `secret-scan` still runs.
 
