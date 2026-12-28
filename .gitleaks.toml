@@ -8,4 +8,5 @@ description = "Synthetic strings in tests that prove redaction and command class
 paths = [
   '''contracts/redact/redact_test.go''',
   '''endpoint/agent/enforce/class_test.go''',
+  '''endpoint/agent/local/ledger_test.go''',
 ]
