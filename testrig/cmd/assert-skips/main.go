@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/SYProds/agent-governance/testrig"
+	"github.com/SYLoop/agent-governance/testrig"
 )
 
 func main() {

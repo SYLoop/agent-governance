@@ -1,9 +1,9 @@
-module github.com/SYProds/agent-governance/operator
+module github.com/SYLoop/agent-governance/operator
 
 go 1.27
 
 require (
-	github.com/SYProds/agent-governance/ops/rollout v0.0.0
+	github.com/SYLoop/agent-governance/ops/rollout v0.0.0
 	github.com/go-logr/logr v1.4.3
 	k8s.io/api v0.37.0
 	k8s.io/apimachinery v0.37.0
@@ -73,4 +73,4 @@ require (
 	sigs.k8s.io/yaml v1.6.0 // indirect
 )
 
-replace github.com/SYProds/agent-governance/ops/rollout => ../ops/rollout
+replace github.com/SYLoop/agent-governance/ops/rollout => ../ops/rollout

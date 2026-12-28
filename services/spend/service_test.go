@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	contract "github.com/SYProds/agent-governance/contracts/spend"
-	"github.com/SYProds/agent-governance/services/spend"
+	contract "github.com/SYLoop/agent-governance/contracts/spend"
+	"github.com/SYLoop/agent-governance/services/spend"
 )
 
 func testTable(t *testing.T) spend.Table {

@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/SYProds/agent-governance/contracts/control"
+	"github.com/SYLoop/agent-governance/contracts/control"
 )
 
 // LocalSession is a harness session this agent process is tracking.

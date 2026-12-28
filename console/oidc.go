@@ -13,9 +13,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/SYProds/agent-governance/auth"
-	"github.com/SYProds/agent-governance/console/accounts"
-	"github.com/SYProds/agent-governance/contracts/rbac"
+	"github.com/SYLoop/agent-governance/auth"
+	"github.com/SYLoop/agent-governance/console/accounts"
+	"github.com/SYLoop/agent-governance/contracts/rbac"
 )
 
 // pendingLogins holds the state and PKCE verifier of logins in flight.

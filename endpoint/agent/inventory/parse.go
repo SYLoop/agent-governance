@@ -9,7 +9,7 @@ import (
 
 	"github.com/pelletier/go-toml/v2"
 
-	contract "github.com/SYProds/agent-governance/contracts/inventory"
+	contract "github.com/SYLoop/agent-governance/contracts/inventory"
 )
 
 const maxConfigBytes = 2 << 20

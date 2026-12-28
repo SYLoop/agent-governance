@@ -30,7 +30,7 @@ default:
   image: golang:1.27.4-bookworm
 
 variables:
-  GITHUB_REPOSITORY: SYProds/agent-governance
+  GITHUB_REPOSITORY: SYLoop/agent-governance
   # go.work pins toolchain go1.27.5 (GO-2026-7052, GO-2026-7038), but govulncheck
   # runs each module with GOWORK=off, which would fall back to the image's
   # go1.27.4. Pin the toolchain for every go command instead.

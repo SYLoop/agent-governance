@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SYProds/agent-governance/observability"
-	"github.com/SYProds/agent-governance/services/policy"
+	"github.com/SYLoop/agent-governance/observability"
+	"github.com/SYLoop/agent-governance/services/policy"
 )
 
 func TestEnforceEmitsSpanAndCounterWithoutCommandText(t *testing.T) {

@@ -1,3 +1,3 @@
-module github.com/SYProds/agent-governance/acceptance/perf
+module github.com/SYLoop/agent-governance/acceptance/perf
 
 go 1.27

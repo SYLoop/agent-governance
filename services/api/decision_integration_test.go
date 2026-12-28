@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SYProds/agent-governance/services/policy"
-	"github.com/SYProds/agent-governance/services/policy/metrics"
-	"github.com/SYProds/agent-governance/services/store"
+	"github.com/SYLoop/agent-governance/services/policy"
+	"github.com/SYLoop/agent-governance/services/policy/metrics"
+	"github.com/SYLoop/agent-governance/services/store"
 )
 
 func TestHTTPDecisionsAllowDenyDriftAndIsolation(t *testing.T) {

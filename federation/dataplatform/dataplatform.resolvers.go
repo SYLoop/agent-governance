@@ -10,7 +10,7 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/SYProds/agent-governance/federation/subgraph"
+	"github.com/SYLoop/agent-governance/federation/subgraph"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 )
 

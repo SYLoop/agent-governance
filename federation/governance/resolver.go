@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/SYProds/agent-governance/federation/subgraph"
+	"github.com/SYLoop/agent-governance/federation/subgraph"
 )
 
 // Resolver adapts the control-plane API. It owns no data.

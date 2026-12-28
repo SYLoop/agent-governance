@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SYProds/agent-governance/contracts/control"
+	"github.com/SYLoop/agent-governance/contracts/control"
 )
 
 func TestPendingBlockIgnoresStaleClear(t *testing.T) {

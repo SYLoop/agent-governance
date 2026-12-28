@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/SYProds/agent-governance/services/audit"
+	"github.com/SYLoop/agent-governance/services/audit"
 )
 
 // AuditFilter selects a slice of one tenant's chain. Zero times are unbounded.

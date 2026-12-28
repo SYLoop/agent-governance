@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/SYProds/agent-governance/observability"
-	"github.com/SYProds/agent-governance/services/messaging"
+	"github.com/SYLoop/agent-governance/observability"
+	"github.com/SYLoop/agent-governance/services/messaging"
 )
 
 // eventPublisher is the subset of the messaging bus the handlers call.

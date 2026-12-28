@@ -3,8 +3,8 @@ package access_test
 import (
 	"testing"
 
-	"github.com/SYProds/agent-governance/console/access"
-	"github.com/SYProds/agent-governance/contracts/rbac"
+	"github.com/SYLoop/agent-governance/console/access"
+	"github.com/SYLoop/agent-governance/contracts/rbac"
 )
 
 // matrix is the product rule for the four console roles.

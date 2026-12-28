@@ -1,11 +1,11 @@
-module github.com/SYProds/agent-governance/services/policy
+module github.com/SYLoop/agent-governance/services/policy
 
 go 1.27
 
 require (
-	github.com/SYProds/agent-governance/contracts/harness v0.0.0
-	github.com/SYProds/agent-governance/contracts/inventory v0.0.0
-	github.com/SYProds/agent-governance/observability v0.0.0
+	github.com/SYLoop/agent-governance/contracts/harness v0.0.0
+	github.com/SYLoop/agent-governance/contracts/inventory v0.0.0
+	github.com/SYLoop/agent-governance/observability v0.0.0
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/client_model v0.6.3
 	go.opentelemetry.io/otel v1.48.0
@@ -13,7 +13,7 @@ require (
 )
 
 require (
-	github.com/SYProds/agent-governance/contracts/redact v0.0.0 // indirect
+	github.com/SYLoop/agent-governance/contracts/redact v0.0.0 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/cenkalti/backoff/v7 v7.0.3 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
@@ -46,10 +46,10 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 )
 
-replace github.com/SYProds/agent-governance/contracts/harness => ../../contracts/harness
+replace github.com/SYLoop/agent-governance/contracts/harness => ../../contracts/harness
 
-replace github.com/SYProds/agent-governance/contracts/inventory => ../../contracts/inventory
+replace github.com/SYLoop/agent-governance/contracts/inventory => ../../contracts/inventory
 
-replace github.com/SYProds/agent-governance/observability => ../../observability
+replace github.com/SYLoop/agent-governance/observability => ../../observability
 
-replace github.com/SYProds/agent-governance/contracts/redact => ../../contracts/redact
+replace github.com/SYLoop/agent-governance/contracts/redact => ../../contracts/redact

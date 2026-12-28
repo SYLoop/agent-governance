@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/SYProds/agent-governance/contracts/rbac"
+	"github.com/SYLoop/agent-governance/contracts/rbac"
 )
 
 func TestAllRoles(t *testing.T) {

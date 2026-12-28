@@ -1,23 +1,23 @@
-module github.com/SYProds/agent-governance/services/gateway
+module github.com/SYLoop/agent-governance/services/gateway
 
 go 1.27
 
 require (
-	github.com/SYProds/agent-governance/contracts/enrolment v0.0.0
-	github.com/SYProds/agent-governance/contracts/policy v0.0.0
-	github.com/SYProds/agent-governance/contracts/registry v0.0.0
-	github.com/SYProds/agent-governance/services/policy v0.0.0
-	github.com/SYProds/agent-governance/services/store v0.0.0
+	github.com/SYLoop/agent-governance/contracts/enrolment v0.0.0
+	github.com/SYLoop/agent-governance/contracts/policy v0.0.0
+	github.com/SYLoop/agent-governance/contracts/registry v0.0.0
+	github.com/SYLoop/agent-governance/services/policy v0.0.0
+	github.com/SYLoop/agent-governance/services/store v0.0.0
 )
 
 require (
-	github.com/SYProds/agent-governance/contracts/control v0.0.0 // indirect
-	github.com/SYProds/agent-governance/contracts/harness v0.0.0 // indirect
-	github.com/SYProds/agent-governance/contracts/inventory v0.0.0 // indirect
-	github.com/SYProds/agent-governance/contracts/rbac v0.0.0 // indirect
-	github.com/SYProds/agent-governance/contracts/redact v0.0.0 // indirect
-	github.com/SYProds/agent-governance/observability v0.0.0 // indirect
-	github.com/SYProds/agent-governance/services/audit v0.0.0 // indirect
+	github.com/SYLoop/agent-governance/contracts/control v0.0.0 // indirect
+	github.com/SYLoop/agent-governance/contracts/harness v0.0.0 // indirect
+	github.com/SYLoop/agent-governance/contracts/inventory v0.0.0 // indirect
+	github.com/SYLoop/agent-governance/contracts/rbac v0.0.0 // indirect
+	github.com/SYLoop/agent-governance/contracts/redact v0.0.0 // indirect
+	github.com/SYLoop/agent-governance/observability v0.0.0 // indirect
+	github.com/SYLoop/agent-governance/services/audit v0.0.0 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/cenkalti/backoff/v7 v7.0.3 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
@@ -58,26 +58,26 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 )
 
-replace github.com/SYProds/agent-governance/contracts/enrolment => ../../contracts/enrolment
+replace github.com/SYLoop/agent-governance/contracts/enrolment => ../../contracts/enrolment
 
-replace github.com/SYProds/agent-governance/contracts/control => ../../contracts/control
+replace github.com/SYLoop/agent-governance/contracts/control => ../../contracts/control
 
-replace github.com/SYProds/agent-governance/contracts/inventory => ../../contracts/inventory
+replace github.com/SYLoop/agent-governance/contracts/inventory => ../../contracts/inventory
 
-replace github.com/SYProds/agent-governance/contracts/redact => ../../contracts/redact
+replace github.com/SYLoop/agent-governance/contracts/redact => ../../contracts/redact
 
-replace github.com/SYProds/agent-governance/contracts/policy => ../../contracts/policy
+replace github.com/SYLoop/agent-governance/contracts/policy => ../../contracts/policy
 
-replace github.com/SYProds/agent-governance/contracts/registry => ../../contracts/registry
+replace github.com/SYLoop/agent-governance/contracts/registry => ../../contracts/registry
 
-replace github.com/SYProds/agent-governance/contracts/harness => ../../contracts/harness
+replace github.com/SYLoop/agent-governance/contracts/harness => ../../contracts/harness
 
-replace github.com/SYProds/agent-governance/contracts/rbac => ../../contracts/rbac
+replace github.com/SYLoop/agent-governance/contracts/rbac => ../../contracts/rbac
 
-replace github.com/SYProds/agent-governance/services/audit => ../audit
+replace github.com/SYLoop/agent-governance/services/audit => ../audit
 
-replace github.com/SYProds/agent-governance/services/policy => ../policy
+replace github.com/SYLoop/agent-governance/services/policy => ../policy
 
-replace github.com/SYProds/agent-governance/services/store => ../store
+replace github.com/SYLoop/agent-governance/services/store => ../store
 
-replace github.com/SYProds/agent-governance/observability => ../../observability
+replace github.com/SYLoop/agent-governance/observability => ../../observability

@@ -10,7 +10,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/SYProds/agent-governance/federation/subgraph"
+	"github.com/SYLoop/agent-governance/federation/subgraph"
 )
 
 // shortcut: one rollup call per endpoint in the response; batch with a multi entity resolver if lists get long.
