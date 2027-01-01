@@ -1,13 +1,19 @@
 name: release
 
-# Image push runs on pushes to main and on version tags. Pull requests do
-# not trigger this workflow, so pull requests build images in ci and do not
-# publish them. Version tags are cut by a person; this workflow does not
-# create them. Image tags are the git SHA and latest.
+# A push to main publishes images only after `ci` passes on that commit. A
+# version tag adds its name to the images main already published and builds
+# nothing. Pull requests do not trigger this workflow. Version tags are cut by
+# a person; this workflow does not create them. Image tags are the git SHA,
+# latest, and the version.
 on:
-  push:
+  workflow_run:
+    workflows:
+      - ci
+    types:
+      - completed
     branches:
       - main
+  push:
     tags:
       - "v*.*.*"
 
@@ -22,38 +28,24 @@ jobs:
     permissions:
       contents: read
       packages: write
-    if: "github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))"
+    # A pull request from a branch named main also matches `branches` above, so check the event and repository.
+    if: "github.event_name == 'push' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)"
+    # A running push always finishes. Of the runs waiting on main, only the newest is kept.
+    # On the job, not the workflow, so that a skipped run takes no place in the queue.
+    concurrency:
+      group: release-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
+          ref: ${{ env.SOURCE_SHA }}
           persist-credentials: false
       - name: Log in to GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-      - name: Build and push images
-        run: |
-          set -eu
-          owner=$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
-          registry="ghcr.io/${owner}/agent-governance"
-          publish() {
-            name="$1"
-            file="$2"
-            docker build -f "$file" -t "${registry}/${name}:${GITHUB_SHA}" -t "${registry}/${name}:latest" .
-            docker push "${registry}/${name}:${GITHUB_SHA}"
-            docker push "${registry}/${name}:latest"
-          }
-          publish api deploy/images/api/Dockerfile
-          publish gateway deploy/images/gateway/Dockerfile
-          publish console deploy/images/console/Dockerfile
-          publish slot deploy/images/slot/Dockerfile
-
-  tag-bump:
-    name: tag-bump
-    runs-on: ${{ (vars.SYPRODS_CI == 'hosted') && 'ubuntu-latest' || 'syprods-local' }}
-    if: "github.event_name == 'push' && github.ref == 'refs/heads/main'"
-    steps:
-      - name: Version tags are cut by a person
-        run: |
-          echo "This workflow does not create or move version tags."
-          echo "Image tags published above are the git SHA and latest."
-          echo "event=${{ github.event_name }} ref=${{ github.ref }}"
+      - name: Publish images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish-images.sh

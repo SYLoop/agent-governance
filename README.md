@@ -123,11 +123,11 @@ GOVERNANCE_TEST_DATABASE_URL=postgres://governance:governance@127.0.0.1:5432/gov
 |---|---|---|
 | `ci` | `.github/workflows/ci.yml` | Pull requests, and pushes to `main` |
 | `perf` | `.github/workflows/perf.yml` | Manual `workflow_dispatch` only |
-| `release` | `.github/workflows/release.yml` | Pushes to `main`, and tags `v*.*.*` |
+| `release` | `.github/workflows/release.yml` | After `ci` passes on a push to `main`, and tags `v*.*.*` |
 
 `ci` jobs: `format` (`gofmt`), `lint` (golangci-lint), `unit-tests` (`make test`), `integration-tests` (Postgres 16, `make integration`), `install-e2e`, `e2e` (Playwright, `make e2e`), `live-rig` (credential-free harness rig, `make live-rig`, then a check that skipped model checks are not passes), `user-journeys` (`acceptance/journeys/operator.sh`), `perf-smoke` (`acceptance/perf/smoke.sh`), `secret-scan` (gitleaks), `supply-chain` (Syft SBOM, Grype, govulncheck, npm audit), and `gitguardian` (the GitGuardian check on pull requests). `ci-gate` depends on all of them, runs even when one of them fails, and exits non-zero unless each one succeeded. That is the WP0.5 exit gate. The list, the severity threshold, and the manual gates are in [`docs/release-gates.md`](docs/release-gates.md). `live-rig` does not set harness API keys. The full performance run is the manual `perf` workflow, not a pull-request job.
 
-`release` jobs: `image-push` and `tag-bump`. They do not run on pull requests. `image-push` builds the api, gateway, console, and slot images and pushes the git SHA and `latest` to GHCR. That job's token is `contents: read` and `packages: write`. `tag-bump` does not create or move a version tag.
+`release` has one job, `image-push`. It does not run on pull requests. After `ci` passes on a `main` commit it builds the api, gateway, console, and slot images once and pushes them to GHCR under the git SHA. `latest` moves only while that commit is the head of `main`. A version tag builds nothing: it adds the version to the images of the tagged commit, and fails if `main` never published them. When several commits wait, only the newest is published; rerun `release` for an older one before tagging it. The job's token is `contents: read` and `packages: write`. Version tags are cut by a person.
 
 `.gitlab-ci.yml` is the same pipeline for GitLab CI: the same jobs and commands, including `iac` and `ci-gate`, plus image publish on the default branch and version tags. The job map is [`deploy/gitlab/PARITY-REPORT.md`](deploy/gitlab/PARITY-REPORT.md). GitLab.com does not run it until the repository is pushed to a GitLab project. That push is [`deploy/gitlab/MIRROR-RUNBOOK.md`](deploy/gitlab/MIRROR-RUNBOOK.md). This repository's GitHub Actions files are unchanged.
 

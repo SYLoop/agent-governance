@@ -14,7 +14,7 @@ Self-host install for the control plane.
 | `e2e/install_and_enrol.sh` | Clean install, enrolment, reuse, rotation, and revocation |
 | `gitlab/` | GitLab CI parity with the GitHub Actions workflows. The pipeline file is `.gitlab-ci.yml`. The mirror steps are `gitlab/MIRROR-RUNBOOK.md` |
 
-Images are built by the install and by CI. They are pushed to GHCR only from the `release` workflow (pushes to `main` and version tags), not from pull requests. The GitLab `image-push` job builds those same four images and pushes the commit SHA and `latest` to the GitLab Container Registry on the same events. It does not run until the mirror runbook is followed.
+Images are built by the install and by CI. They are pushed to GHCR only from the `release` workflow (a `main` commit that passed `ci`; a version tag only names those images), not from pull requests. The GitLab `image-push` job builds those same four images and pushes the commit SHA and `latest` to the GitLab Container Registry on pushes to the default branch and on version tags. It does not run until the mirror runbook is followed.
 
 `deploy/.local/` holds generated passwords, the CA, and enrolment tokens. It is gitignored. Do not commit it.
 

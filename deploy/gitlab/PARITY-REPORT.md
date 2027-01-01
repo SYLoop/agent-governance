@@ -26,8 +26,8 @@ GitHub Actions is unchanged. `.gitlab-ci.yml` calls the same scripts and make ta
 | `ci` | `iac` | `bash deploy/terragrunt/scripts/install-tools.sh`, then `bash deploy/terragrunt/scripts/install.sh`, then `bash deploy/cloudformation/trivy-config.sh` | `iac` |
 | `ci` | `ci-gate` | exit non-zero unless every job above succeeded | `ci-gate` via `deploy/gitlab/ci-gate.sh` |
 | `perf` | `perf` | `bash acceptance/perf/run.sh <mode>` | `perf` |
-| `release` | `image-push` | `docker build` and `docker push` for api, gateway, console, and slot | `image-push` |
-| `release` | `tag-bump` | prints that version tags are cut by a person | `tag-bump` |
+| `release` | `image-push` | `bash scripts/publish-images.sh` for api, gateway, console, and slot | `image-push` |
+| none | none | version tags are cut by a person | `tag-bump` |
 
 `deploy/images/spend/Dockerfile` is not published by either pipeline.
 
@@ -36,12 +36,12 @@ GitHub Actions is unchanged. `.gitlab-ci.yml` calls the same scripts and make ta
 | Event | GitHub | GitLab |
 |---|---|---|
 | Pull request / merge request | `ci` jobs. No image publish | The same `ci` jobs. `image-push` and `tag-bump` are `when: never` |
-| Push to `main` | `ci` jobs, plus `release` (`image-push` and `tag-bump`) | The same jobs. `image-push` uses `needs: []`, so it does not wait on `ci-gate`. The GitHub release workflow is separate and does not wait either |
-| Tag `v*.*.*` | `release` `image-push` only. `ci.yml` does not run. `tag-bump` does not run | `image-push` only |
+| Push to `main` | `ci` jobs, then `release` (`image-push`) once `ci` passes | The same jobs, plus `tag-bump`. `image-push` uses `needs: []`, so it does not wait on `ci-gate`. |
+| Tag `v*.*.*` | `release` `image-push` names the images `main` published. `ci.yml` does not run | `image-push` only. It builds again |
 | Manual performance | `perf.yml` is `workflow_dispatch` only | `perf` is `when: manual` and `allow_failure: true`. It is not in `ci-gate`. Default mode is `full`. Set `PERF_MODE` to `smoke` to match the other input |
 | Other branch, no merge request | `ci` does not run | `workflow:rules` does not create a pipeline |
 
-`workflow:auto_cancel: on_new_commit: interruptible` plus `interruptible: true` is the cancel-in-progress behavior of the GitHub `ci` concurrency group. `image-push` and `tag-bump` are not interruptible. The GitHub `release` workflow has no cancel group, so a second push to `main` can also overlap a publish there.
+`workflow:auto_cancel: on_new_commit: interruptible` plus `interruptible: true` is the cancel-in-progress behavior of the GitHub `ci` concurrency group. `image-push` and `tag-bump` are not interruptible. The GitHub `release` job runs one publish at a time and never cancels a running one.
 
 ## Services
 
