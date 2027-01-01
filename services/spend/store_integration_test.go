@@ -50,7 +50,8 @@ func persistentService(t *testing.T, db *store.DB) *spend.Service {
 func TestPersistentLedgerSurvivesRestart(t *testing.T) {
 	db := openStoreTestDB(t)
 	ctx := context.Background()
-	at := time.Date(2026, 12, 6, 15, 0, 0, 0, time.UTC)
+	at := time.Now().UTC() // Status reads the current month
+	month := time.Date(at.Year(), at.Month(), 1, 0, 0, 0, 0, time.UTC)
 	tenant, err := db.CreateTenant(ctx, "ada", "Alpha", "team", 30, at)
 	if err != nil {
 		t.Fatal(err)
@@ -110,8 +111,8 @@ func TestPersistentLedgerSurvivesRestart(t *testing.T) {
 	rows, err := svc3.Rollup(ctx, spend.RollupQuery{
 		TenantID: tenant.ID,
 		Group:    spend.GroupUser,
-		From:     time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
-		To:       time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC),
+		From:     month,
+		To:       month.AddDate(0, 1, 0),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -136,14 +137,14 @@ func TestPersistentLedgerSurvivesRestart(t *testing.T) {
 		t.Fatalf("override after restart = %+v", lifted)
 	}
 
-	feb := time.Date(2027, 2, 1, 0, 0, 0, 0, time.UTC)
-	febDec := mustDecide(t, svc4, tenant.ID, "user-1", feb)
-	if febDec.Action != contract.DecisionAllow || febDec.Budgets[0].SpendUSD != "0.000000" {
-		t.Fatalf("february after restart = %+v", febDec)
+	later := month.AddDate(0, 2, 0)
+	laterDec := mustDecide(t, svc4, tenant.ID, "user-1", later)
+	if laterDec.Action != contract.DecisionAllow || laterDec.Budgets[0].SpendUSD != "0.000000" {
+		t.Fatalf("later month after restart = %+v", laterDec)
 	}
 	svc5 := persistentService(t, db)
-	if d := mustDecide(t, svc5, tenant.ID, "user-1", feb); d.Action != contract.DecisionAllow {
-		t.Fatalf("february on new instance = %+v", d)
+	if d := mustDecide(t, svc5, tenant.ID, "user-1", later); d.Action != contract.DecisionAllow {
+		t.Fatalf("later month on new instance = %+v", d)
 	}
 	listed, err := svc5.ListBudgets(ctx, tenant.ID)
 	if err != nil {
