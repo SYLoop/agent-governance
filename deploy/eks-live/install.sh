@@ -61,20 +61,21 @@ trap 'rm -rf "$S"' EXIT
 aws secretsmanager get-secret-value --secret-id "$MASTER_ARN" --query SecretString --output text >"$S/master.json"
 aws secretsmanager get-secret-value --secret-id "$APP_ARN" --query SecretString --output text >"$S/app.json"
 python3 - "$S" "$PG_HOST" <<'PY'
-import json, sys, urllib.parse as u
+import json, secrets, sys, urllib.parse as u
 d, host = sys.argv[1], sys.argv[2]
 m = json.load(open(f"{d}/master.json")); a = json.load(open(f"{d}/app.json"))
 q = lambda s: u.quote(s, safe="")
 open(f"{d}/postgres-password", "w").write(m["password"])
 open(f"{d}/app-password", "w").write(a["password"])
 open(f"{d}/redis-password", "w").write("")
+open(f"{d}/grafana-password", "w").write(secrets.token_hex(24))
 open(f"{d}/admin-dsn", "w").write(f"postgres://{m['username']}:{q(m['password'])}@{host}:5432/governance?sslmode=require")
 open(f"{d}/app-dsn", "w").write(f"postgres://{a['username']}:{q(a['password'])}@{host}:5432/governance?sslmode=require")
 PY
 kubectl -n "$NS" create secret generic agent-governance-db \
   --from-file=admin-dsn="$S/admin-dsn" --from-file=app-dsn="$S/app-dsn" \
   --from-file=postgres-password="$S/postgres-password" --from-file=app-password="$S/app-password" \
-  --from-file=redis-password="$S/redis-password" \
+  --from-file=redis-password="$S/redis-password" --from-file=grafana-password="$S/grafana-password" \
   --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 echo "secret agent-governance-db applied (keys only):"
 kubectl -n "$NS" get secret agent-governance-db -o jsonpath='{.data}' | python3 -c 'import json,sys; print(sorted(json.load(sys.stdin)))'

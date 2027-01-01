@@ -23,7 +23,8 @@ postgres:
     sslmode: require
   # existingSecret skips this chart's Secret. WP1b creates that Secret
   # from Secrets Manager. The keys stay admin-dsn, app-dsn,
-  # postgres-password, app-password, and redis-password.
+  # postgres-password, app-password, and redis-password, plus
+  # grafana-password while otel.enabled is true.
   existingSecret: ""
 
 redis:
@@ -71,7 +72,7 @@ console:
     port: 8080
 
 # OpenTelemetry Collector, Tempo, Prometheus, Loki, and Grafana.
-# No password is set. Grafana signs in anonymously as Admin.
+# Grafana signs in as admin with otel.grafana.adminPassword, which has no default.
 # Set enabled to false to leave the API and console on the in-process SDK.
 otel:
   enabled: true
@@ -85,6 +86,7 @@ otel:
     image: prom/prometheus:v3.16.0
   grafana:
     image: grafana/grafana:13.2.7
+    adminPassword: ""
     service:
       type: ClusterIP
       port: 3000

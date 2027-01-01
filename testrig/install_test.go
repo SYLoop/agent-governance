@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -29,6 +30,23 @@ func TestComposeDeclaresControlPlane(t *testing.T) {
 	profiles := seqValues(t, mapValue(t, policy, "profiles"))
 	if !slices.Equal(profiles, []string{"split-workers"}) {
 		t.Fatalf("policy profiles = %v", profiles)
+	}
+}
+
+func TestGrafanaNeedsLogin(t *testing.T) {
+	grafana := mapValue(t, mapValue(t, loadWorkflow(t, "deploy/compose.yaml"), "services"), "grafana")
+	ports := seqValues(t, mapValue(t, grafana, "ports"))
+	if !slices.Equal(ports, []string{"127.0.0.1:${GRAFANA_PORT:-3000}:3000"}) {
+		t.Fatalf("grafana ports = %v", ports)
+	}
+	for _, rel := range []string{"deploy/compose.yaml", "deploy/helm/agent-governance/templates/otel.yaml"} {
+		raw, err := os.ReadFile(filepath.Join(repoRoot(t), rel))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(raw), "GF_AUTH_ANONYMOUS") || !strings.Contains(string(raw), "GF_SECURITY_ADMIN_PASSWORD") {
+			t.Errorf("%s: grafana must require the admin password", rel)
+		}
 	}
 }
 

@@ -24,17 +24,20 @@ rand() { openssl rand -hex 16; }
 pg_password=$(rand)
 app_password=$(rand)
 redis_password=$(rand)
+grafana_password=$(rand)
 
 echo "Rendering the Helm chart"
 helm template agent-governance deploy/helm/agent-governance \
 	--set postgres.password="$pg_password" \
 	--set postgres.appPassword="$app_password" \
 	--set redis.password="$redis_password" \
+	--set otel.grafana.adminPassword="$grafana_password" \
 	>/tmp/agent-governance-helm.yaml
 helm lint deploy/helm/agent-governance \
 	--set postgres.password="$pg_password" \
 	--set postgres.appPassword="$app_password" \
-	--set redis.password="$redis_password"
+	--set redis.password="$redis_password" \
+	--set otel.grafana.adminPassword="$grafana_password"
 
 "$root/deploy/uninstall.sh" >/dev/null 2>&1 || true
 
@@ -54,7 +57,7 @@ mkdir -p "$local_dir"
 printf '%s\n' "$seconds" >"$local_dir/install_enrol_seconds"
 
 echo "Building the optional worker slot image"
-POSTGRES_PASSWORD=$(rand) GOVERNANCE_APP_PASSWORD=$(rand) REDIS_PASSWORD=$(rand) CONSOLE_BOOTSTRAP_PASSWORD=$(rand) \
+POSTGRES_PASSWORD=$(rand) GOVERNANCE_APP_PASSWORD=$(rand) REDIS_PASSWORD=$(rand) CONSOLE_BOOTSTRAP_PASSWORD=$(rand) GRAFANA_ADMIN_PASSWORD=$(rand) \
 	docker compose -f "$root/deploy/compose.yaml" --profile split-workers build policy audit
 
 bin="$state/bin/endpoint-agent"

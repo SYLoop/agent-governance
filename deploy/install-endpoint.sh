@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Enrols this machine with a one-time token and writes the client certificate.
+# Enrols this machine with a one-time token, writes the client certificate, and
+# reports whether policy blocks and the kill switch work here. It sets up neither.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -60,6 +61,12 @@ if [[ "$run_agent" == 1 ]]; then
 	nohup "$state_dir/bin/endpoint-agent" run --state-dir "$state_dir" >>"$state_dir/agent.log" 2>&1 &
 	echo $! >"$state_dir/agent.pid"
 	echo "endpoint agent running pid $(cat "$state_dir/agent.pid")"
+fi
+
+echo "Checking that a policy block works on this machine"
+if ! "$state_dir/bin/endpoint-agent" check --state-dir "$state_dir"; then
+	echo "WARNING: enrolled, but NOT protected. Register governance-hook and start the kill poller (docs/quick-start.md), then run:" >&2
+	echo "  $state_dir/bin/endpoint-agent check --state-dir $state_dir" >&2
 fi
 
 echo "Endpoint state is in $state_dir"

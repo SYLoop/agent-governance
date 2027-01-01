@@ -4,6 +4,8 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 local_dir="$root/deploy/.local"
+# Compose needs a value on the way down; a compose.env from an older install has none.
+export GRAFANA_ADMIN_PASSWORD="${GRAFANA_ADMIN_PASSWORD:-unused}"
 compose=(docker compose -f "$root/deploy/compose.yaml")
 if [[ -f "$local_dir/compose.env" ]]; then
 	compose=(docker compose --env-file "$local_dir/compose.env" -f "$root/deploy/compose.yaml")
