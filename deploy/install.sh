@@ -46,6 +46,8 @@ GATEWAY_IP_SANS=${GATEWAY_IP_SANS:-}
 EOF
 	chmod 600 "$local_dir/compose.env"
 fi
+# Outside the block above so an install from before this password gets one too.
+grep -q '^GRAFANA_ADMIN_PASSWORD=' "$local_dir/compose.env" || echo "GRAFANA_ADMIN_PASSWORD=$(hex)" >>"$local_dir/compose.env"
 
 # shellcheck disable=SC1091
 set -a
@@ -131,6 +133,7 @@ Control plane is up.
   Console   http://127.0.0.1:${CONSOLE_PORT}
   Sign in   ${CONSOLE_BOOTSTRAP_EMAIL}
   Password  is CONSOLE_BOOTSTRAP_PASSWORD in ${local_dir}/compose.env
+  Grafana   http://127.0.0.1:${GRAFANA_PORT:-3000} (admin, GRAFANA_ADMIN_PASSWORD in the same file)
   API       ${api}
   Gateway   ${gateway}
   Tenant    ${tenant}

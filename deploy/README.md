@@ -6,7 +6,7 @@ Self-host install for the control plane.
 |---|---|
 | `install.sh` | One command: build images, start the stack, mint a one-time enrolment token |
 | `uninstall.sh` | Remove containers, volumes, and `deploy/.local` |
-| `install-endpoint.sh` | Build the endpoint agent and enrol it with a token |
+| `install-endpoint.sh` | Build the endpoint agent, enrol it with a token, and report whether a policy block and the kill poller work on the machine |
 | `uninstall-endpoint.sh` | Delete an endpoint's certificate state |
 | `compose.yaml` | API, gateway, console, PostgreSQL, Redis, NATS, and the OpenTelemetry stack (collector, Tempo, Prometheus, Loki, Grafana). Policy and audit containers are behind the `split-workers` profile |
 | `helm/agent-governance` | The same shape for a cluster |
@@ -18,6 +18,6 @@ Images are built by the install and by CI. They are pushed to GHCR only from the
 
 `deploy/.local/` holds generated passwords, the CA, and enrolment tokens. It is gitignored. Do not commit it.
 
-The `api` container is `services/api/cmd/controlplane`. Kill-switch, redacted-event, and spend routes are part of that process. Startup migration creates `kill_switches`, `kill_deliveries`, `harness_sessions`, `session_events`, and the spend ledger tables. The spend ledger mounted in this process persists in PostgreSQL. There is no separate kill-switch container. A spend process can serve the same handler; this compose file does not start one. `install-endpoint.sh` builds `endpoint/agent/cmd/endpoint-agent`, which enrols and heartbeats. It does not start `endpoint/agent/cmd/agent`, the process that long-polls the kill API. That poller authenticates with `X-Tenant-ID` on the API, not with the enrolment client certificate.
+The `api` container is `services/api/cmd/controlplane`. Kill-switch, redacted-event, and spend routes are part of that process. Startup migration creates `kill_switches`, `kill_deliveries`, `harness_sessions`, `session_events`, and the spend ledger tables. The spend ledger mounted in this process persists in PostgreSQL. There is no separate kill-switch container. A spend process can serve the same handler; this compose file does not start one. `install-endpoint.sh` builds `endpoint/agent/cmd/endpoint-agent`, which enrols and heartbeats. It does not start `endpoint/agent/cmd/agent`, the process that long-polls the kill API; its closing `endpoint-agent check` warns when that process or a registered `governance-hook` is missing. That poller authenticates with `X-Tenant-ID` on the API, not with the enrolment client certificate.
 
 Quick-start: [`docs/quick-start.md`](../docs/quick-start.md).

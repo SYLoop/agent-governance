@@ -26,6 +26,8 @@ func main() {
 		err = runHeartbeat(os.Args[2:])
 	case "rotate":
 		err = runRotate(os.Args[2:])
+	case "check":
+		err = runCheck(os.Args[2:])
 	case "run":
 		err = runLoop(os.Args[2:])
 	default:
@@ -38,7 +40,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintf(os.Stderr, "usage: endpoint-agent enrol|heartbeat|rotate|run [flags]\n")
+	fmt.Fprintf(os.Stderr, "usage: endpoint-agent enrol|heartbeat|rotate|check|run [flags]\n")
 }
 
 func runEnrol(args []string) error {

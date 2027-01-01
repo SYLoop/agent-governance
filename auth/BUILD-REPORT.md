@@ -1,6 +1,6 @@
 # Auth0 add-on build report
 
-Design: `docs/design-auth0-addon.md` on branch `docs/gap-addons-2026-12-07`.
+Design: [`design-auth0-addon.md`](https://github.com/SYLoop/agent-governance/blob/fdda1f362a0bcba6375b7f82e397932ac9bd6ff4/docs/design-auth0-addon.md) on branch `docs/gap-addons-2026-12-07`.
 
 **Status: done in dev.** All acceptance criteria were checked live on 2026-12-09 against the Auth0 dev tenant `dev-q7pl11xaw2kn55eo.us.auth0.com` (US). The tenant was created with the user's approval and applied from this module with OpenTofu. Prod is not created.
 

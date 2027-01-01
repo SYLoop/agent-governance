@@ -289,10 +289,11 @@ spec:
               value: {{ printf "http://%s-tempo:3200" (include "ag.fullname" .) | quote }}
             - name: LOKI_URL
               value: {{ printf "http://%s-loki:3100" (include "ag.fullname" .) | quote }}
-            - name: GF_AUTH_ANONYMOUS_ENABLED
-              value: "true"
-            - name: GF_AUTH_ANONYMOUS_ORG_ROLE
-              value: Admin
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ag.dbSecret" . }}
+                  key: grafana-password
             - name: GF_USERS_ALLOW_SIGN_UP
               value: "false"
           ports:

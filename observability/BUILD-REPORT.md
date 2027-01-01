@@ -32,7 +32,7 @@ Deploy, one config shared by Compose and Helm under `deploy/helm/agent-governanc
 - Tempo `grafana/tempo:2.10.10`, local storage, 24h block retention.
 - Loki `grafana/loki:3.6.23`, filesystem, auth off, structured metadata on.
 - Prometheus `prom/prometheus:v3.16.0` scrapes the collector's 8889.
-- Grafana `grafana/grafana:13.2.7`. Anonymous Admin. No password is set in the chart or the compose file. Dashboard `ag-governance` has policy decision latency, enforcement rate by result, spend over the last hour, kill-switch propagation, and kill-switch events.
+- Grafana `grafana/grafana:13.2.7`. Sign-in as `admin` with an operator-supplied password (anonymous Admin until 2027-01-01). The chart and the compose file hold no default for it. Dashboard `ag-governance` has policy decision latency, enforcement rate by result, spend over the last hour, kill-switch propagation, and kill-switch events.
 
 The API and the console set `OTEL_EXPORTER_OTLP_ENDPOINT=http://<collector>:4317`. `otel.enabled` defaults to true. `api.replicas` and `gateway.replicas` stay 1.
 

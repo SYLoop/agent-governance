@@ -98,6 +98,7 @@ trap 'rm -rf "$work"' EXIT
 pg=$(openssl rand -hex 16)
 app=$(openssl rand -hex 16)
 redis=$(openssl rand -hex 16)
+grafana=$(openssl rand -hex 16)
 
 if helm template agent-governance "$root/deploy/helm/agent-governance" >/dev/null 2>"$work/helm-default.err"; then
   echo "helm template without passwords must fail" >&2
@@ -108,6 +109,7 @@ helm template agent-governance "$root/deploy/helm/agent-governance" \
   --set postgres.password="$pg" \
   --set postgres.appPassword="$app" \
   --set redis.password="$redis" \
+  --set otel.grafana.adminPassword="$grafana" \
   >"$work/in-cluster.yaml"
 grep -q 'name: agent-governance-postgres' "$work/in-cluster.yaml"
 grep -q 'sslmode=disable' "$work/in-cluster.yaml"
@@ -116,6 +118,7 @@ helm template agent-governance "$root/deploy/helm/agent-governance" \
   --set postgres.password="$pg" \
   --set postgres.appPassword="$app" \
   --set redis.password="$redis" \
+  --set otel.grafana.adminPassword="$grafana" \
   --set postgres.external.enabled=true \
   --set postgres.external.host=db.mock.internal \
   --set postgres.external.sslmode=require \

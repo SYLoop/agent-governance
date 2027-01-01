@@ -1,7 +1,7 @@
 # BUILD-REPORT
 
 Package: `federation/` (GraphQL federation gateway, Apollo Router) and `auth/` (shared JWT verifier)
-Design: `docs/design-graphql-federation-gateway.md` on branch `docs/gap-addons-2026-12-07`
+Design: [`design-graphql-federation-gateway.md`](https://github.com/SYLoop/agent-governance/blob/fdda1f362a0bcba6375b7f82e397932ac9bd6ff4/docs/design-graphql-federation-gateway.md) on branch `docs/gap-addons-2026-12-07`
 Date: 2026-12-09. Retrieval and data-platform subgraphs added the same day ([#29](https://github.com/SYProds/agent-governance/issues/29)).
 
 ## What was built
